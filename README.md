@@ -60,6 +60,29 @@ The byte sequence `aa 50 01 02` at offset 0x8000 identifies a complete image. Of
 - A single OSD profile is advertised, because the implementation maintains one position table.
 - ICM-42670-P is supported by the firmware, but the 11.x configurator sensor list has no entry for it, so it is reported as NONE.
 
+### Tested scope
+
+Verified: MSP DisplayPort frame generation, Betaflight Configurator 11.x OSD tab visibility,
+element toggling and persistence, canvas dimensions, and the wiring documented under `docs-osd/`.
+All verification used a bare board and the configurator.
+
+Not verified: the DisplayPort handshake against real HD VTX hardware (DJI O3/O4, Walksnail and
+similar), write operations at the 63x31 canvas limit, and blinking elements combined with
+differential flushing. See `KNOWN_LIMITATIONS.md` and the Discussions tab.
+
+### Documentation and code map
+
+- `docs-osd/` — per-board wiring guides, protocol implementation notes, version notes (Chinese)
+- `KNOWN_LIMITATIONS.md` — known gaps and untested combinations
+- OSD core: `lib/Espfc/src/Connect/OsdLite.cpp` with `OsdDefs.hpp`, `OsdSymbols.hpp`
+- MSP glue: `lib/Espfc/src/Connect/MspProcessor.cpp` (`MSP_OSD_CONFIG`, build-option reporting)
+- Serial routing: `lib/Espfc/src/SerialManager.cpp`
+- CLI parameters: `lib/Espfc/src/Connect/Cli.cpp` (`osd_*`)
+- Per-target setup: `lib/Espfc/src/Target/TargetESP32*.h` (`ESPFC_OSD`, `ESPFC_OSD_PORT`)
+
+Note that enlarging the element table again would grow the configuration block and reset saved
+layouts for existing users.
+
 ### License
 
 Distributed under the MIT license inherited from upstream; the original copyright notice is preserved in `LICENSE`. The OSD implementation was written against the published MSP and CRSF protocol definitions and contains no code copied from Betaflight, which is licensed under GPLv3.
@@ -123,6 +146,26 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 - 元素表扩展到 89 项会增大持久化配置块。由早期固件写入的配置可能因尺寸不匹配被判定无效并恢复默认值，需重新设置一次端口与 OSD 布局。
 - 对外仅声明一个 OSD 配置档，因为实现只维护一张位置表。
 - 固件侧已支持 ICM-42670-P，但 11.x 配置器的传感器列表中没有该型号，只能上报为 NONE。
+
+### 验证范围
+
+已验证：MSP DisplayPort 帧生成、Betaflight Configurator 11.x 的 OSD 页签可见性、元素勾选与持久化、
+画布尺寸，以及 `docs-osd/` 中的接线说明。验证环境为裸板加配置器。
+
+未验证：与真实高清图传硬件（DJI O3/O4、Walksnail 等）的 DisplayPort 握手、63×31 画布上限处的写入、
+闪烁元素与差分刷新叠加时的行为。详见 `KNOWN_LIMITATIONS.md` 与 Discussions。
+
+### 文档与代码入口
+
+- `docs-osd/` —— 各板接线说明、协议实现说明、版本说明
+- `KNOWN_LIMITATIONS.md` —— 已知缺口与未测试的组合
+- OSD 主体：`lib/Espfc/src/Connect/OsdLite.cpp`，配合 `OsdDefs.hpp`、`OsdSymbols.hpp`
+- MSP 接入：`lib/Espfc/src/Connect/MspProcessor.cpp`（`MSP_OSD_CONFIG`、构建选项上报）
+- 串口路由：`lib/Espfc/src/SerialManager.cpp`
+- CLI 参数：`lib/Espfc/src/Connect/Cli.cpp`（`osd_*`）
+- 各目标配置：`lib/Espfc/src/Target/TargetESP32*.h`（`ESPFC_OSD`、`ESPFC_OSD_PORT`）
+
+再次扩大元素表会继续增大配置块，并让既有用户保存的布局被重置。
 
 ### 许可
 
