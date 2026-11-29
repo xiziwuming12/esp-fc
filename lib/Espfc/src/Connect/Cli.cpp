@@ -720,6 +720,16 @@ const Cli::Param* Cli::initialize(ModelConfig& c)
       Param("pin_button", &c.pin[PIN_BUTTON]),
       Param("pin_buzzer", &c.pin[PIN_BUZZER]),
       Param("pin_led", &c.pin[PIN_LED_BLINK]),
+#if defined(ESPFC_OSD)
+      Param("osd_elements", &c.osdElements),
+      Param("osd_profile", &c.osdProfile),
+      Param("osd_units", &c.osdUnits),                    // 0 imperial, 1 metric
+      Param("osd_video_system", &c.osdVideoSystem),       // 0 auto, 1 PAL, 2 NTSC, 3 HD
+      Param("osd_canvas_width", reinterpret_cast<int16_t*>(&c.canvasCols)),
+      Param("osd_canvas_height", reinterpret_cast<int16_t*>(&c.canvasRows)),
+      Param("osd_overlay_mode", &c.osdOverlayMode),
+      Param("osd_device_blink", &c.osdUseDeviceBlink),
+#endif
 #if defined(ESPFC_SERIAL_0) && defined(ESPFC_SERIAL_REMAP_PINS)
       Param("pin_serial_0_tx", &c.pin[PIN_SERIAL_0_TX]),
       Param("pin_serial_0_rx", &c.pin[PIN_SERIAL_0_RX]),

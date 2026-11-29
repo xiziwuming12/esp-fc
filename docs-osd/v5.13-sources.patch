@@ -1,0 +1,789 @@
+diff --git a/lib/Espfc/src/Connect/Cli.cpp b/lib/Espfc/src/Connect/Cli.cpp
+index d238eb1..470b19d 100644
+--- a/lib/Espfc/src/Connect/Cli.cpp
++++ b/lib/Espfc/src/Connect/Cli.cpp
+@@ -720,6 +720,16 @@ const Cli::Param* Cli::initialize(ModelConfig& c)
+       Param("pin_button", &c.pin[PIN_BUTTON]),
+       Param("pin_buzzer", &c.pin[PIN_BUZZER]),
+       Param("pin_led", &c.pin[PIN_LED_BLINK]),
++#if defined(ESPFC_OSD)
++      Param("osd_elements", &c.osdElements),
++      Param("osd_profile", &c.osdProfile),
++      Param("osd_units", &c.osdUnits),                    // 0 imperial, 1 metric
++      Param("osd_video_system", &c.osdVideoSystem),       // 0 auto, 1 PAL, 2 NTSC, 3 HD
++      Param("osd_canvas_width", reinterpret_cast<int16_t*>(&c.canvasCols)),
++      Param("osd_canvas_height", reinterpret_cast<int16_t*>(&c.canvasRows)),
++      Param("osd_overlay_mode", &c.osdOverlayMode),
++      Param("osd_device_blink", &c.osdUseDeviceBlink),
++#endif
+ #if defined(ESPFC_SERIAL_0) && defined(ESPFC_SERIAL_REMAP_PINS)
+       Param("pin_serial_0_tx", &c.pin[PIN_SERIAL_0_TX]),
+       Param("pin_serial_0_rx", &c.pin[PIN_SERIAL_0_RX]),
+diff --git a/lib/Espfc/src/Connect/MspProcessor.cpp b/lib/Espfc/src/Connect/MspProcessor.cpp
+index f4fba32..2bfbe9f 100644
+--- a/lib/Espfc/src/Connect/MspProcessor.cpp
++++ b/lib/Espfc/src/Connect/MspProcessor.cpp
+@@ -1,4 +1,5 @@
+ #include "Connect/MspProcessor.hpp"
++#include "Connect/OsdLite.hpp"
+ #include "Hal/Board.hpp"
+ #include "Hardware.hpp"
+ #include "Model.hpp"
+@@ -93,18 +94,43 @@ constexpr uint8_t MCU_TYPE_ID_PROVIDED_BY_NAME = 255;
+ // Reported for sensor slots the target does not support at all
+ constexpr uint8_t SENSOR_NOT_AVAILABLE = 0xff;
+ 
++// ESPFC's GyroDeviceType numbering and Betaflight's hardware-id list are unrelated:
++// ESPFC is NONE=0/AUTO=1/MPU6000=2/MPU6050=3/MPU6500=4/MPU9250=5/LSM6DSO=6/ICM20602=7/
++// BMI160=8/ICM42688=9, while the configurator indexes AUTO=0/NONE=1/MPU6050=2/MPU6000=6/
++// MPU6500=7/MPU9250=8/ICM20602=10/ICM42688P=15/BMI160=16/LSM6DSO=18. Passing our value
++// straight through made a real MPU6050 show up as MPU3050 and an MPU6500 as L3GD20.
+ static uint8_t toAccHw(uint8_t dev)
+ {
+-  if (dev == 0) return 1;
+-  if (dev == 1) return 0;
+-  return dev;
++  switch (dev)
++  {
++    case 1: return 0;   // GYRO_AUTO
++    case 2: return 6;   // GYRO_MPU6000
++    case 3: return 2;   // GYRO_MPU6050
++    case 4: return 7;   // GYRO_MPU6500
++    case 5: return 8;   // GYRO_MPU9250
++    case 6: return 18;  // GYRO_LSM6DSO
++    case 7: return 10;  // GYRO_ICM20602
++    case 8: return 16;  // GYRO_BMI160
++    case 9: return 15;  // GYRO_ICM42688
++    default: return 1;  // GYRO_NONE / unknown -> NONE
++  }
+ }
+ 
+ static uint8_t fromAccHw(uint8_t dev)
+ {
+-  if (dev == 0) return 1;
+-  if (dev == 1) return 0;
+-  return dev;
++  switch (dev)
++  {
++    case 0: return 1;   // AUTO
++    case 2: return 3;   // MPU6050
++    case 6: return 2;   // MPU6000
++    case 7: return 4;   // MPU6500
++    case 8: return 5;   // MPU9250
++    case 18: return 6;  // LSM6DSO
++    case 10: return 7;  // ICM20602
++    case 16: return 8;  // BMI160
++    case 15: return 9;  // ICM42688P
++    default: return 0;  // NONE
++  }
+ }
+ 
+ } // namespace
+@@ -127,6 +153,12 @@ bool MspProcessor::parse(char c, MspMessage& msg)
+ 
+ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWritable& s)
+ {
++  // a VTX may push MSP_DISPLAYPORT frames back at us; they are not requests
++  if (m.cmd == 182)
++  {
++    return;
++  }
++
+   r.cmd = m.cmd;
+   r.version = m.version;
+   r.result = 1;
+@@ -209,6 +241,11 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
+ 
+       r.writeU16(16412); // USE_GPS
+       r.writeU16(16415); // USE_MAG
++      // Betaflight Configurator 11.x hides the OSD tab unless the build options name
++      // USE_OSD_SD / USE_OSD_HD (they are the only entries that add "osd" to its allowed
++      // tab list), and it greys out the video-format selector without them as well.
++      r.writeU16(16416); // USE_OSD_SD
++      r.writeU16(16417); // USE_OSD_HD
+       r.writeU16(16422); // USE_ALTHOLD
+ 
+       r.writeU16(8230); // USE_BRUSHED
+@@ -216,6 +253,7 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
+       r.writeU16(8232); // USE_MULTISHOT
+       r.writeU16(8233); // USE_ONESHOT
+       r.writeU16(8235); // USE_PWM_OUTPUT
++      r.writeU16(0);    // explicit end-of-list terminator, the configurator stops reading at 0
+       break;
+ 
+     case MSP_UID:
+@@ -262,6 +300,152 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
+       r.writeString(_model.config.modelName);
+       break;
+ 
++    case MSP_OSD_CONFIG: {
++      // Betaflight compatible layout, see bf msp/msp.c case MSP_OSD_CONFIG
++      // OSD_FEATURE | OSD_MSP_DEVICE, plus OSD_DEVICE_DETECTED (bit 5) once the VTX
++      // link is actually carrying frames - the configurator gates element editing on it
++      uint8_t osdFlags = (uint8_t)(0x01 | 0x40);
++#ifdef ESPFC_OSD
++      if (OsdLite::deviceReady()) osdFlags |= 0x20;
++#endif
++      r.writeU8(osdFlags);
++      r.writeU8(_model.config.osdVideoSystem);
++      r.writeU8(_model.config.osdUnits);
++      r.writeU8(_model.config.osdRssiAlarm);
++      r.writeU16(_model.config.osdCapAlarm);
++      r.writeU8(0);
++      r.writeU8((uint8_t)OSD_ITEM_COUNT_ESPFC);
++      r.writeU16(_model.config.osdAltAlarm);
++      for (uint8_t i = 0; i < OSD_ITEM_COUNT_ESPFC; i++)
++      {
++        r.writeU16(_model.config.osdPositions[i]);
++      }
++      r.writeU8(0);                              // OSD_STAT_COUNT
++      r.writeU8(2);                              // OSD_TIMER_COUNT
++      r.writeU16(_model.config.osdTimers[0]);
++      r.writeU16(_model.config.osdTimers[1]);
++      r.writeU16((uint16_t)(_model.config.osdWarnings & 0xFFFF));
++      r.writeU8(20);                             // OSD_WARNING_COUNT
++      r.writeU32(_model.config.osdWarnings);
++      // we keep a single position table, so advertise one profile: claiming three
++      // would let the configurator switch profiles while writing into the same set
++      r.writeU8(1);                              // available profiles
++      r.writeU8(1);                              // selected profile
++      r.writeU8(_model.config.osdOverlayMode);   // stick overlay radio mode
++      r.writeU8(_model.config.osdCameraFrameWidth);
++      r.writeU8(_model.config.osdCameraFrameHeight);
++      r.writeU16(_model.config.osdLinkQualityAlarm);
++      r.writeU16(_model.config.osdRssiDbmAlarm);
++      break;
++    }
++
++    case MSP_SET_OSD_CONFIG: {
++      const uint8_t addr = m.readU8();
++
++      if ((int8_t)addr == -2)
++      {
++        // timers: index then 16 bit OSD_TIMER word
++        const uint8_t index = m.remain() ? m.readU8() : 0xFF;
++        if (index < 2 && m.remain() >= 2)
++        {
++          _model.config.osdTimers[index] = m.readU16();
++          _osdDirty = true;
++          _osdDirtyUs = millis();
++        }
++      }
++      else if ((int8_t)addr == -1)
++      {
++        // general settings, field order follows Betaflight
++        if (m.remain()) _model.config.osdVideoSystem = m.readU8();
++        if (m.remain()) _model.config.osdUnits = m.readU8();
++        if (m.remain()) _model.config.osdRssiAlarm = m.readU8();
++        if (m.remain() >= 2) _model.config.osdCapAlarm = m.readU16();
++        if (m.remain() >= 2) m.readU16();            // legacy timer alarm
++        if (m.remain() >= 2) _model.config.osdAltAlarm = m.readU16();
++        // enabled warnings: low 16 bits first (API < 1.41), then the full 32 bit word
++        if (m.remain() >= 2) _model.config.osdWarnings = m.readU16();
++        if (m.remain() >= 4) _model.config.osdWarnings = m.readU32();
++        if (m.remain())
++        {
++          const uint8_t selected = m.readU8();
++          _model.config.osdProfile = selected > 0 ? (uint8_t)(selected - 1) : 0;
++          if (_model.config.osdProfile > 2) _model.config.osdProfile = 2;
++        }
++        if (m.remain()) _model.config.osdOverlayMode = std::clamp<uint8_t>(m.readU8(), 1, 4);
++        if (m.remain()) _model.config.osdCameraFrameWidth = m.readU8();
++        if (m.remain()) _model.config.osdCameraFrameHeight = m.readU8();
++        if (m.remain() >= 2) _model.config.osdLinkQualityAlarm = m.readU16();
++        if (m.remain() >= 2) _model.config.osdRssiDbmAlarm = m.readU16();
++
++        // canvas follows the video standard: HD 53x20, PAL 30x16, NTSC 30x13
++        // (Betaflight: OSD_HD_COLS/ROWS, VIDEO_COLUMNS_SD, VIDEO_LINES_NTSC/PAL)
++        if (_model.config.osdVideoSystem == 3)
++        {
++          _model.config.canvasCols = 53;
++          _model.config.canvasRows = 20;
++        }
++        else if (_model.config.osdVideoSystem == 2)
++        {
++          _model.config.canvasCols = 30;
++          _model.config.canvasRows = 13;
++        }
++        else
++        {
++          _model.config.canvasCols = 30;
++          _model.config.canvasRows = 16;
++        }
++
++        _osdDirty = true;
++        _osdDirtyUs = millis();
++      }
++      else
++      {
++        // Betaflight uses the raw address and rejects anything out of range; masking
++        // the high bit would silently rewrite a valid item for a bogus request
++        const uint8_t index = addr;
++        const bool hasValue = m.remain() >= 2;
++        const uint16_t value = hasValue ? m.readU16() : 0;
++        // screen 0 means post flight statistics, 1..3 are the OSD profiles; we have no stats page
++        const uint8_t screen = m.remain() ? m.readU8() : 1;
++        if (hasValue && screen != 0 && index < OSD_ITEM_COUNT_ESPFC)
++        {
++          _model.config.osdPositions[index] = value;
++          _osdDirty = true;
++          _osdDirtyUs = millis();
++        }
++      }
++      break;
++    }
++
++    case MSP_OSD_CANVAS: {
++      // never advertise a degenerate canvas: a stale or garbage value here makes the
++      // configurator draw a one-line preview and the OSD tab unusable
++      uint16_t cols = _model.config.canvasCols;
++      uint16_t rows = _model.config.canvasRows;
++      if (cols < 20 || cols > 63 || rows < 8 || rows > 31)
++      {
++        cols = _model.config.osdVideoSystem == 3 ? 53 : 30;
++        rows = _model.config.osdVideoSystem == 3 ? 20 : (_model.config.osdVideoSystem == 2 ? 13 : 16);
++      }
++      r.writeU8((uint8_t)cols);
++      r.writeU8((uint8_t)rows);
++      break;
++    }
++
++    case MSP_SET_OSD_CANVAS: {
++      // HD VTX announces its real canvas; keep it live instead of rebooting like Betaflight
++      const uint8_t cols = m.remain() ? m.readU8() : 0;
++      const uint8_t rows = m.remain() ? m.readU8() : 0;
++      // a real displayport canvas is at least 20x8; anything smaller is a bogus announcement
++      if (cols >= 20 && cols <= 63 && rows >= 8 && rows <= 31)
++      {
++        _model.config.canvasCols = cols;
++        _model.config.canvasRows = rows;
++        _model.config.osdVideoSystem = cols > 30 ? 3 : 1;
++      }
++      break;
++    }
++
+     case MSP_SET_NAME:
+       std::fill_n(&_model.config.modelName[0], MODEL_NAME_LEN + 1, 0);
+       for (size_t i = 0; i < std::min((size_t)m.received, MODEL_NAME_LEN); i++)
+@@ -369,8 +553,16 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
+       break;
+ 
+     case MSP_FEATURE_CONFIG:
+-      r.writeU32(_model.config.featureMask);
++    {
++      // Betaflight Configurator renders the OSD tab only when FEATURE_OSD (bit 18) is set;
++      // ESPFC has no such flag of its own, so advertise it whenever an OSD is compiled in.
++      uint32_t mask = (uint32_t)_model.config.featureMask;
++#ifdef ESPFC_OSD
++      mask |= (1u << 18);
++#endif
++      r.writeU32(mask);
+       break;
++    }
+ 
+     case MSP_SET_FEATURE_CONFIG:
+       _model.config.featureMask = m.readU32();
+@@ -2089,6 +2281,20 @@ void MspProcessor::sendResponse(MspResponse& r, Stream::ReadWritable& s)
+   s.write(buff, len);
+ }
+ 
++// the debounce has to run from the main loop: postCommand() only fires right after
++// a request, i.e. at the moment the timer was just restarted, so a save queued by
++// the last edit would never happen
++void MspProcessor::poll()
++{
++  // never touch the flash while the craft is armed: an EEPROM write stalls the
++  // main loop for milliseconds and that is exactly when gyro/PID must not hiccup
++  if (_osdDirty && !_model.isModeActive(MODE_ARMED) && (uint32_t)(millis() - _osdDirtyUs) > 2000u)
++  {
++    _osdDirty = false;
++    _model.save();
++  }
++}
++
+ void MspProcessor::postCommand()
+ {
+   if (!_postCommand) return;
+diff --git a/lib/Espfc/src/Connect/MspProcessor.hpp b/lib/Espfc/src/Connect/MspProcessor.hpp
+index a6db221..44f3445 100644
+--- a/lib/Espfc/src/Connect/MspProcessor.hpp
++++ b/lib/Espfc/src/Connect/MspProcessor.hpp
+@@ -21,6 +21,7 @@ public:
+ 
+   void sendResponse(MspResponse& r, Stream::ReadWritable& s);
+   void postCommand();
++  void poll();
+   bool debugSkip(uint8_t cmd);
+   void debugMessage(const MspMessage& m);
+   void debugResponse(const MspResponse& r);
+@@ -28,6 +29,8 @@ public:
+ private:
+   Model& _model;
+   MspParser _parser;
++  bool _osdDirty = false;
++  uint32_t _osdDirtyUs = 0;
+   std::function<void(void)> _postCommand;
+ };
+ 
+diff --git a/lib/Espfc/src/Device/Input/InputCRSF.cpp b/lib/Espfc/src/Device/Input/InputCRSF.cpp
+index 82113e5..c4038d0 100644
+--- a/lib/Espfc/src/Device/Input/InputCRSF.cpp
++++ b/lib/Espfc/src/Device/Input/InputCRSF.cpp
+@@ -167,9 +167,16 @@ void FAST_CODE_ATTR InputCRSF::apply(const CrsfMessage& msg)
+ 
+ void FAST_CODE_ATTR InputCRSF::applyLinkStats(const CrsfMessage& msg)
+ {
+-  const auto* stats = reinterpret_cast<const CrsfLinkStats*>(msg.payload);
+-  (void)stats;
+-  // TODO:
++  // CRSF_FRAMETYPE_LINK_STATISTICS payload (all u8, signed where noted):
++  //   0 uplink RSSI1 (dBm, int8)  1 uplink RSSI2  2 uplink LQ (0..100)
++  //   3 uplink SNR (dB, int8)     4 active antenna 5 RF mode 6 TX power
++  //   7 downlink RSSI (int8)      8 downlink LQ   9 downlink SNR (int8)
++  if (msg.size < 10) return;
++
++  const uint8_t* p = msg.payload;
++  _rssiDbm = (int8_t)p[0];
++  _linkLq = p[2] > 100 ? 100 : p[2];
++  _snr = (int8_t)p[3];
+ }
+ 
+ void FAST_CODE_ATTR InputCRSF::applyChannels(const CrsfMessage& msg)
+diff --git a/lib/Espfc/src/Device/Input/InputCRSF.hpp b/lib/Espfc/src/Device/Input/InputCRSF.hpp
+index 3190aec..534b686 100644
+--- a/lib/Espfc/src/Device/Input/InputCRSF.hpp
++++ b/lib/Espfc/src/Device/Input/InputCRSF.hpp
+@@ -34,6 +34,14 @@ public:
+   void print(char c) const;
+   void parse(Rc::CrsfMessage& frame, int d);
+ 
++  // latest link statistics frame, zeroed until the receiver sends one
++  void getLinkStats(uint8_t& lq, int8_t& rssiDbm, int8_t& snr) const
++  {
++    lq = _linkLq;
++    rssiDbm = _rssiDbm;
++    snr = _snr;
++  }
++
+ private:
+   void reset();
+   void apply(const Rc::CrsfMessage& msg);
+@@ -51,6 +59,9 @@ private:
+   bool _new_data;
+   Rc::CrsfMessage _frame;
+   uint16_t _channels[CHANNELS];
++  uint8_t _linkLq = 0;
++  int8_t _rssiDbm = 0;
++  int8_t _snr = 0;
+   uint32_t _telemetry_next;
+   Connect::MspMessage _msg;
+ };
+diff --git a/lib/Espfc/src/Input.cpp b/lib/Espfc/src/Input.cpp
+index ceef2be..60a5a0c 100644
+--- a/lib/Espfc/src/Input.cpp
++++ b/lib/Espfc/src/Input.cpp
+@@ -123,6 +123,13 @@ InputStatus FAST_CODE_ATTR Input::readInputs()
+ 
+   InputStatus status = _device->update();
+ 
++  // link statistics arrive as their own frames and return INPUT_IDLE, so they have to
++  // be collected before the early return below
++  if (_device == &_crsf)
++  {
++    _crsf.getLinkStats(_model.state.input.linkQuality, _model.state.input.rssiDbm, _model.state.input.snr);
++  }
++
+   if (_model.config.debug.mode == DEBUG_RX_TIMING)
+   {
+     _model.state.debug[0] = micros() - startTime;
+diff --git a/lib/Espfc/src/Model.hpp b/lib/Espfc/src/Model.hpp
+index 8b0fb0a..82e009d 100644
+--- a/lib/Espfc/src/Model.hpp
++++ b/lib/Espfc/src/Model.hpp
+@@ -414,6 +414,26 @@ public:
+ 
+   void sanitize()
+   {
++    // OSD sanity: a stale or half-written blob must never reach the configurator.
++    // a videoSystem outside 0..3 makes it look up an unknown table entry and every
++    // grid dimension becomes undefined - the OSD tab then draws a zero-height strip.
++    if (config.osdVideoSystem > 3)
++    {
++      config.osdVideoSystem = 3; // 0 auto, 1 PAL, 2 NTSC, 3 HD
++    }
++    if (config.osdUnits > 2)
++    {
++      config.osdUnits = 1; // METRIC
++    }
++    if (config.canvasCols < 20 || config.canvasCols > 63)
++    {
++      config.canvasCols = 30;
++    }
++    if (config.canvasRows < 8 || config.canvasRows > 31)
++    {
++      config.canvasRows = 16;
++    }
++
+     // for spi gyro allow full speed mode
+     if (state.gyro.dev && state.gyro.dev->getBus()->isSPI())
+     {
+@@ -516,7 +536,8 @@ public:
+     constexpr uint32_t serialFunctionAllowedMask = SERIAL_FUNCTION_MSP | SERIAL_FUNCTION_RX_SERIAL |
+                                                    SERIAL_FUNCTION_BLACKBOX | SERIAL_FUNCTION_GPS |
+                                                    SERIAL_FUNCTION_TELEMETRY_FRSKY | SERIAL_FUNCTION_TELEMETRY_HOTT |
+-                                                   SERIAL_FUNCTION_TELEMETRY_IBUS | SERIAL_FUNCTION_VTX_SMARTAUDIO;
++                                                   SERIAL_FUNCTION_TELEMETRY_IBUS | SERIAL_FUNCTION_VTX_SMARTAUDIO |
++                                                   SERIAL_FUNCTION_MSP_DISPLAYPORT;
+     uint32_t featureAllowMask = FEATURE_RX_PPM | FEATURE_RX_SERIAL | FEATURE_MOTOR_STOP | FEATURE_SOFTSERIAL |
+                                 FEATURE_GPS | FEATURE_TELEMETRY | FEATURE_RX_SPI; // | FEATURE_AIRMODE;
+ 
+diff --git a/lib/Espfc/src/ModelConfig.hpp b/lib/Espfc/src/ModelConfig.hpp
+index 59dce86..52b9d1e 100644
+--- a/lib/Espfc/src/ModelConfig.hpp
++++ b/lib/Espfc/src/ModelConfig.hpp
+@@ -7,6 +7,7 @@
+ #include "Device/MagDevice.hpp"
+ #include "Hal/BusDevice.hpp"
+ #include "Output/Mixers.hpp"
++#include "Connect/OsdDefs.hpp"
+ #include "Target/Target.h"
+ #include "Utils/Filter.hpp"
+ #include <Hal/EscDriver.hpp>
+@@ -388,6 +389,10 @@ enum SerialFunction
+   SERIAL_FUNCTION_RCDEVICE = (1 << 14),           // 16384
+   SERIAL_FUNCTION_LIDAR_TF = (1 << 15),           // 32768
+   SERIAL_FUNCTION_FRSKY_OSD = (1 << 16),          // 65536
++  // Betaflight configurator (11.x) writes this bit when the ports page "OSD" peripheral is
++  // selected on a port; BF serial.h calls it VTX_MSP / FUNCTION_VTX_MSP. Without it the
++  // sanitizer zeroed the mask on reload and the setting never survived a reboot.
++  SERIAL_FUNCTION_MSP_DISPLAYPORT = (1 << 17),    // 131072
+ };
+ 
+ enum SerialRXProvider
+@@ -1101,6 +1106,28 @@ public:
+   int8_t loopSync = 8; // MPU 1000Hz
+   int8_t mixerSync = 1;
+   int32_t featureMask = ESPFC_FEATURE_MASK;
++  int32_t osdElements = 0xFFFF; // MSP DisplayPort OSD element bitmask
++
++  // OSD (Betaflight compatible MSP DisplayPort)
++  uint8_t osdVideoSystem = 3; // 0 auto, 1 PAL, 2 NTSC, 3 HD
++  uint8_t osdUnits = 1; // 0 imperial, 1 metric
++  uint8_t osdRssiAlarm = 0;
++  uint16_t osdCapAlarm = 0;
++  uint16_t osdAltAlarm = 0;
++  uint32_t osdWarnings = 0xFFFFFFFF;
++  uint8_t osdProfile = 0;
++  // timer words: 15[alarm:8][precision:4][source:4]0
++  uint16_t osdTimers[2] = { 1, 0 }; // 1 = TOTAL_ARMED, 0 = ON
++  bool osdUseDeviceBlink = true; // like Betaflight: display blinks locally; if false the FC blanks the element instead
++  uint8_t osdOverlayMode = 2; // stick overlay radio mode 1..4
++  uint8_t osdCameraFrameWidth = 0;
++  uint8_t osdCameraFrameHeight = 0;
++  uint16_t osdLinkQualityAlarm = 0;
++  uint16_t osdRssiDbmAlarm = 0;
++  uint16_t canvasCols = 30;
++  uint16_t canvasRows = 16;
++  uint16_t osdPositions[Connect::OSD_ITEM_COUNT_ESPFC] = {};
++
+   bool telemetry = 0;
+   int32_t telemetryInterval = 1000;
+   uint8_t rescueConfigDelay = 30;
+@@ -1109,6 +1136,26 @@ public:
+ 
+   ModelConfig()
+   {
++    // OSD default element positions (Betaflight OSD_POS encoding, profile 1 visible)
++    osdPositions[Connect::OSD_MAIN_BATT_VOLTAGE] = Connect::osdPos(1, 1) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_ARTIFICIAL_HORIZON] = Connect::osdPos(26, 10) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_HORIZON_SIDEBARS] = Connect::osdPos(26, 10) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_CROSSHAIRS] = Connect::osdPos(26, 10) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_ITEM_TIMER_1] = Connect::osdPos(9, 2) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_CRAFT_NAME] = Connect::osdPos(0, 0) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_THROTTLE_POS] = Connect::osdPos(1, 2) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_CURRENT_DRAW] = Connect::osdPos(18, 1) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_GPS_SPEED] = Connect::osdPos(40, 3) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_GPS_SATS] = Connect::osdPos(33, 3) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_ALTITUDE] = Connect::osdPos(17, 3) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_WARNINGS] = Connect::osdPos(22, 8) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_AVG_CELL_VOLTAGE] = Connect::osdPos(10, 1) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_GPS_LAT] = Connect::osdPos(0, 4) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_GPS_LON] = Connect::osdPos(15, 4) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_PITCH_ANGLE] = Connect::osdPos(9, 3) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_ROLL_ANGLE] = Connect::osdPos(1, 3) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_DISARMED] = Connect::osdPos(21, 6) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_HOME_DIST] = Connect::osdPos(34, 2) | Connect::OSD_PROFILE_1_FLAG;
+     for (size_t i = 0; i < INPUT_CHANNELS; i++)
+     {
+       input.channel[i].map = i;
+@@ -1116,6 +1163,18 @@ public:
+       input.channel[i].fsMode = i <= AXIS_THRUST ? 0 : 1; // auto, hold, set
+       input.channel[i].fsValue = i != AXIS_THRUST ? input.midRc : 1000;
+     }
++    osdPositions[Connect::OSD_ITEM_TIMER_2] = Connect::osdPos(17, 2) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_FLYMODE] = Connect::osdPos(40, 0) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_MAH_DRAWN] = Connect::osdPos(26, 1) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_MAIN_BATT_USAGE] = Connect::osdPos(43, 1) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_NUMERICAL_HEADING] = Connect::osdPos(49, 1) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_NUMERICAL_VARIO] = Connect::osdPos(24, 3) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_COMPASS_BAR] = Connect::osdPos(22, 17) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_CORE_TEMPERATURE] = Connect::osdPos(35, 1) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_FLIGHT_DIST] = Connect::osdPos(26, 2) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_PROFILE_NAME] = Connect::osdPos(48, 0) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_STICK_OVERLAY_LEFT] = Connect::osdPos(2, 12) | Connect::OSD_PROFILE_1_FLAG;
++    osdPositions[Connect::OSD_STICK_OVERLAY_RIGHT] = Connect::osdPos(46, 12) | Connect::OSD_PROFILE_1_FLAG;
+     // swap yaw and throttle for AETR
+     input.channel[2].map = 3; // replace input 2 with rx channel 3, yaw
+     input.channel[3].map = 2; // replace input 3 with rx channel 2, throttle
+diff --git a/lib/Espfc/src/ModelState.hpp b/lib/Espfc/src/ModelState.hpp
+index 5ed8134..02c7398 100644
+--- a/lib/Espfc/src/ModelState.hpp
++++ b/lib/Espfc/src/ModelState.hpp
+@@ -172,6 +172,11 @@ struct InputState
+   bool rxLoss;
+   bool rxFailSafe;
+ 
++  // CRSF link statistics (frame type 0x14): filled by InputCRSF, read by the OSD
++  uint8_t linkQuality;
++  int8_t rssiDbm;
++  int8_t snr;
++
+   uint32_t frameTime;
+   uint32_t frameDelta;
+   uint32_t frameRate;
+diff --git a/lib/Espfc/src/SerialManager.cpp b/lib/Espfc/src/SerialManager.cpp
+index 53601f5..39a629a 100644
+--- a/lib/Espfc/src/SerialManager.cpp
++++ b/lib/Espfc/src/SerialManager.cpp
+@@ -26,7 +26,7 @@ static Espfc::Device::SerialDeviceAdapter<Hal::SerialUsb> _usb(*Hal::getSerialUs
+ namespace Espfc {
+ 
+ SerialManager::SerialManager(Model& model, TelemetryManager& telemetry)
+-    : _model(model), _current(0), _msp(model), _cli(model), _vtx(model), _telemetry(telemetry), _gps(model)
++    : _model(model), _current(0), _msp(model), _cli(model), _vtx(model), _osd(model), _telemetry(telemetry), _gps(model)
+ #ifdef ESPFC_SERIAL_SOFT_0_WIFI
+       ,
+       _wireless(model)
+@@ -43,18 +43,53 @@ int SerialManager::begin()
+   }
+ #endif
+ 
++  // pick the displayport port: an explicit OSD mark (configurator "OSD" = VTX_MSP bit)
++  // wins, otherwise fall back to the target default so a bare board still shows a picture
++#if defined(ESPFC_OSD) && defined(ESPFC_OSD_PORT)
++  _osdPort = ESPFC_OSD_PORT;
++  for (int i = 0; i < SERIAL_UART_COUNT; i++)
++  {
++    const SerialPortConfig& spc = _model.config.serial[i];
++    if (!(spc.functionMask & SERIAL_FUNCTION_MSP_DISPLAYPORT))
++    {
++      continue;
++    }
++    // only a real UART can carry displayport: the configurator lets the OSD option be
++    // ticked on any row, and if it lands on USB VCP / softserial we must NOT hijack
++    // that stream, otherwise the CDC gets flooded with DisplayPort frames and the
++    // MSP handshake on USB never completes (configurator spins on "connecting")
++    if (spc.id < SERIAL_ID_UART_1 || spc.id > SERIAL_ID_LPUART_1)
++    {
++      continue;
++    }
++    _osdPort = i;
++    break;
++  }
++#else
++  _osdPort = -1;
++#endif
++
+   for (int i = 0; i < SERIAL_UART_COUNT; i++)
+   {
+     auto* port = getSerialPortById((SerialPort)i);
+     const auto& spc = _model.config.serial[i];
+ 
+-    if (!port || !spc.functionMask)
++    // the displayport channel must exist even if the port function was cleared in
++    // the configurator, otherwise OsdLite::update() is never reached and the goggles
++    // stay completely blank with no hint that anything is wired up
++    const bool isOsdPort = (_osdPort >= 0 && i == _osdPort);
++
++    if (!port || (!spc.functionMask && !isOsdPort))
+     {
+       continue;
+     }
+ 
+     Hal::SerialDeviceConfig sdc;
+     sdc.baud = spc.baud;
++    if (isOsdPort && !sdc.baud)
++    {
++      sdc.baud = 115200; // displayport always runs 115200 8N1
++    }
+ 
+ #ifdef ESPFC_SERIAL_USB
+     const bool hasUsbPort = true;
+@@ -144,6 +179,13 @@ int SerialManager::begin()
+       _gps.begin(port, sdc.baud);
+     }
+ 
++#if defined(ESPFC_OSD) && defined(ESPFC_OSD_PORT)
++    if (_osdPort >= 0 && i == _osdPort)
++    {
++      _osd.begin(port);
++    }
++#endif
++
+     _model.logger.info()
+         .log("UART")
+         .log(i)
+@@ -170,9 +212,19 @@ int SerialManager::reload(ModelChangeEvent event)
+ 
+ int FAST_CODE_ATTR SerialManager::update()
+ {
++  _msp.poll();
++
+   const SerialPortConfig& sc = _model.config.serial[_current];
+   SerialPortState& ss = _model.state.serial[_current];
+ 
++#if defined(ESPFC_OSD) && defined(ESPFC_OSD_PORT)
++  // the OSD port keeps running even if it is (mis)configured as RX_SERIAL
++  if (ss.stream && _osdPort >= 0 && _current == (size_t)_osdPort)
++  {
++    _osd.update();
++  }
++#endif
++
+   if (ss.stream && !(sc.functionMask & SERIAL_FUNCTION_RX_SERIAL))
+   {
+     Utils::Stats::Measure measure(_model.state.stats, COUNTER_SERIAL);
+@@ -198,7 +250,16 @@ int FAST_CODE_ATTR SerialManager::update()
+       _gps.update();
+       processed = true;
+     }
+-    if (!processed && sc.functionMask & SERIAL_FUNCTION_MSP)
++#if defined(ESPFC_OSD) && defined(ESPFC_OSD_PORT)
++    // the OSD port has no function assigned (it only carries displayport frames out),
++    // but the VTX still talks back: MSP_SET_OSD_CANVAS announces its real resolution
++    // and some goggles query MSP_OSD_CONFIG. Those were silently dropped before.
++    const bool isOsdPort = (_osdPort >= 0 && _current == (size_t)_osdPort);
++#else
++    const bool isOsdPort = false;
++#endif
++
++    if (!processed && ((sc.functionMask & SERIAL_FUNCTION_MSP) || isOsdPort))
+     {
+       processMsp(ss);
+     }
+diff --git a/lib/Espfc/src/SerialManager.hpp b/lib/Espfc/src/SerialManager.hpp
+index 4988038..d7e2319 100644
+--- a/lib/Espfc/src/SerialManager.hpp
++++ b/lib/Espfc/src/SerialManager.hpp
+@@ -2,6 +2,7 @@
+ 
+ #include "Connect/Cli.hpp"
+ #include "Connect/MspProcessor.hpp"
++#include "Connect/OsdLite.hpp"
+ #include "Connect/Vtx.hpp"
+ #include "Model.hpp"
+ #include "Output/OutputIBUS.hpp"
+@@ -35,10 +36,14 @@ private:
+ 
+   Model& _model;
+   size_t _current;
++  // port that carries the MSP DisplayPort stream: the one marked OSD (bit 17) on the
++  // configurator ports page, otherwise the compile time default for the target
++  int8_t _osdPort = -1;
+ 
+   Connect::MspProcessor _msp;
+   Connect::Cli _cli;
+   Connect::Vtx _vtx;
++  Connect::OsdLite _osd;
+   TelemetryManager& _telemetry;
+   Output::OutputIBUS _ibus;
+   Sensor::GpsSensor _gps;
+diff --git a/lib/Espfc/src/Target/TargetESP32.h b/lib/Espfc/src/Target/TargetESP32.h
+index 3d86c60..83bbfb9 100644
+--- a/lib/Espfc/src/Target/TargetESP32.h
++++ b/lib/Espfc/src/Target/TargetESP32.h
+@@ -23,7 +23,7 @@
+ #define ESPFC_SERIAL_1
+ #define ESPFC_SERIAL_1_TX 33
+ #define ESPFC_SERIAL_1_RX 32
+-#define ESPFC_SERIAL_1_FN (SERIAL_FUNCTION_MSP)
++#define ESPFC_SERIAL_1_FN (SERIAL_FUNCTION_MSP) // shared: MSP config + MSP DisplayPort OSD on one wire
+ #define ESPFC_SERIAL_1_BAUD (SERIAL_SPEED_115200)
+ #define ESPFC_SERIAL_1_BBAUD (SERIAL_SPEED_NONE)
+ 
+@@ -38,6 +38,9 @@
+ #define ESPFC_SERIAL_SOFT_0_FN (SERIAL_FUNCTION_MSP)
+ #define ESPFC_SERIAL_SOFT_0_WIFI
+ 
++#define ESPFC_OSD 1
++#define ESPFC_OSD_PORT 1 // SerialPort index 1 = SERIAL_UART_1 (TX33/RX32); no USB CDC, so index 0 is UART0
++
+ #define ESPFC_SERIAL_REMAP_PINS
+ #define ESPFC_SERIAL_DEBUG_PORT SERIAL_UART_0
+ 
+diff --git a/lib/Espfc/src/Target/TargetESP32c3.h b/lib/Espfc/src/Target/TargetESP32c3.h
+index b47a5f8..b43d406 100644
+--- a/lib/Espfc/src/Target/TargetESP32c3.h
++++ b/lib/Espfc/src/Target/TargetESP32c3.h
+@@ -20,9 +20,9 @@
+ #define ESPFC_SERIAL_0_BBAUD (SERIAL_SPEED_NONE)
+ 
+ #define ESPFC_SERIAL_1
+-#define ESPFC_SERIAL_1_TX -1
+-#define ESPFC_SERIAL_1_RX -1
+-#define ESPFC_SERIAL_1_FN (SERIAL_FUNCTION_MSP)
++#define ESPFC_SERIAL_1_TX 7
++#define ESPFC_SERIAL_1_RX 10
++#define ESPFC_SERIAL_1_FN (SERIAL_FUNCTION_MSP) // shared: MSP config + MSP DisplayPort OSD on one wire
+ #define ESPFC_SERIAL_1_BAUD (SERIAL_SPEED_115200)
+ #define ESPFC_SERIAL_1_BBAUD (SERIAL_SPEED_NONE)
+ 
+@@ -33,6 +33,9 @@
+ #define ESPFC_SERIAL_SOFT_0_FN (SERIAL_FUNCTION_MSP)
+ #define ESPFC_SERIAL_SOFT_0_WIFI
+ 
++#define ESPFC_OSD 1
++#define ESPFC_OSD_PORT 2 // SerialPort index 2 = SERIAL_UART_1 (TX7/RX10); index 1 is UART0 (debug)
++
+ #define ESPFC_SERIAL_REMAP_PINS
+ #define ESPFC_SERIAL_DEBUG_PORT SERIAL_UART_0
+ 
+diff --git a/lib/Espfc/src/Target/TargetESP32s3.h b/lib/Espfc/src/Target/TargetESP32s3.h
+index 2a4d373..1223710 100644
+--- a/lib/Espfc/src/Target/TargetESP32s3.h
++++ b/lib/Espfc/src/Target/TargetESP32s3.h
+@@ -17,21 +17,21 @@
+ #define ESPFC_SERIAL_0
+ #define ESPFC_SERIAL_0_TX 43
+ #define ESPFC_SERIAL_0_RX 44
+-#define ESPFC_SERIAL_0_FN (SERIAL_FUNCTION_MSP)
++#define ESPFC_SERIAL_0_FN (SERIAL_FUNCTION_NONE) // free: RX or GPS
+ #define ESPFC_SERIAL_0_BAUD (SERIAL_SPEED_115200)
+ #define ESPFC_SERIAL_0_BBAUD (SERIAL_SPEED_NONE)
+ 
+ #define ESPFC_SERIAL_1
+ #define ESPFC_SERIAL_1_TX 16
+ #define ESPFC_SERIAL_1_RX 15
+-#define ESPFC_SERIAL_1_FN (SERIAL_FUNCTION_MSP)
++#define ESPFC_SERIAL_1_FN (SERIAL_FUNCTION_MSP) // shared: MSP config + MSP DisplayPort OSD on one wire
+ #define ESPFC_SERIAL_1_BAUD (SERIAL_SPEED_115200)
+ #define ESPFC_SERIAL_1_BBAUD (SERIAL_SPEED_NONE)
+ 
+ #define ESPFC_SERIAL_2
+ #define ESPFC_SERIAL_2_TX 18
+ #define ESPFC_SERIAL_2_RX 17
+-#define ESPFC_SERIAL_2_FN (SERIAL_FUNCTION_RX_SERIAL)
++#define ESPFC_SERIAL_2_FN (SERIAL_FUNCTION_NONE) // free: RX or GPS
+ #define ESPFC_SERIAL_2_BAUD (SERIAL_SPEED_115200)
+ #define ESPFC_SERIAL_2_BBAUD (SERIAL_SPEED_NONE)
+ 
+@@ -43,6 +43,9 @@
+ #define ESPFC_SERIAL_SOFT_0_FN (SERIAL_FUNCTION_MSP)
+ #define ESPFC_SERIAL_SOFT_0_WIFI
+ 
++// MSP DisplayPort OSD on UART1 (serial index 1 -> TX 16 / RX 15)
++#define ESPFC_OSD 1
++#define ESPFC_OSD_PORT 2 // SerialPort index 2 = SERIAL_UART_1 (TX16/RX15); index 1 would be UART0
+ #define ESPFC_SERIAL_REMAP_PINS
+ #define ESPFC_SERIAL_DEBUG_PORT SERIAL_USB
+ 

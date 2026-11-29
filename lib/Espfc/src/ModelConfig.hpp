@@ -7,6 +7,7 @@
 #include "Device/MagDevice.hpp"
 #include "Hal/BusDevice.hpp"
 #include "Output/Mixers.hpp"
+#include "Connect/OsdDefs.hpp"
 #include "Target/Target.h"
 #include "Utils/Filter.hpp"
 #include <Hal/EscDriver.hpp>
@@ -388,6 +389,10 @@ enum SerialFunction
   SERIAL_FUNCTION_RCDEVICE = (1 << 14),           // 16384
   SERIAL_FUNCTION_LIDAR_TF = (1 << 15),           // 32768
   SERIAL_FUNCTION_FRSKY_OSD = (1 << 16),          // 65536
+  // Betaflight configurator (11.x) writes this bit when the ports page "OSD" peripheral is
+  // selected on a port; BF serial.h calls it VTX_MSP / FUNCTION_VTX_MSP. Without it the
+  // sanitizer zeroed the mask on reload and the setting never survived a reboot.
+  SERIAL_FUNCTION_MSP_DISPLAYPORT = (1 << 17),    // 131072
 };
 
 enum SerialRXProvider
@@ -1101,6 +1106,28 @@ public:
   int8_t loopSync = 8; // MPU 1000Hz
   int8_t mixerSync = 1;
   int32_t featureMask = ESPFC_FEATURE_MASK;
+  int32_t osdElements = 0xFFFF; // MSP DisplayPort OSD element bitmask
+
+  // OSD (Betaflight compatible MSP DisplayPort)
+  uint8_t osdVideoSystem = 3; // 0 auto, 1 PAL, 2 NTSC, 3 HD
+  uint8_t osdUnits = 1; // 0 imperial, 1 metric
+  uint8_t osdRssiAlarm = 0;
+  uint16_t osdCapAlarm = 0;
+  uint16_t osdAltAlarm = 0;
+  uint32_t osdWarnings = 0xFFFFFFFF;
+  uint8_t osdProfile = 0;
+  // timer words: 15[alarm:8][precision:4][source:4]0
+  uint16_t osdTimers[2] = { 1, 0 }; // 1 = TOTAL_ARMED, 0 = ON
+  bool osdUseDeviceBlink = true; // like Betaflight: display blinks locally; if false the FC blanks the element instead
+  uint8_t osdOverlayMode = 2; // stick overlay radio mode 1..4
+  uint8_t osdCameraFrameWidth = 0;
+  uint8_t osdCameraFrameHeight = 0;
+  uint16_t osdLinkQualityAlarm = 0;
+  uint16_t osdRssiDbmAlarm = 0;
+  uint16_t canvasCols = 30;
+  uint16_t canvasRows = 16;
+  uint16_t osdPositions[Connect::OSD_ITEM_COUNT_ESPFC] = {};
+
   bool telemetry = 0;
   int32_t telemetryInterval = 1000;
   uint8_t rescueConfigDelay = 30;
@@ -1109,6 +1136,26 @@ public:
 
   ModelConfig()
   {
+    // OSD default element positions (Betaflight OSD_POS encoding, profile 1 visible)
+    osdPositions[Connect::OSD_MAIN_BATT_VOLTAGE] = Connect::osdPos(1, 1) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_ARTIFICIAL_HORIZON] = Connect::osdPos(26, 10) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_HORIZON_SIDEBARS] = Connect::osdPos(26, 10) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_CROSSHAIRS] = Connect::osdPos(26, 10) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_ITEM_TIMER_1] = Connect::osdPos(9, 2) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_CRAFT_NAME] = Connect::osdPos(0, 0) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_THROTTLE_POS] = Connect::osdPos(1, 2) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_CURRENT_DRAW] = Connect::osdPos(18, 1) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_GPS_SPEED] = Connect::osdPos(40, 3) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_GPS_SATS] = Connect::osdPos(33, 3) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_ALTITUDE] = Connect::osdPos(17, 3) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_WARNINGS] = Connect::osdPos(22, 8) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_AVG_CELL_VOLTAGE] = Connect::osdPos(10, 1) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_GPS_LAT] = Connect::osdPos(0, 4) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_GPS_LON] = Connect::osdPos(15, 4) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_PITCH_ANGLE] = Connect::osdPos(9, 3) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_ROLL_ANGLE] = Connect::osdPos(1, 3) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_DISARMED] = Connect::osdPos(21, 6) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_HOME_DIST] = Connect::osdPos(34, 2) | Connect::OSD_PROFILE_1_FLAG;
     for (size_t i = 0; i < INPUT_CHANNELS; i++)
     {
       input.channel[i].map = i;
@@ -1116,6 +1163,18 @@ public:
       input.channel[i].fsMode = i <= AXIS_THRUST ? 0 : 1; // auto, hold, set
       input.channel[i].fsValue = i != AXIS_THRUST ? input.midRc : 1000;
     }
+    osdPositions[Connect::OSD_ITEM_TIMER_2] = Connect::osdPos(17, 2) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_FLYMODE] = Connect::osdPos(40, 0) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_MAH_DRAWN] = Connect::osdPos(26, 1) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_MAIN_BATT_USAGE] = Connect::osdPos(43, 1) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_NUMERICAL_HEADING] = Connect::osdPos(49, 1) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_NUMERICAL_VARIO] = Connect::osdPos(24, 3) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_COMPASS_BAR] = Connect::osdPos(22, 17) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_CORE_TEMPERATURE] = Connect::osdPos(35, 1) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_FLIGHT_DIST] = Connect::osdPos(26, 2) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_PROFILE_NAME] = Connect::osdPos(48, 0) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_STICK_OVERLAY_LEFT] = Connect::osdPos(2, 12) | Connect::OSD_PROFILE_1_FLAG;
+    osdPositions[Connect::OSD_STICK_OVERLAY_RIGHT] = Connect::osdPos(46, 12) | Connect::OSD_PROFILE_1_FLAG;
     // swap yaw and throttle for AETR
     input.channel[2].map = 3; // replace input 2 with rx channel 3, yaw
     input.channel[3].map = 2; // replace input 3 with rx channel 2, throttle

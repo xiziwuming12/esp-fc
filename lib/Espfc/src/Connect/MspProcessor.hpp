@@ -21,6 +21,7 @@ public:
 
   void sendResponse(MspResponse& r, Stream::ReadWritable& s);
   void postCommand();
+  void poll();
   bool debugSkip(uint8_t cmd);
   void debugMessage(const MspMessage& m);
   void debugResponse(const MspResponse& r);
@@ -28,6 +29,8 @@ public:
 private:
   Model& _model;
   MspParser _parser;
+  bool _osdDirty = false;
+  uint32_t _osdDirtyUs = 0;
   std::function<void(void)> _postCommand;
 };
 

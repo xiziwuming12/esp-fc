@@ -414,6 +414,26 @@ public:
 
   void sanitize()
   {
+    // OSD sanity: a stale or half-written blob must never reach the configurator.
+    // a videoSystem outside 0..3 makes it look up an unknown table entry and every
+    // grid dimension becomes undefined - the OSD tab then draws a zero-height strip.
+    if (config.osdVideoSystem > 3)
+    {
+      config.osdVideoSystem = 3; // 0 auto, 1 PAL, 2 NTSC, 3 HD
+    }
+    if (config.osdUnits > 2)
+    {
+      config.osdUnits = 1; // METRIC
+    }
+    if (config.canvasCols < 20 || config.canvasCols > 63)
+    {
+      config.canvasCols = 30;
+    }
+    if (config.canvasRows < 8 || config.canvasRows > 31)
+    {
+      config.canvasRows = 16;
+    }
+
     // for spi gyro allow full speed mode
     if (state.gyro.dev && state.gyro.dev->getBus()->isSPI())
     {
@@ -516,7 +536,8 @@ public:
     constexpr uint32_t serialFunctionAllowedMask = SERIAL_FUNCTION_MSP | SERIAL_FUNCTION_RX_SERIAL |
                                                    SERIAL_FUNCTION_BLACKBOX | SERIAL_FUNCTION_GPS |
                                                    SERIAL_FUNCTION_TELEMETRY_FRSKY | SERIAL_FUNCTION_TELEMETRY_HOTT |
-                                                   SERIAL_FUNCTION_TELEMETRY_IBUS | SERIAL_FUNCTION_VTX_SMARTAUDIO;
+                                                   SERIAL_FUNCTION_TELEMETRY_IBUS | SERIAL_FUNCTION_VTX_SMARTAUDIO |
+                                                   SERIAL_FUNCTION_MSP_DISPLAYPORT;
     uint32_t featureAllowMask = FEATURE_RX_PPM | FEATURE_RX_SERIAL | FEATURE_MOTOR_STOP | FEATURE_SOFTSERIAL |
                                 FEATURE_GPS | FEATURE_TELEMETRY | FEATURE_RX_SPI; // | FEATURE_AIRMODE;
 

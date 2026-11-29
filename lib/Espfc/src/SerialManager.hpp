@@ -2,6 +2,7 @@
 
 #include "Connect/Cli.hpp"
 #include "Connect/MspProcessor.hpp"
+#include "Connect/OsdLite.hpp"
 #include "Connect/Vtx.hpp"
 #include "Model.hpp"
 #include "Output/OutputIBUS.hpp"
@@ -35,10 +36,14 @@ private:
 
   Model& _model;
   size_t _current;
+  // port that carries the MSP DisplayPort stream: the one marked OSD (bit 17) on the
+  // configurator ports page, otherwise the compile time default for the target
+  int8_t _osdPort = -1;
 
   Connect::MspProcessor _msp;
   Connect::Cli _cli;
   Connect::Vtx _vtx;
+  Connect::OsdLite _osd;
   TelemetryManager& _telemetry;
   Output::OutputIBUS _ibus;
   Sensor::GpsSensor _gps;

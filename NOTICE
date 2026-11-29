@@ -1,0 +1,24 @@
+esp-fc-osd — unofficial fork of esp-fc
+======================================
+
+Upstream: https://github.com/rtlopez/esp-fc
+Upstream license: MIT, Copyright (c) 2016 rtlopez
+
+This fork is based on upstream commit 26a467b (2026-11-16) and additionally
+cherry-picked upstream #277 (ICM-42670-P gyro support) and #285 (serial access
+bounds fix). Upstream commit cd540da (2026-11-27) is the newest master at the
+time of writing.
+
+Additions in this fork:
+  - MSP DisplayPort (CMD 182) OSD renderer, SD and HD canvases
+  - Betaflight Configurator 11.x build-option reporting (USE_OSD_SD/HD)
+  - 89-entry OSD element table and MSP_SET_OSD_CONFIG persistence
+  - CRSF link statistics parsing (RSSI / LQ / SNR)
+  - Gyro hardware id mapping between Espfc and Betaflight enumerations
+  - OSD output restricted to hardware UARTs
+
+These additions were written from the publicly documented MSP / CRSF protocol
+semantics and were not copied from Betaflight (GPLv3) source code.
+
+The MIT copyright and permission notice in LICENSE applies to this fork as a
+whole. Keep it when redistributing.
