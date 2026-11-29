@@ -1,4 +1,5 @@
 #include "Connect/MspProcessor.hpp"
+#include "Connect/OsdLite.hpp"
 #include "Hal/Board.hpp"
 #include "Hardware.hpp"
 #include "Model.hpp"
@@ -93,18 +94,46 @@ constexpr uint8_t MCU_TYPE_ID_PROVIDED_BY_NAME = 255;
 // Reported for sensor slots the target does not support at all
 constexpr uint8_t SENSOR_NOT_AVAILABLE = 0xff;
 
+// ESPFC's GyroDeviceType numbering and Betaflight's hardware-id list are unrelated:
+// ESPFC is NONE=0/AUTO=1/MPU6000=2/MPU6050=3/MPU6500=4/MPU9250=5/LSM6DSO=6/ICM20602=7/
+// BMI160=8/ICM42688=9, while the configurator indexes AUTO=0/NONE=1/MPU6050=2/MPU6000=6/
+// MPU6500=7/MPU9250=8/ICM20602=10/ICM42688P=15/BMI160=16/LSM6DSO=18. Passing our value
+// straight through made a real MPU6050 show up as MPU3050 and an MPU6500 as L3GD20.
 static uint8_t toAccHw(uint8_t dev)
 {
-  if (dev == 0) return 1;
-  if (dev == 1) return 0;
-  return dev;
+  switch (dev)
+  {
+    case 1: return 0;   // GYRO_AUTO
+    case 2: return 6;   // GYRO_MPU6000
+    case 3: return 2;   // GYRO_MPU6050
+    case 4: return 7;   // GYRO_MPU6500
+    case 5: return 8;   // GYRO_MPU9250
+    case 6: return 18;  // GYRO_LSM6DSO
+    case 7: return 10;  // GYRO_ICM20602
+    case 8: return 16;  // GYRO_BMI160
+    case 9: return 15;  // GYRO_ICM42688
+    // ICM-42670-P has no id in the 11.x configurator sensor table, so it can only
+    // be reported as NONE rather than silently showing another chip's name
+    case 10: return 1;  // GYRO_ICM42670P
+    default: return 1;  // GYRO_NONE / unknown -> NONE
+  }
 }
 
 static uint8_t fromAccHw(uint8_t dev)
 {
-  if (dev == 0) return 1;
-  if (dev == 1) return 0;
-  return dev;
+  switch (dev)
+  {
+    case 0: return 1;   // AUTO
+    case 2: return 3;   // MPU6050
+    case 6: return 2;   // MPU6000
+    case 7: return 4;   // MPU6500
+    case 8: return 5;   // MPU9250
+    case 18: return 6;  // LSM6DSO
+    case 10: return 7;  // ICM20602
+    case 16: return 8;  // BMI160
+    case 15: return 9;  // ICM42688P
+    default: return 0;  // NONE
+  }
 }
 
 } // namespace
@@ -127,6 +156,12 @@ bool MspProcessor::parse(char c, MspMessage& msg)
 
 void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWritable& s)
 {
+  // a VTX may push MSP_DISPLAYPORT frames back at us; they are not requests
+  if (m.cmd == 182)
+  {
+    return;
+  }
+
   r.cmd = m.cmd;
   r.version = m.version;
   r.result = 1;
@@ -209,6 +244,11 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
 
       r.writeU16(16412); // USE_GPS
       r.writeU16(16415); // USE_MAG
+      // Betaflight Configurator 11.x hides the OSD tab unless the build options name
+      // USE_OSD_SD / USE_OSD_HD (they are the only entries that add "osd" to its allowed
+      // tab list), and it greys out the video-format selector without them as well.
+      r.writeU16(16416); // USE_OSD_SD
+      r.writeU16(16417); // USE_OSD_HD
       r.writeU16(16422); // USE_ALTHOLD
 
       r.writeU16(8230); // USE_BRUSHED
@@ -216,6 +256,7 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
       r.writeU16(8232); // USE_MULTISHOT
       r.writeU16(8233); // USE_ONESHOT
       r.writeU16(8235); // USE_PWM_OUTPUT
+      r.writeU16(0);    // explicit end-of-list terminator, the configurator stops reading at 0
       break;
 
     case MSP_UID:
@@ -261,6 +302,152 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
     case MSP_NAME:
       r.writeString(_model.config.modelName);
       break;
+
+    case MSP_OSD_CONFIG: {
+      // Betaflight compatible layout, see bf msp/msp.c case MSP_OSD_CONFIG
+      // OSD_FEATURE | OSD_MSP_DEVICE, plus OSD_DEVICE_DETECTED (bit 5) once the VTX
+      // link is actually carrying frames - the configurator gates element editing on it
+      uint8_t osdFlags = (uint8_t)(0x01 | 0x40);
+#ifdef ESPFC_OSD
+      if (OsdLite::deviceReady()) osdFlags |= 0x20;
+#endif
+      r.writeU8(osdFlags);
+      r.writeU8(_model.config.osdVideoSystem);
+      r.writeU8(_model.config.osdUnits);
+      r.writeU8(_model.config.osdRssiAlarm);
+      r.writeU16(_model.config.osdCapAlarm);
+      r.writeU8(0);
+      r.writeU8((uint8_t)OSD_ITEM_COUNT_ESPFC);
+      r.writeU16(_model.config.osdAltAlarm);
+      for (uint8_t i = 0; i < OSD_ITEM_COUNT_ESPFC; i++)
+      {
+        r.writeU16(_model.config.osdPositions[i]);
+      }
+      r.writeU8(0);                              // OSD_STAT_COUNT
+      r.writeU8(2);                              // OSD_TIMER_COUNT
+      r.writeU16(_model.config.osdTimers[0]);
+      r.writeU16(_model.config.osdTimers[1]);
+      r.writeU16((uint16_t)(_model.config.osdWarnings & 0xFFFF));
+      r.writeU8(20);                             // OSD_WARNING_COUNT
+      r.writeU32(_model.config.osdWarnings);
+      // we keep a single position table, so advertise one profile: claiming three
+      // would let the configurator switch profiles while writing into the same set
+      r.writeU8(1);                              // available profiles
+      r.writeU8(1);                              // selected profile
+      r.writeU8(_model.config.osdOverlayMode);   // stick overlay radio mode
+      r.writeU8(_model.config.osdCameraFrameWidth);
+      r.writeU8(_model.config.osdCameraFrameHeight);
+      r.writeU16(_model.config.osdLinkQualityAlarm);
+      r.writeU16(_model.config.osdRssiDbmAlarm);
+      break;
+    }
+
+    case MSP_SET_OSD_CONFIG: {
+      const uint8_t addr = m.readU8();
+
+      if ((int8_t)addr == -2)
+      {
+        // timers: index then 16 bit OSD_TIMER word
+        const uint8_t index = m.remain() ? m.readU8() : 0xFF;
+        if (index < 2 && m.remain() >= 2)
+        {
+          _model.config.osdTimers[index] = m.readU16();
+          _osdDirty = true;
+          _osdDirtyUs = millis();
+        }
+      }
+      else if ((int8_t)addr == -1)
+      {
+        // general settings, field order follows Betaflight
+        if (m.remain()) _model.config.osdVideoSystem = m.readU8();
+        if (m.remain()) _model.config.osdUnits = m.readU8();
+        if (m.remain()) _model.config.osdRssiAlarm = m.readU8();
+        if (m.remain() >= 2) _model.config.osdCapAlarm = m.readU16();
+        if (m.remain() >= 2) m.readU16();            // legacy timer alarm
+        if (m.remain() >= 2) _model.config.osdAltAlarm = m.readU16();
+        // enabled warnings: low 16 bits first (API < 1.41), then the full 32 bit word
+        if (m.remain() >= 2) _model.config.osdWarnings = m.readU16();
+        if (m.remain() >= 4) _model.config.osdWarnings = m.readU32();
+        if (m.remain())
+        {
+          const uint8_t selected = m.readU8();
+          _model.config.osdProfile = selected > 0 ? (uint8_t)(selected - 1) : 0;
+          if (_model.config.osdProfile > 2) _model.config.osdProfile = 2;
+        }
+        if (m.remain()) _model.config.osdOverlayMode = std::clamp<uint8_t>(m.readU8(), 1, 4);
+        if (m.remain()) _model.config.osdCameraFrameWidth = m.readU8();
+        if (m.remain()) _model.config.osdCameraFrameHeight = m.readU8();
+        if (m.remain() >= 2) _model.config.osdLinkQualityAlarm = m.readU16();
+        if (m.remain() >= 2) _model.config.osdRssiDbmAlarm = m.readU16();
+
+        // canvas follows the video standard: HD 53x20, PAL 30x16, NTSC 30x13
+        // (Betaflight: OSD_HD_COLS/ROWS, VIDEO_COLUMNS_SD, VIDEO_LINES_NTSC/PAL)
+        if (_model.config.osdVideoSystem == 3)
+        {
+          _model.config.canvasCols = 53;
+          _model.config.canvasRows = 20;
+        }
+        else if (_model.config.osdVideoSystem == 2)
+        {
+          _model.config.canvasCols = 30;
+          _model.config.canvasRows = 13;
+        }
+        else
+        {
+          _model.config.canvasCols = 30;
+          _model.config.canvasRows = 16;
+        }
+
+        _osdDirty = true;
+        _osdDirtyUs = millis();
+      }
+      else
+      {
+        // Betaflight uses the raw address and rejects anything out of range; masking
+        // the high bit would silently rewrite a valid item for a bogus request
+        const uint8_t index = addr;
+        const bool hasValue = m.remain() >= 2;
+        const uint16_t value = hasValue ? m.readU16() : 0;
+        // screen 0 means post flight statistics, 1..3 are the OSD profiles; we have no stats page
+        const uint8_t screen = m.remain() ? m.readU8() : 1;
+        if (hasValue && screen != 0 && index < OSD_ITEM_COUNT_ESPFC)
+        {
+          _model.config.osdPositions[index] = value;
+          _osdDirty = true;
+          _osdDirtyUs = millis();
+        }
+      }
+      break;
+    }
+
+    case MSP_OSD_CANVAS: {
+      // never advertise a degenerate canvas: a stale or garbage value here makes the
+      // configurator draw a one-line preview and the OSD tab unusable
+      uint16_t cols = _model.config.canvasCols;
+      uint16_t rows = _model.config.canvasRows;
+      if (cols < 20 || cols > 63 || rows < 8 || rows > 31)
+      {
+        cols = _model.config.osdVideoSystem == 3 ? 53 : 30;
+        rows = _model.config.osdVideoSystem == 3 ? 20 : (_model.config.osdVideoSystem == 2 ? 13 : 16);
+      }
+      r.writeU8((uint8_t)cols);
+      r.writeU8((uint8_t)rows);
+      break;
+    }
+
+    case MSP_SET_OSD_CANVAS: {
+      // HD VTX announces its real canvas; keep it live instead of rebooting like Betaflight
+      const uint8_t cols = m.remain() ? m.readU8() : 0;
+      const uint8_t rows = m.remain() ? m.readU8() : 0;
+      // a real displayport canvas is at least 20x8; anything smaller is a bogus announcement
+      if (cols >= 20 && cols <= 63 && rows >= 8 && rows <= 31)
+      {
+        _model.config.canvasCols = cols;
+        _model.config.canvasRows = rows;
+        _model.config.osdVideoSystem = cols > 30 ? 3 : 1;
+      }
+      break;
+    }
 
     case MSP_SET_NAME:
       std::fill_n(&_model.config.modelName[0], MODEL_NAME_LEN + 1, 0);
@@ -369,8 +556,16 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
       break;
 
     case MSP_FEATURE_CONFIG:
-      r.writeU32(_model.config.featureMask);
+    {
+      // Betaflight Configurator renders the OSD tab only when FEATURE_OSD (bit 18) is set;
+      // ESPFC has no such flag of its own, so advertise it whenever an OSD is compiled in.
+      uint32_t mask = (uint32_t)_model.config.featureMask;
+#ifdef ESPFC_OSD
+      mask |= (1u << 18);
+#endif
+      r.writeU32(mask);
       break;
+    }
 
     case MSP_SET_FEATURE_CONFIG:
       _model.config.featureMask = m.readU32();
@@ -687,7 +882,7 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
       {
         int id = m.readU8();
         int k = _model.getSerialIndexById((SerialPortId)id);
-        if (k == -1)
+        if (k < 0 || k >= SERIAL_UART_COUNT)
         {
           m.advance(packetSize - 1);
           continue;
@@ -716,7 +911,7 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
       {
         int id = m.readU8();
         int k = _model.getSerialIndexById((SerialPortId)id);
-        if (k == -1)
+        if (k < 0 || k >= SERIAL_UART_COUNT)
         {
           m.advance(packetSize - 1);
           continue;
@@ -2087,6 +2282,20 @@ void MspProcessor::sendResponse(MspResponse& r, Stream::ReadWritable& s)
   uint8_t buff[256];
   size_t len = r.serialize(buff, sizeof(buff));
   s.write(buff, len);
+}
+
+// the debounce has to run from the main loop: postCommand() only fires right after
+// a request, i.e. at the moment the timer was just restarted, so a save queued by
+// the last edit would never happen
+void MspProcessor::poll()
+{
+  // never touch the flash while the craft is armed: an EEPROM write stalls the
+  // main loop for milliseconds and that is exactly when gyro/PID must not hiccup
+  if (_osdDirty && !_model.isModeActive(MODE_ARMED) && (uint32_t)(millis() - _osdDirtyUs) > 2000u)
+  {
+    _osdDirty = false;
+    _model.save();
+  }
 }
 
 void MspProcessor::postCommand()

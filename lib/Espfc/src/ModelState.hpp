@@ -172,6 +172,11 @@ struct InputState
   bool rxLoss;
   bool rxFailSafe;
 
+  // CRSF link statistics (frame type 0x14): filled by InputCRSF, read by the OSD
+  uint8_t linkQuality;
+  int8_t rssiDbm;
+  int8_t snr;
+
   uint32_t frameTime;
   uint32_t frameDelta;
   uint32_t frameRate;

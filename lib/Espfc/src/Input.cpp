@@ -123,6 +123,13 @@ InputStatus FAST_CODE_ATTR Input::readInputs()
 
   InputStatus status = _device->update();
 
+  // link statistics arrive as their own frames and return INPUT_IDLE, so they have to
+  // be collected before the early return below
+  if (_device == &_crsf)
+  {
+    _crsf.getLinkStats(_model.state.input.linkQuality, _model.state.input.rssiDbm, _model.state.input.snr);
+  }
+
   if (_model.config.debug.mode == DEBUG_RX_TIMING)
   {
     _model.state.debug[0] = micros() - startTime;

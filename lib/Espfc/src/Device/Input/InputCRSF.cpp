@@ -167,9 +167,16 @@ void FAST_CODE_ATTR InputCRSF::apply(const CrsfMessage& msg)
 
 void FAST_CODE_ATTR InputCRSF::applyLinkStats(const CrsfMessage& msg)
 {
-  const auto* stats = reinterpret_cast<const CrsfLinkStats*>(msg.payload);
-  (void)stats;
-  // TODO:
+  // CRSF_FRAMETYPE_LINK_STATISTICS payload (all u8, signed where noted):
+  //   0 uplink RSSI1 (dBm, int8)  1 uplink RSSI2  2 uplink LQ (0..100)
+  //   3 uplink SNR (dB, int8)     4 active antenna 5 RF mode 6 TX power
+  //   7 downlink RSSI (int8)      8 downlink LQ   9 downlink SNR (int8)
+  if (msg.size < 10) return;
+
+  const uint8_t* p = msg.payload;
+  _rssiDbm = (int8_t)p[0];
+  _linkLq = p[2] > 100 ? 100 : p[2];
+  _snr = (int8_t)p[3];
 }
 
 void FAST_CODE_ATTR InputCRSF::applyChannels(const CrsfMessage& msg)

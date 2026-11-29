@@ -34,6 +34,14 @@ public:
   void print(char c) const;
   void parse(Rc::CrsfMessage& frame, int d);
 
+  // latest link statistics frame, zeroed until the receiver sends one
+  void getLinkStats(uint8_t& lq, int8_t& rssiDbm, int8_t& snr) const
+  {
+    lq = _linkLq;
+    rssiDbm = _rssiDbm;
+    snr = _snr;
+  }
+
 private:
   void reset();
   void apply(const Rc::CrsfMessage& msg);
@@ -51,6 +59,9 @@ private:
   bool _new_data;
   Rc::CrsfMessage _frame;
   uint16_t _channels[CHANNELS];
+  uint8_t _linkLq = 0;
+  int8_t _rssiDbm = 0;
+  int8_t _snr = 0;
   uint32_t _telemetry_next;
   Connect::MspMessage _msg;
 };
