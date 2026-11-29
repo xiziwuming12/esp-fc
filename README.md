@@ -70,6 +70,18 @@ Not verified: the DisplayPort handshake against real HD VTX hardware (DJI O3/O4,
 similar), write operations at the 63x31 canvas limit, and blinking elements combined with
 differential flushing. See `KNOWN_LIMITATIONS.md` and the Discussions tab.
 
+### Tested setups
+
+| Board | VTX / goggles | Canvas | Elements | Notes |
+| --- | --- | --- | --- | --- |
+| ESP32-S3 (LOLIN S3 mini) | none, configurator only | 30x16 | toggling and persistence OK | OSD tab appears in 11.x, canvas renders, layout survives reboot |
+| ESP32 | none, configurator only | 30x16 | build verified | not yet exercised on hardware |
+| ESP32-C3 | none, configurator only | 30x16 | build verified | not yet exercised on hardware |
+
+Rows with a real VTX are still missing — see the pinned test-report discussion. When reporting a
+combination, include the VTX and goggles model, the negotiated canvas, whether elements align, and
+the `get osd_` output.
+
 ### Documentation and code map
 
 - `docs-osd/` — per-board wiring guides, protocol implementation notes, version notes (Chinese)
@@ -154,6 +166,17 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 
 未验证：与真实高清图传硬件（DJI O3/O4、Walksnail 等）的 DisplayPort 握手、63×31 画布上限处的写入、
 闪烁元素与差分刷新叠加时的行为。详见 `KNOWN_LIMITATIONS.md` 与 Discussions。
+
+### 测试矩阵
+
+| 板子 | 图传 / 眼镜 | 画布 | 元素 | 说明 |
+| --- | --- | --- | --- | --- |
+| ESP32-S3（LOLIN S3 mini） | 无，仅配置器 | 30×16 | 勾选与持久化正常 | 11.x 出现 OSD 页签、画布正常、布局重启后保留 |
+| ESP32 | 无，仅配置器 | 30×16 | 编译已验证 | 尚未上板实测 |
+| ESP32-C3 | 无，仅配置器 | 30×16 | 编译已验证 | 尚未上板实测 |
+
+带真实图传的组合仍缺记录，见置顶的实测反馈讨论帖。回报时请附图传与眼镜型号、协商到的画布、
+元素是否对齐，以及 `get osd_` 的输出。
 
 ### 文档与代码入口
 
