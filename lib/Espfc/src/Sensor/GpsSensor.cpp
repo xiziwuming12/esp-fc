@@ -21,6 +21,51 @@ static constexpr std::array<std::tuple<uint16_t, uint8_t>, 2> UBX_MSG_ON{{
     {Gps::UBX_NAV_SAT, 10u},
 }};
 
+
+namespace {
+
+// split an NMEA payload in place: "GNGGA,123519,4807.038,N,...*47"
+// the checksum tail is cut off, fields are comma separated
+size_t splitNmea(char* s, char* out[], size_t max)
+{
+  size_t n = 0;
+  out[n++] = s;
+  for (char* p = s; *p; p++)
+  {
+    if (*p == '*')
+    {
+      *p = '\0';
+      break;
+    }
+    if (*p == ',')
+    {
+      *p = '\0';
+      if (n < max) out[n++] = p + 1;
+    }
+  }
+  return n;
+}
+
+// ddmm.mmmm (lat) or dddmm.mmmm (lon) into 1e-7 degrees, matching the UBX unit
+bool parseNmeaCoord(const char* v, bool neg, int32_t& out)
+{
+  if (!v || !*v) return false;
+  char* end = nullptr;
+  const double raw = std::strtod(v, &end);
+  if (end == v) return false;
+  const double deg = std::floor(raw / 100.0);
+  const double min = raw - deg * 100.0;
+  double d = deg + min / 60.0;
+  if (neg) d = -d;
+  out = (int32_t)llround(d * 1e7);
+  return true;
+}
+
+constexpr int32_t NMEA_UNSET = -1;
+constexpr uint8_t NMEA_SATS_UNSET = 0xFF;
+
+} // namespace
+
 GpsSensor::GpsSensor(Model& model): _model(model) {}
 
 int GpsSensor::begin(Stream::ReadWritable* port, int baud)
@@ -96,6 +141,12 @@ void GpsSensor::processNmea(uint8_t c)
     if (!_model.isModeActive(MODE_ARMED)) _model.logger.err().logln("GPS RX Frame Err");
   }
 
+  if (handleNmeaSentence())
+  {
+    _nmeaMsg = Gps::NmeaMessage();
+    return;
+  }
+
   onMessage();
 
   _nmeaMsg = Gps::NmeaMessage();
@@ -156,6 +207,11 @@ void GpsSensor::handle()
 
     case ERROR:
       handleError();
+      break;
+
+    case NMEA_RECEIVE:
+      // nothing to schedule: sentences arrive on their own, the WAIT timeouts of
+      // the UBX state machine must not fire here
       break;
 
     case RECEIVE:
@@ -226,10 +282,18 @@ void GpsSensor::detectBaud()
     }
     else
     {
-      _state = ERROR; // detection falied, give up
-      // _state = DETECT_BAUD; // restart detection if all baud rates failed
+      // every rate failed once: park on the configured baud, wait, and sweep again.
+      // Receivers that boot slower than the first pass, or that were hot-plugged,
+      // used to strand the port in ERROR until a power cycle.
       _counter = 0;
+      _baudSweeps++;
       setBaud(_targetBaud);
+      _state = DETECT_BAUD;
+      _timeout = micros() + DETECT_RETRY_DELAY;
+      if (_baudSweeps <= 1 || (_baudSweeps % 20) == 0)
+      {
+        _model.logger.info().log("GPS RETRY").logln(_baudSweeps);
+      }
     }
     _timeout = micros() + DETECT_TIMEOUT;
   }
@@ -683,6 +747,84 @@ void GpsSensor::handleCfgValGet() const
     _model.state.gps.support.gpsL5 = true;
     _model.logger.info().logln("GPS DET L5");
   }
+}
+
+
+bool GpsSensor::handleNmeaSentence()
+{
+  char* p = _nmeaMsg.payload;
+  const size_t len = _nmeaMsg.length;
+  if (len < 7) return false;
+
+  // talker is GP/GN/GL/GA/GB/BD, so only the sentence type at [2..4] matters
+  const bool isGga = (p[2] == 'G' && p[3] == 'G' && p[4] == 'A');
+  const bool isRmc = (p[2] == 'R' && p[3] == 'M' && p[4] == 'C');
+  if (!isGga && !isRmc) return false;
+
+  char* f[24] = {nullptr};
+  const size_t n = splitNmea(p, f, 24);
+
+  if (isGga && n >= 10)
+  {
+    const int quality = std::atoi(f[6]);
+    const uint8_t sats = (uint8_t)std::atoi(f[7]);
+    int32_t lat = 0;
+    int32_t lon = 0;
+    if (!parseNmeaCoord(f[2], f[3][0] == 'S', lat)) return false;
+    if (!parseNmeaCoord(f[4], f[5][0] == 'W', lon)) return false;
+    const float altM = std::strtof(f[9], nullptr);
+    applyNmeaFix(lat, lon, (int32_t)llround(altM * 1000.0f), NMEA_UNSET, NMEA_UNSET, sats, quality > 0);
+    return true;
+  }
+
+  if (isRmc && n >= 9)
+  {
+    int32_t lat = 0;
+    int32_t lon = 0;
+    if (!parseNmeaCoord(f[3], f[4][0] == 'S', lat)) return false;
+    if (!parseNmeaCoord(f[5], f[6][0] == 'W', lon)) return false;
+    const float knots = std::strtof(f[7], nullptr);
+    const float courseDeg = std::strtof(f[8], nullptr);
+    const bool active = f[2][0] == 'A';
+    // knots -> mm/s, degrees -> 1e-5 deg (same units NAV_PVT reports)
+    const int32_t speedMmS = (int32_t)llround(knots * 514.444f);
+    const int32_t courseE5 = (int32_t)llround(courseDeg * 1e5f);
+    applyNmeaFix(lat, lon, NMEA_UNSET, speedMmS, courseE5, NMEA_SATS_UNSET, active);
+    return true;
+  }
+
+  return false;
+}
+
+void GpsSensor::applyNmeaFix(int32_t lat, int32_t lon, int32_t altMm, int32_t speedMmS, int32_t courseE5,
+                             uint8_t sats, bool fix)
+{
+  auto& gps = _model.state.gps;
+
+  if (_state != NMEA_RECEIVE)
+  {
+    // a live sentence means this receiver does not speak UBX (or was never going to
+    // answer the config probes); stop sweeping and read what it gives us
+    _state = NMEA_RECEIVE;
+    _baudSweeps = 0;
+    _counter = 0;
+    _model.logger.info().log("GPS NMEA").logln(_currentBaud);
+  }
+
+  gps.present = true;
+  gps.fix = fix;
+  gps.fixType = fix ? 3 : 0;
+  if (sats != NMEA_SATS_UNSET) gps.numSats = sats;
+
+  if (!fix) return;
+
+  gps.location.raw.lat = lat;
+  gps.location.raw.lon = lon;
+  if (altMm != NMEA_UNSET) gps.location.raw.height = altMm;
+  if (speedMmS != NMEA_UNSET) gps.velocity.raw.groundSpeed = speedMmS;
+  if (courseE5 != NMEA_UNSET) gps.velocity.raw.heading = courseE5;
+
+  calculateHomeVector();
 }
 
 void GpsSensor::handleNavPvt() const

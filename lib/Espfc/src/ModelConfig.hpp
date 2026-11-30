@@ -906,6 +906,18 @@ struct GpsConfig
   uint8_t enableBeiDou = 0;   // Enable BeiDou constellation
   uint8_t enableQZSS = 1;     // Enable QZSS (Asia-Pacific)
   uint8_t enableSBAS = 1;     // Enable SBAS (WAAS/EGNOS)
+
+  // GPS rescue (autonomous return on failsafe). Mirrors the shape of the Betaflight
+  // gps_rescue_* knobs: a hover throttle plus min/max clamps, an altitude gain, a
+  // tilt limit and a return altitude. Off by default, it takes over the control
+  // loop only when enabled, armed, and the rx link is already lost.
+  uint8_t rescueEnabled = 0;         // gps_rescue_enable
+  uint8_t rescueThrottleHover = 50;  // percent of stick travel at which the craft hovers
+  uint8_t rescueThrottleMin = 20;    // percent, never below
+  uint8_t rescueThrottleMax = 80;    // percent, never above
+  uint8_t rescueThrottleP = 40;      // percent of throttle per 10 m of altitude error
+  uint8_t rescueMaxAngle = 25;       // degrees of tilt towards home
+  uint8_t rescueReturnAlt = 30;      // metres to climb to before heading home
 };
 
 struct LedConfig

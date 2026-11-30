@@ -1,16 +1,31 @@
 #include "Wireless.hpp"
 #include "Hal/Platform.hpp"
+#include "Hal/Time.hpp"
 #include <cstdio>
 
 #ifdef ESPFC_SERIAL_SOFT_0_WIFI
 
 namespace Espfc {
 
-Wireless::Wireless(Model& model): _model(model), _status(STOPPED), _adapter(*Hal::getWifiClient()) {}
+Wireless::Wireless(Model& model): _model(model), _status(STOPPED), _adapter(*Hal::getWifiClient())
+#ifdef ESPFC_BT
+  , _btAdapter(*Hal::getBtClient())
+#endif
+{}
 
 int Wireless::begin()
 {
   Hal::Wifi::begin();
+#ifdef ESPFC_BT
+  // BLE tuning is always available once the softserial feature is on, it does not
+  // depend on the WiFi rescue mode. The mux carries whichever transports are up.
+  if (Hal::Bt::begin("ESP-FC"))
+  {
+    _mux.attach(&_btAdapter);
+    _model.state.serial[SERIAL_SOFT_0].stream = &_mux;
+    _model.logger.info().logln("BT NUS START");
+  }
+#endif
 #ifdef ESPFC_HAL_ESPNOW
   if (_model.isFeatureActive(FEATURE_RX_SPI))
   {
@@ -46,7 +61,8 @@ int Wireless::connect()
     startAp();
   }
   Hal::Wifi::listen(_model.config.wireless.port);
-  _model.state.serial[SERIAL_SOFT_0].stream = &_adapter;
+  _mux.attach(&_adapter);
+  _model.state.serial[SERIAL_SOFT_0].stream = &_mux;
   _model.logger.info().log("WIFI SERVER PORT").logln(_model.config.wireless.port);
   return 1;
 }
@@ -76,6 +92,26 @@ void Wireless::onStaDisconnected()
 int Wireless::update()
 {
   Utils::Stats::Measure measure(_model.state.stats, COUNTER_WIFI);
+
+#ifdef ESPFC_BT
+  Hal::Bt::poll();
+  // keep the 2.4 GHz band clean while flying: radio off when armed, back 2 s after landing
+  const bool armed = _model.isModeActive(MODE_ARMED);
+  if (armed)
+  {
+    if (!_btSuppressed)
+    {
+      _btSuppressed = true;
+      _btResume = millis() + 2000;
+      Hal::Bt::setSuppressed(true);
+    }
+  }
+  else if (_btSuppressed && millis() > _btResume)
+  {
+    _btSuppressed = false;
+    Hal::Bt::setSuppressed(false);
+  }
+#endif
 
   switch (_status)
   {

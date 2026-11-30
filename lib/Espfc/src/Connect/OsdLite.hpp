@@ -35,7 +35,12 @@ public:
   static constexpr uint8_t ATTR_BLINK = 0x40;
   // Betaflight caps one write_string at MSP_OSD_MAX_STRING_LENGTH = 30
   static constexpr uint8_t WRITE_MAX_CHARS = 30;
-  static constexpr uint16_t FRAME_BYTE_BUDGET = 256; // bytes of DP_WRITE per frame
+  // 1024 B of DP_WRITE per frame: at 115200 that is ~89 ms of line time, so a full
+  // 53x20 redraw lands in 4-5 frames instead of ~18. The budget still bounds the
+  // work done inside one slow-loop pass.
+  static constexpr uint16_t FRAME_BYTE_BUDGET = 1024;
+  // force a DP_DRAW after this many incomplete frames (~1 s at 12 Hz)
+  static constexpr uint8_t MAX_PENDING_FRAMES = 12;
   static constexpr uint8_t STICK_COLS = 7;
   static constexpr uint8_t STICK_ROWS = 5;
   static constexpr uint8_t STICK_SPRITE_ROWS = 3;
@@ -55,7 +60,9 @@ private:
   void send(uint8_t subcmd, const uint8_t* data, uint8_t len);
   void setupCanvas();
   void render();
-  void flushDiff();
+  // returns true when every dirty cell went out, false when the byte budget or the
+  // uart fifo cut the frame short (the remainder is re-sent on the next one)
+  bool flushDiff();
 
   bool visible(OsdItem item, bool ignoreProfile = false) const;
   uint8_t posX(OsdItem item) const;
@@ -121,6 +128,9 @@ private:
   uint8_t _rows;
   char _chars[MAX_ROWS][MAX_COLS];
   char _sentChars[MAX_ROWS][MAX_COLS];
+  // consecutive frames that ended with diffs still pending, used to force a draw
+  // anyway so a constantly animating element cannot starve the device forever
+  uint8_t _pendingFrames = 0;
   uint8_t _attr[MAX_ROWS][MAX_COLS];
   uint8_t _sentAttr[MAX_ROWS][MAX_COLS];
 };

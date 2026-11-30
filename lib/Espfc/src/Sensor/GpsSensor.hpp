@@ -33,6 +33,9 @@ private:
     CONFIGURE_NAV_RATE,
     WAIT,
     RECEIVE,
+    // receiver speaks NMEA only: it ignores UBX config, so we read its sentences
+    // instead of pretending it is an unconfigured UBX unit
+    NMEA_RECEIVE,
     ERROR,
   };
 
@@ -73,6 +76,9 @@ private:
 
   void handleError();
   void handleNavPvt() const;
+  bool handleNmeaSentence();
+  void applyNmeaFix(int32_t lat, int32_t lon, int32_t altMm, int32_t speedMmS, int32_t courseE5,
+                    uint8_t sats, bool fix);
   void handleNavSat() const;
   void handleVersion() const;
   void handleReceive();
@@ -93,6 +99,8 @@ private:
 
   static constexpr uint32_t TIMEOUT = 300000;
   static constexpr uint32_t DETECT_TIMEOUT = 2200000;
+  // pause between full baud sweeps, so a receiver still booting is not hammered
+  static constexpr uint32_t DETECT_RETRY_DELAY = 3000000;
 
   Model& _model;
 
@@ -108,6 +116,9 @@ private:
   Gps::UbxMessage _ubxMsg;
 
   Gps::NmeaParser _nmeaParser;
+  // sweeps of the baud table that already failed; after a pause the sweep restarts
+  // so a receiver that boots slower than the first pass is still picked up
+  uint8_t _baudSweeps = 0;
   Gps::NmeaMessage _nmeaMsg;
 
   Stream::ReadWritable* _port;

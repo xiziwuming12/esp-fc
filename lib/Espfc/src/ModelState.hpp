@@ -465,7 +465,9 @@ struct GpsDateTime
   uint16_t msec;  // 0-999
 };
 
-static constexpr size_t SAT_MAX = 32u;
+// 64 covers M9/M10 receivers running GPS+GLO+GAL+BDS+QZSS at once (46-56 sats seen
+// in practice); the old 32 clipped the sky view and made MSP_GPSSVINFO lie
+static constexpr size_t SAT_MAX = 64u;
 
 struct GpsState
 {

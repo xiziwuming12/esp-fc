@@ -7,7 +7,7 @@
 namespace Espfc {
 
 Espfc::Espfc()
-    : _hardware{_model}, _controller{_model}, _telemetry{_model}, _input{_model, _telemetry}, _actuator{_model},
+    : _hardware{_model}, _controller{_model}, _telemetry{_model}, _input{_model, _telemetry}, _actuator{_model}, _rescue{_model},
       _sensor{_model}, _mixer{_model}, _blackbox{_model}, _buzzer{_model}, _serial{_model, _telemetry}
 {
 }
@@ -30,7 +30,8 @@ int Espfc::begin()
   _mixer.begin();
   _sensor.begin();   // requires _hardware.begin()
   _input.begin();    // requires _serial.begin()
-  _actuator.begin(); // requires _model.begin()
+  _actuator.begin();
+  _rescue.begin(); // requires _model.begin()
   _controller.begin();
   _blackbox.begin(); // requires _serial.begin(), _actuator.begin()
   _buzzer.begin();
@@ -85,6 +86,8 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
       if (_model.state.input.timer.syncTo(_model.state.gyro.timer, 1u))
       {
         _input.update();
+        // takes over the channel values only in failsafe + armed + enabled
+        _rescue.update();
       }
       if (_model.state.actuatorTimer.check())
       {

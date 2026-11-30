@@ -1,0 +1,7 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+# 4MB layout with BLE support: app0 grown by 0x90000 (0.5625MB), blackbox shrunk to ~2.06MB
+nvs,      data, nvs,     0x009000, 0x005000,
+otadata,  data, ota,     0x00e000, 0x002000,
+app0,     app,  ota_0,   0x010000, 0x1D0000,
+spiffs,   data, spiffs,  0x1E0000, 0x210000,
+coredump, data, coredump,0x3F0000, 0x010000,

@@ -1,4 +1,7 @@
 #include "SerialManager.hpp"
+#ifdef ESPFC_BT
+#include "Hal/Bt.hpp"
+#endif
 #include "Debug_Espfc.hpp"
 #include "Device/SerialDeviceAdapter.hpp"
 #include "Hal/FastCode.hpp"
@@ -215,6 +218,12 @@ int SerialManager::reload(ModelChangeEvent event)
 int FAST_CODE_ATTR SerialManager::update()
 {
   _msp.poll();
+
+#ifdef ESPFC_BT
+  // pump BLE notifications every cycle instead of only when the softserial slot is
+  // reached, otherwise the MSP reply sits in the ring for a full round robin
+  Hal::Bt::poll();
+#endif
 
   const SerialPortConfig& sc = _model.config.serial[_current];
   SerialPortState& ss = _model.state.serial[_current];

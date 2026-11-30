@@ -4,6 +4,7 @@
 #include "Connect/Buzzer.hpp"
 #include "Control/Actuator.hpp"
 #include "Control/Controller.hpp"
+#include "Control/GpsRescue.hpp"
 #include "Hardware.hpp"
 #include "Input.hpp"
 #include "Model.hpp"
@@ -41,6 +42,7 @@ private:
   TelemetryManager _telemetry;
   Input _input;
   Control::Actuator _actuator;
+  Control::GpsRescue _rescue;
   SensorManager _sensor;
   Output::Mixer _mixer;
   Blackbox::Blackbox _blackbox;

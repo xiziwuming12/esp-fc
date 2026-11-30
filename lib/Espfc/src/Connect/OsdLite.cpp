@@ -115,8 +115,26 @@ int OsdLite::update()
     }
 
     render();
-    flushDiff();
-    send(DP_DRAW, nullptr, 0);
+    const bool flushed = flushDiff();
+
+    // DP_DRAW tells the device to show what it has. Sending it while diffs are
+    // still pending makes the screen crawl on large redraws (a CMS page change
+    // dirties every cell), so hold it until the frame is complete. The counter is
+    // the safety valve for elements that change every frame (timers, blink).
+    if (flushed)
+    {
+      _pendingFrames = 0;
+      send(DP_DRAW, nullptr, 0);
+    }
+    else if (_pendingFrames < MAX_PENDING_FRAMES)
+    {
+      _pendingFrames++;
+    }
+    else
+    {
+      _pendingFrames = 0;
+      send(DP_DRAW, nullptr, 0);
+    }
   }
 
   return 1;
@@ -999,12 +1017,13 @@ void OsdLite::render()
   if (wt) putAt(OSD_WARNINGS, wt);
 }
 
-void OsdLite::flushDiff()
+bool OsdLite::flushDiff()
 {
+  bool complete = true;
   // only changed cells are transmitted; runs are split on attribute changes.
-  // A frame size cap keeps the UART from swallowing whole render slots: at 12 Hz
-  // 256 B/frame is ~3 kB/s out of 11.5 kB/s, so MSP traffic still fits and the
-  // remaining diffs simply go out on the following frame instead of stalling.
+  // The per-frame cap bounds how long the serial pass can run: 1024 B at 115200 is
+  // ~89 ms of line time, and the frame period is 83 ms at 12 Hz, so the uart is
+  // kept busy without ever starving the control loop of a whole frame.
   uint16_t budget = FRAME_BYTE_BUDGET;
 
   for (uint8_t r = 0; r < _rows && budget > 0; r++)
@@ -1049,6 +1068,7 @@ void OsdLite::flushDiff()
       const uint16_t frameBytes = (uint16_t)(7 + 3 + span);
       if (_serial->availableForWrite() < (int)frameBytes || budget < frameBytes)
       {
+        complete = false;
         break;
       }
       budget = (uint16_t)(budget - frameBytes);
@@ -1068,6 +1088,25 @@ void OsdLite::flushDiff()
       }
     }
   }
+
+  // budget can run out exactly on a cell boundary, in which case the loop above
+  // exits without the budget check firing; verify nothing is left dirty
+  if (complete)
+  {
+    for (uint8_t r = 0; r < _rows && complete; r++)
+    {
+      for (uint8_t c = 0; c < _cols; c++)
+      {
+        if (_chars[r][c] != _sentChars[r][c] || _attr[r][c] != _sentAttr[r][c])
+        {
+          complete = false;
+          break;
+        }
+      }
+    }
+  }
+
+  return complete;
 }
 
 } // namespace Espfc::Connect

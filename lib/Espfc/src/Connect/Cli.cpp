@@ -1,4 +1,7 @@
 #include "Connect/Cli.hpp"
+#ifdef ESPFC_BT
+#include "Hal/Bt.hpp"
+#endif
 #include "Device/GyroDevice.hpp"
 #include "Hal/Board.hpp"
 #include "Hal/Wifi.hpp"
@@ -483,6 +486,13 @@ const Cli::Param* Cli::initialize(ModelConfig& c)
       Param("gps_enable_beidou", &c.gps.enableBeiDou),
       Param("gps_enable_qzss", &c.gps.enableQZSS),
       Param("gps_enable_sbas", &c.gps.enableSBAS),
+      Param("gps_rescue_enable", &c.gps.rescueEnabled),
+      Param("gps_rescue_throttle_hover", &c.gps.rescueThrottleHover),
+      Param("gps_rescue_throttle_min", &c.gps.rescueThrottleMin),
+      Param("gps_rescue_throttle_max", &c.gps.rescueThrottleMax),
+      Param("gps_rescue_throttle_p", &c.gps.rescueThrottleP),
+      Param("gps_rescue_max_angle", &c.gps.rescueMaxAngle),
+      Param("gps_rescue_return_alt", &c.gps.rescueReturnAlt),
 
       Param("board_align_roll", &c.boardAlignment[0]),
       Param("board_align_pitch", &c.boardAlignment[1]),
@@ -983,7 +993,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
   {
     static const char* const helps[] = {"available commands:", " help", " dump", " get param", " set param value ...",
                                         " cal [gyro]", " defaults", " save", " reboot", " scaler", " mixer", " stats",
-                                        " status", " devinfo", " version", " logs", " gps [set_home|clear_home]",
+                                        " status", " devinfo", " version", " logs", " gps [set_home|clear_home]", " bt",
                                         //" load", " eeprom",
                                         //" fsinfo", " fsformat", " log",
                                         nullptr};
@@ -1020,6 +1030,34 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     s.println((int)status.mode);
     s.print("CHANNEL: ");
     s.println(status.channel);
+  }
+#endif
+#ifdef ESPFC_BT
+  else if (std::strcmp(cmd.args[0], "bt") == 0)
+  {
+    if (cmd.args[1] && (std::strcmp(cmd.args[1], "on") == 0 || std::strcmp(cmd.args[1], "off") == 0))
+    {
+      // hard switch, survives until the next power cycle; `bt` alone only reports
+      const bool on = std::strcmp(cmd.args[1], "on") == 0;
+      Hal::Bt::setAdvertising(on);
+      s.print("BT ADVERTISING: ");
+      s.println(on ? 1 : 0);
+      return;
+    }
+    // one line per fact, so a copy-paste of the CLI output is enough to diagnose
+    // "app says device init failed" reports
+    s.print("STACK: ");
+    s.println(Hal::Bt::isAdvertising() || Hal::Bt::isConnected() ? "UP" : "DOWN");
+    s.print("ADVERTISING: ");
+    s.println(Hal::Bt::isAdvertising() ? 1 : 0);
+    s.print("CONNECTED: ");
+    s.println(Hal::Bt::isConnected() ? 1 : 0);
+    s.print("MTU PAYLOAD: ");
+    s.println(Hal::Bt::payloadSize());
+    s.print("RX QUEUE: ");
+    s.println(Hal::getBtClient()->available());
+    s.print("TX QUEUE: ");
+    s.println(Hal::getBtClient()->availableForWrite());
   }
 #endif
   else if (std::strcmp(cmd.args[0], "devinfo") == 0)

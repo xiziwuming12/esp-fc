@@ -1,0 +1,88 @@
+#pragma once
+
+#include <cstdint>
+
+#include "Connect/OsdDefs.hpp"
+#include "Connect/OsdSymbols.hpp"
+#include "Model.hpp"
+#include "Stream/ReadWritable.hpp"
+#include "Utils/Timer.hpp"
+
+namespace Espfc::Connect {
+
+// MSP DisplayPort OSD with Betaflight compatible positions, profiles and symbol codes.
+// Supports both SD (30x16) and HD (53x20) canvases.
+class OsdLite
+{
+public:
+  static constexpr uint8_t MAX_COLS = 53;
+  static constexpr uint8_t MAX_ROWS = 20;
+
+  static constexpr uint8_t SD_COLS = 30;
+  static constexpr uint8_t SD_ROWS = 16;
+  static constexpr uint8_t HD_COLS = 53;
+  static constexpr uint8_t HD_ROWS = 20;
+
+  static constexpr uint8_t CMD_DISPLAYPORT = 182;
+  static constexpr uint8_t DP_HEARTBEAT = 0;
+  static constexpr uint8_t DP_RELEASE = 1;
+  static constexpr uint8_t DP_CLEAR = 2;
+  static constexpr uint8_t DP_WRITE = 3;
+  static constexpr uint8_t DP_DRAW = 4;
+
+  static constexpr uint8_t ATTR_BLINK = 0x40;
+
+  explicit OsdLite(Model& model);
+
+  int begin(Stream::ReadWritable* serial);
+  int update();
+
+private:
+  void send(uint8_t subcmd, const uint8_t* data, uint8_t len);
+  void setupCanvas();
+  void render();
+  void flushDiff();
+
+  bool visible(OsdItem item, bool ignoreProfile = false) const;
+  uint8_t posX(OsdItem item) const;
+  uint8_t posY(OsdItem item) const;
+  bool blinkFor(OsdItem item) const;
+  uint8_t attrOf(OsdItem item) const { return (uint8_t)(blinkFor(item) ? ATTR_BLINK : 0); }
+
+  void putRaw(uint8_t y, uint8_t x, const char* text, uint8_t attr);
+  void putAt(OsdItem item, const char* text);
+  void putAtRight(OsdItem item, const char* text);
+  void putAtInt(OsdItem item, int32_t value, uint8_t width);
+  void putAtFloat(OsdItem item, float value, uint8_t decimals, uint8_t width);
+  // value + Betaflight unit symbol, e.g. "12.34" then SYM_VOLT
+  void putAtUnit(OsdItem item, float value, uint8_t decimals, uint8_t width, uint8_t unit);
+
+  void drawArtificialHorizon();
+  void drawHorizonSidebars();
+  void drawCompassBar();
+  void drawHomeArrow();
+  void drawStickOverlay(OsdItem item, float roll, float pitch);
+
+  uint32_t timerSeconds(uint8_t idx) const;
+  bool timerBlink(uint8_t idx) const;
+
+  uint8_t warning() const;
+  const char* warningText(uint8_t warn) const;
+  void updateCounters();
+
+  Model& _model;
+  Stream::ReadWritable* _serial;
+  Utils::Timer _drawTimer;
+  Utils::Timer _hbTimer;
+  uint32_t _ticks;
+  uint32_t _armedTicks;
+  float _mah;
+  uint8_t _cols;
+  uint8_t _rows;
+  char _chars[MAX_ROWS][MAX_COLS];
+  char _sentChars[MAX_ROWS][MAX_COLS];
+  uint8_t _attr[MAX_ROWS][MAX_COLS];
+  uint8_t _sentAttr[MAX_ROWS][MAX_COLS];
+};
+
+} // namespace Espfc::Connect

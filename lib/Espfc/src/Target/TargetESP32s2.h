@@ -30,6 +30,12 @@
 #define ESPFC_SERIAL_SOFT_0_FN (SERIAL_FUNCTION_MSP)
 #define ESPFC_SERIAL_SOFT_0_WIFI
 
+// MSP DisplayPort OSD on UART0 (GPIO43 TX / GPIO44 RX). The S2 keeps MSP config on
+// the native USB CDC, so UART0 is free for the display port. No BLE: the S2 has
+// WiFi only, its radio has no Bluetooth block at all.
+#define ESPFC_OSD 1
+#define ESPFC_OSD_PORT 1 // SerialPort index 1 = SERIAL_UART_0; index 0 is USB VCP
+
 #define ESPFC_SERIAL_REMAP_PINS
 #define ESPFC_SERIAL_DEBUG_PORT SERIAL_UART_0
 
