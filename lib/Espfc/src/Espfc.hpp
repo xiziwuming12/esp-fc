@@ -5,6 +5,7 @@
 #include "Control/Actuator.hpp"
 #include "Control/Controller.hpp"
 #include "Control/GpsRescue.hpp"
+#include "Connect/OtaServer.hpp"
 #include "Hardware.hpp"
 #include "Input.hpp"
 #include "Model.hpp"

@@ -1,0 +1,20 @@
+#pragma once
+
+#include "Model.hpp"
+
+namespace Espfc::Connect {
+
+// Browser based firmware update: an AP + a tiny web page served straight from
+// flash, and esp_ota writes into the inactive app slot. Enabled only on the
+// ESPFC_OTA build, which uses the dual app partition table.
+class OtaServer
+{
+public:
+  // bring up the AP and the http server, called from the `ota` CLI command
+  static int start();
+  // pump http requests and handle the deferred reboot, cheap when idle
+  static int update();
+  static bool isActive();
+};
+
+} // namespace Espfc::Connect

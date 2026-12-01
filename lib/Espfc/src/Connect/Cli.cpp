@@ -1,4 +1,5 @@
 #include "Connect/Cli.hpp"
+#include "Connect/OtaServer.hpp"
 #ifdef ESPFC_BT
 #include "Hal/Bt.hpp"
 #endif
@@ -1007,6 +1008,21 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     printVersion(s);
     s.println();
   }
+#ifdef ESPFC_OTA
+  else if (std::strcmp(cmd.args[0], "ota") == 0)
+  {
+    // browser flash mode: AP + http page, then pick the .bin from the phone
+    if (Connect::OtaServer::start())
+    {
+      s.println("OTA AP: ESP-FC-OTA  http://192.168.4.1");
+      s.println("REBOOT AFTER WRITE, DO NOT POWER OFF");
+    }
+    else
+    {
+      s.println("OTA START FAILED");
+    }
+  }
+#endif
 #ifdef ESPFC_SERIAL_SOFT_0_WIFI
   else if (std::strcmp(cmd.args[0], "wifi") == 0)
   {
