@@ -8,7 +8,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <Update.h>
-#include <esp_app_format.h>
+#include <esp_ota_ops.h>
 #endif
 
 namespace Espfc::Connect {
@@ -21,6 +21,9 @@ bool done = false;
 bool failed = false;
 uint32_t rebootAt = 0;
 size_t gotBytes = 0;
+
+#define ESPFC_VERSION_STR_HELPER(x) #x
+#define ESPFC_VERSION_STR(x) ESPFC_VERSION_STR_HELPER(x)
 
 const char PAGE_HEAD[] PROGMEM = R"HTML(<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -137,10 +140,13 @@ int OtaServer::start()
     String html;
     html.reserve(4096);
     html += FPSTR(PAGE_HEAD);
-    // report the version of the running image, so the page can be used as a
-    // verification signal after an OTA update instead of a hardcoded string
-    const esp_app_desc_t* desc = esp_app_get_description();
-    html += (desc && desc->version[0]) ? desc->version : "unknown";
+    // report this build's own version, so the page can be used as a verification
+    // signal after an OTA update instead of a hardcoded string
+#ifdef ESPFC_VERSION
+    html += ESPFC_VERSION_STR(ESPFC_VERSION);
+#else
+    html += "unknown";
+#endif
     html += FPSTR(PAGE_MID);
     server->send(200, "text/html", html);
   });
