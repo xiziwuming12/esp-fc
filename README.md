@@ -105,9 +105,13 @@ Each version links to the next one, so a visitor who lands on an old page still 
 | --- | --- | --- |
 | v5.13 | superseded | [Release v5.13](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **upgrade to [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
 | **v5.14** | **current** | [**Download v5.14**](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) ← newest |
-| v6.0 beta line | unreleased, local only | — |
+| next version | in development | being written now, its download link will be added here on release |
 
 Convention for future releases: the new release body and this table both carry a bold clickable link to the newest build, and the previous entry gets an explicit "upgrade to …" link.
+
+### Upstream tracking
+
+Every release re-syncs with whatever upstream `rtlopez/esp-fc` has in development and states the upstream commit it was rebased onto. Upstream `develop` is currently at `cd540da` (#286). Relative to this fork's base `26a467b`, the only firmware-affecting commit not merged is `#278` (SmartAudio / Tramp VTX protocols), which is deliberately out of scope for a digital MSP DisplayPort link; `#279`–`#286` are CI, unit-test, coverage and static-analysis work with no firmware behaviour change. The next release picks the whole range up together with the OSD work.
 
 ### Documentation and code map
 
@@ -226,9 +230,13 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 | --- | --- | --- |
 | v5.13 | 已被替代 | [v5.13 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **升级到 [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
 | **v5.14** | **当前版本** | [**下载 v5.14**](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) ← 最新 |
-| v6.0 贝塔线 | 未发布，仅本地 | — |
+| 下一版 | 开发中 | 正在开发，完成后在此补上下载链接 |
 
 后续发版约定：新版本的发布说明与本表都要放加粗、可点击的最新版本链接，上一版条目则补一条明确的「升级到 …」链接。
+
+### 上游跟进
+
+每次发版都与上游 `rtlopez/esp-fc` 正在开发的内容重新对齐，并写明对齐到哪个上游提交。上游 `develop` 目前到 `cd540da`（#286）。相对本分支基线 `26a467b`，唯一涉及固件行为但未合入的是 `#278`（SmartAudio / Tramp 图传协议），数字 MSP DisplayPort 链路不需要它；`#279`–`#286` 是 CI、单元测试、覆盖率与静态分析相关的改动，不改变固件行为。下次发版会把这一整段连同 OSD 改动一起并入。
 
 ### 文档与代码入口
 
