@@ -1,5 +1,12 @@
 # esp-fc-osd
 
+> ### 📦 [**Latest release: v5.14 → click to download**](https://github.com/xiziwuming12/esp-fc/releases/latest)
+>
+> **ESP32-S3 is the recommended target.** New features are developed and released on S3 first, and the author's own hardware validation is done on S3 first. ESP32 and ESP32-C3 are kept building on every version and will be brought forward to full parity once a version settles.
+
+> Every release, including this README, links to the newest one. If the link above is older than the [releases page](https://github.com/xiziwuming12/esp-fc/releases), trust the releases page.
+
+
 An unofficial fork of [rtlopez/esp-fc](https://github.com/rtlopez/esp-fc) that adds an MSP DisplayPort on-screen display and targets Betaflight Configurator 11.x.
 
 ## English
@@ -34,6 +41,13 @@ The fork is based on upstream commit `26a467b` (2026-11-16). Two upstream change
 
 The OSD port, the receiver port and the GPS port occupy separate UARTs.
 
+### Why ESP32-S3 first
+
+1. **Dual-core LX7 at 240 MHz with 512 KB SRAM** — the OSD frame builder, the MSP/CRSF input path and the control loop can spread across cores, so a 2 kHz loop is not competing with OSD rendering for one core.
+2. **Three hardware UARTs plus native USB-Serial-JTAG** — OSD/video, receiver and GPS each keep their own port, and flashing or serial debugging uses the same USB cable with no external USB-serial adapter.
+3. **Modules with PSRAM and up to 16 MB flash are cheap and common** — a dual-app partition table for browser OTA fits with room to spare, which is not true of the smaller parts.
+4. **Wi-Fi and BLE 5.0 on board** — configurator and phone-app tuning need no extra dongle; BLE tuning on S3 has been measured at 202 B/s with zero dropped frames.
+
 ### Building
 
 ```bash
@@ -48,7 +62,7 @@ Prebuilt images are attached to the release:
 
 | File | Address |
 | --- | --- |
-| `espfc_esp32s3_v5.13.bin`, `espfc_esp32_v5.13.bin`, `espfc_esp32c3_v5.13.bin` | **0x0** |
+| `espfc_esp32s3_v5.14.bin`, `espfc_esp32_v5.14.bin`, `espfc_esp32c3_v5.14.bin` (latest release) | **0x0** |
 | Application-only image built locally | **0x10000** |
 
 The byte sequence `aa 50 01 02` at offset 0x8000 identifies a complete image. Offset 0x8000 holds the partition table and is never an application start address.
@@ -82,6 +96,19 @@ Rows with a real VTX are still missing — see the pinned test-report discussion
 combination, include the VTX and goggles model, the negotiated canvas, whether elements align, and
 the `get osd_` output.
 
+
+### Release index
+
+Each version links to the next one, so a visitor who lands on an old page still finds the current build.
+
+| Version | Status | Link |
+| --- | --- | --- |
+| v5.13 | superseded | [Release v5.13](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **upgrade to [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
+| **v5.14** | **current** | [**Download v5.14**](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) ← newest |
+| v6.0 beta line | unreleased, local only | — |
+
+Convention for future releases: the new release body and this table both carry a bold clickable link to the newest build, and the previous entry gets an explicit "upgrade to …" link.
+
 ### Documentation and code map
 
 - `docs-osd/` — per-board wiring guides, protocol implementation notes, version notes (Chinese)
@@ -102,6 +129,11 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 ---
 
 ## 中文
+
+> ### 📦 [**最新版本：v5.14 → 点此下载**](https://github.com/xiziwuming12/esp-fc/releases/latest)
+>
+> **优先推荐 ESP32-S3。** 新功能先在 S3 上开发和发布，作者本人的验证也优先在 S3 上做。ESP32 与 ESP32-C3 每个版本都保持可编译，等版本稳定下来后紧跟推进到同等支持。
+
 
 ### 定位
 
@@ -133,6 +165,13 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 
 OSD 串口、接收机串口与 GPS 串口各自独立。
 
+### 为什么优先 ESP32-S3
+
+1. **双核 LX7 @240 MHz、512 KB SRAM** —— OSD 组帧、MSP/CRSF 输入链路与控制循环可以分核，2 kHz 主循环不必和 OSD 渲染抢同一个核。
+2. **三个硬件 UART 加原生 USB-Serial-JTAG** —— OSD/图传、接收机、GPS 各占一个串口；刷写和串口调试共用一根 USB 线，不需要外挂 USB 转串口。
+3. **带 PSRAM、Flash 可达 16 MB 的模组便宜好买** —— 双 app 分区做浏览器 OTA 绰绰有余，小容量型号做不到这一点。
+4. **板载 Wi-Fi 与 BLE 5.0** —— 配置器和手机 App 调参不需要额外硬件；S3 上 BLE 调参实测 202 B/s、零丢包。
+
 ### 编译
 
 ```bash
@@ -147,7 +186,7 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 
 | 文件 | 烧录地址 |
 | --- | --- |
-| `espfc_esp32s3_v5.13.bin`、`espfc_esp32_v5.13.bin`、`espfc_esp32c3_v5.13.bin` | **0x0** |
+| `espfc_esp32s3_v5.14.bin`、`espfc_esp32_v5.14.bin`、`espfc_esp32c3_v5.14.bin`（最新 Release） | **0x0** |
 | 本地编译得到的纯应用镜像 | **0x10000** |
 
 偏移 0x8000 处为字节序列 `aa 50 01 02` 时表示完整镜像。0x8000 是分区表位置，不是应用程序起始地址。
@@ -177,6 +216,19 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 
 带真实图传的组合仍缺记录，见置顶的实测反馈讨论帖。回报时请附图传与眼镜型号、协商到的画布、
 元素是否对齐，以及 `get osd_` 的输出。
+
+
+### 版本索引
+
+每个版本都指向下一个版本，从旧页面进来也能直接找到当前版本。
+
+| 版本 | 状态 | 链接 |
+| --- | --- | --- |
+| v5.13 | 已被替代 | [v5.13 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **升级到 [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
+| **v5.14** | **当前版本** | [**下载 v5.14**](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) ← 最新 |
+| v6.0 贝塔线 | 未发布，仅本地 | — |
+
+后续发版约定：新版本的发布说明与本表都要放加粗、可点击的最新版本链接，上一版条目则补一条明确的「升级到 …」链接。
 
 ### 文档与代码入口
 
