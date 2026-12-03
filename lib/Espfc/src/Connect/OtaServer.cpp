@@ -8,6 +8,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <Update.h>
+#include <esp_app_format.h>
 #endif
 
 namespace Espfc::Connect {
@@ -136,7 +137,10 @@ int OtaServer::start()
     String html;
     html.reserve(4096);
     html += FPSTR(PAGE_HEAD);
-    html += "6.0-ota-beta1";
+    // report the version of the running image, so the page can be used as a
+    // verification signal after an OTA update instead of a hardcoded string
+    const esp_app_desc_t* desc = esp_app_get_description();
+    html += (desc && desc->version[0]) ? desc->version : "unknown";
     html += FPSTR(PAGE_MID);
     server->send(200, "text/html", html);
   });
