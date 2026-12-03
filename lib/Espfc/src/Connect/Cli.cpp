@@ -21,6 +21,10 @@
 #include "Hal/Flash.hpp"
 #endif
 
+#ifdef ESPFC_OTA
+#include <esp_ota_ops.h>
+#endif
+
 namespace {
 
 static std::optional<int> toNumber(const char* str)
@@ -1011,7 +1015,13 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
 #ifdef ESPFC_OTA
   else if (std::strcmp(cmd.args[0], "ota") == 0)
   {
-    // browser flash mode: AP + http page, then pick the .bin from the phone
+    // ota        start the access point and the browser page
+    // ota info   report which slot is running and where the next image goes
+    if (cmd.args[1] && std::strcmp(cmd.args[1], "info") == 0)
+    {
+      printOtaInfo(s);
+      return;
+    }
     if (Connect::OtaServer::start())
     {
       s.println("OTA AP: ESP-FC-OTA  http://192.168.4.1");
@@ -1898,6 +1908,28 @@ void Cli::printGpsStatus(Stream::Printer& s, bool full) const
     s.println("  Not set");
   }
 }
+
+#ifdef ESPFC_OTA
+void Cli::printOtaInfo(Stream::Printer& s) const
+{
+#ifdef ESP32
+  const auto* running = esp_ota_get_running_partition();
+  const auto* next = esp_ota_get_next_update_partition(nullptr);
+  s.print("RUNNING: ");
+  s.print(running ? running->label : "-");
+  s.print(" @0x");
+  s.println(running ? running->address : 0u, 16);
+  s.print("TARGET:  ");
+  s.print(next ? next->label : "-");
+  s.print(" @0x");
+  s.print(next ? next->address : 0u, 16);
+  s.print(" size ");
+  s.println(next ? next->size : 0u);
+#else
+  s.println("OTA NOT SUPPORTED");
+#endif
+}
+#endif
 
 void Cli::printVersion(Stream::Printer& s) const
 {

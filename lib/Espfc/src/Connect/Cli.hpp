@@ -99,6 +99,9 @@ private:
   void print(const Param& param, Stream::Printer& s) const;
   void printGpsStatus(Stream::Printer& s, bool full) const;
   void printVersion(Stream::Printer& s) const;
+#ifdef ESPFC_OTA
+  void printOtaInfo(Stream::Printer& s) const;
+#endif
   void printStats(Stream::Printer& s) const;
 
   Model& _model;
