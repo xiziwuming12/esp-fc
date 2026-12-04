@@ -1,5 +1,6 @@
 #include "Connect/Cli.hpp"
 #include "Connect/OtaServer.hpp"
+#include "Connect/WebConfig.hpp"
 #ifdef ESPFC_BT
 #include "Hal/Bt.hpp"
 #endif
@@ -999,6 +1000,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     static const char* const helps[] = {"available commands:", " help", " dump", " get param", " set param value ...",
                                         " cal [gyro]", " defaults", " save", " reboot", " scaler", " mixer", " stats",
                                         " status", " devinfo", " version", " logs", " gps [set_home|clear_home]", " bt",
+                                        " ota [info]", " web",
                                         //" load", " eeprom",
                                         //" fsinfo", " fsformat", " log",
                                         nullptr};
@@ -1030,6 +1032,19 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     else
     {
       s.println("OTA START FAILED");
+    }
+  }
+  else if (std::strcmp(cmd.args[0], "web") == 0)
+  {
+    // web   start the access point and the browser configurator on port 81
+    if (Connect::WebConfig::start(_model))
+    {
+      s.println("CFG AP: ESP-FC-OTA  http://192.168.4.1:81");
+      s.println("STA MODE ALSO WORKS, USE THE BOARD IP");
+    }
+    else
+    {
+      s.println("CFG START FAILED");
     }
   }
 #endif

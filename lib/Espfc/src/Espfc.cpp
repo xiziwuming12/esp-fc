@@ -1,4 +1,5 @@
 #include "Espfc.hpp"
+#include "Connect/WebConfig.hpp"
 #include "Debug_Espfc.hpp"
 #include "Hal/FastCode.hpp"
 #include "Hal/Platform.hpp"
@@ -100,6 +101,7 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
   _serial.update();
 #ifdef ESPFC_OTA
   Connect::OtaServer::update();
+  Connect::WebConfig::update();
 #endif
   _buzzer.update();
   _model.state.led.update();
