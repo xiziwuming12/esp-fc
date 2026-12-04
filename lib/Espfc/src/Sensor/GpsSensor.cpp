@@ -21,6 +21,8 @@ static constexpr std::array<std::tuple<uint16_t, uint8_t>, 2> UBX_MSG_ON{{
     {Gps::UBX_NAV_SAT, 10u},
 }};
 
+static constexpr uint8_t UBX_LAYERS_PERSIST = 0x07; // RAM + BBR + Flash
+
 
 namespace {
 
@@ -205,6 +207,14 @@ void GpsSensor::handle()
       configureRate();
       break;
 
+    case PERSIST_MSGOUT:
+      persistMsgs();
+      break;
+
+    case PERSIST_GNSS:
+      persistGnss();
+      break;
+
     case ERROR:
       handleError();
       break;
@@ -326,7 +336,7 @@ void GpsSensor::configureBaud()
   else
   {
     Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
-    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only
+    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only, never persist baud
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_UART1_BAUDRATE, uint32_t>(_targetBaud));
     send(req, DISABLE_NMEA, DISABLE_NMEA);
   }
@@ -358,7 +368,7 @@ void GpsSensor::disableNmea()
   else
   {
     Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
-    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only
+    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM, persisted later in persistMsgs
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_GGA_UART1, bool>(0));
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_GLL_UART1, bool>(0));
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_GSA_UART1, bool>(0));
@@ -394,7 +404,7 @@ void GpsSensor::enableUbx()
   else
   {
     Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
-    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only
+    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM, persisted later in persistMsgs
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_UBX_NAV_PVT_UART1, uint8_t>(1));
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_UBX_NAV_SAT_UART1, uint8_t>(10));
     send(req, ENABLE_NAV5); // if supported we get ACK, then go to get_version, else try legacy disable_nmea commands
@@ -434,7 +444,7 @@ void GpsSensor::enableNav5()
   else
   {
     Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
-    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01});       // RAM only
+    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only, one shot runtime tweak
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_NAVSPG_DYNMODEL, uint8_t>(8)); // airborne
     send(req, ENABLE_SBAS);
     _model.logger.info().logln("GPS NAVSPG*");
@@ -461,7 +471,7 @@ void GpsSensor::enableSbas()
     else
     {
       Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
-      req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01});         // RAM only
+      req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only, default mask is 0 anyway
       req.write(Gps::UbxCfgValsetItem<Gps::CFG_SBAS_PRNSCANMASK, uint64_t>(0)); // all
       send(req, DETECT_GPS_L5);
       _model.logger.info().logln("GPS SBAS*");
@@ -476,7 +486,7 @@ void GpsSensor::enableSbas()
 void GpsSensor::detectGpsL5()
 {
   Gps::UbxRequest req(Gps::UBX_CFG_VALGET);
-  req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only
+  req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only: multi layer replies add a layer byte
   req.write(Gps::CFG_SIGNAL_GPS_L5);
   send(req, CONFIGURE_GNSS, CONFIGURE_GNSS); // if supported we get ACK with value, else timeout and continue with GNSS
                                              // configuration without L5 support
@@ -502,13 +512,62 @@ void GpsSensor::configureRate()
   else
   {
     Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
-    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only
+    req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = UBX_LAYERS_PERSIST}); // RAM + BBR + Flash
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_RATE_MEAS, uint16_t>(mRate));
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_RATE_NAV, uint16_t>(nRate));
     req.write(Gps::UbxCfgValsetItem<Gps::CFG_RATE_TIMEREF, uint8_t>(0)); // utc
-    send(req, RECEIVE);
+    send(req, PERSIST_MSGOUT, PERSIST_MSGOUT);
     _model.logger.info().log("GPS NAVRATE*").log(mRate).log(nRate).logln(1000 / mRate);
   }
+}
+
+void GpsSensor::persistMsgs()
+{
+  // Everything above is written to the RAM layer only. A receiver that browns out,
+  // or that resets itself mid flight, comes back on factory defaults - NMEA on, UBX
+  // off - and then fix, sats, DOP and UTC all freeze at the last UBX frame while
+  // NMEA quietly keeps the position alive. Re-send the output set with the flash
+  // layer so a reset cannot lose it. A rejection (clone firmware without a flash
+  // layer) is harmless: RAM is already configured for this session.
+  const auto& support = _model.state.gps.support;
+  uint16_t mRate = 200;
+  if (_currentBaud > 100000) mRate = 100;
+  if (support.version == GPS_M10 && _currentBaud > 200000) mRate = 40;
+
+  Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
+  req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = UBX_LAYERS_PERSIST});
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_GGA_UART1, bool>(0));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_GLL_UART1, bool>(0));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_GSA_UART1, bool>(0));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_GSV_UART1, bool>(0));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_RMC_UART1, bool>(0));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_NMEA_VTG_UART1, bool>(0));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_UBX_NAV_PVT_UART1, uint8_t>(1));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_MSGOUT_UBX_NAV_SAT_UART1, uint8_t>(10));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_RATE_MEAS, uint16_t>(mRate));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_RATE_NAV, uint16_t>(1));
+  req.write(Gps::UbxCfgValsetItem<Gps::CFG_RATE_TIMEREF, uint8_t>(0)); // utc
+  send(req, PERSIST_GNSS, PERSIST_GNSS);
+}
+
+void GpsSensor::persistGnss()
+{
+  // same constellation set as configureGnss, this time into flash
+  const auto& support = _model.state.gps.support;
+  const bool useDualBand = _model.config.gps.enableDualBand && support.gpsL5;
+  const GnssEnable sel = selectGnss();
+
+  Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
+  req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = UBX_LAYERS_PERSIST});
+  if (support.gps) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_ENA, bool>(sel.gps));
+  if (support.sbas) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_SBAS_ENA, bool>(sel.sbas));
+  if (support.galileo) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GAL_ENA, bool>(sel.gal));
+  if (support.qzss) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_QZSS_ENA, bool>(sel.qzss));
+  if (support.glonass) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GLO_ENA, bool>(sel.glo));
+  if (support.beidou) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_BDS_ENA, bool>(sel.bds));
+  if (useDualBand) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_L5, bool>(true));
+  send(req, RECEIVE, RECEIVE);
+  _model.logger.info().logln("GPS CFG PERSIST");
 }
 
 void GpsSensor::setBaud(int baud)
@@ -544,46 +603,58 @@ void GpsSensor::handleError()
   _model.state.gps.present = false;
 }
 
-void GpsSensor::configureGnss()
+GpsSensor::GnssEnable GpsSensor::selectGnss() const
 {
-  const bool useDualBand = _model.config.gps.enableDualBand && _model.state.gps.support.gpsL5;
-  bool enableGPS = _model.config.gps.enableGPS;
-  bool enableGLO = _model.config.gps.enableGLONASS;
-  bool enableGAL = _model.config.gps.enableGalileo;
-  bool enableBDS = _model.config.gps.enableBeiDou;
-  bool enableQZSS = _model.config.gps.enableQZSS;
-  bool enableSBAS = _model.config.gps.enableSBAS;
+  GnssEnable sel{
+      _model.config.gps.enableGPS,     _model.config.gps.enableSBAS,    _model.config.gps.enableGalileo,
+      _model.config.gps.enableBeiDou,  _model.config.gps.enableQZSS,    _model.config.gps.enableGLONASS,
+  };
 
   const auto& support = _model.state.gps.support;
   switch (_model.config.gps.gnssMode)
   {
     case 1:
-      enableGPS = support.gps;
-      enableGLO = enableGAL = enableBDS = enableQZSS = false;
+      sel.gps = support.gps;
+      sel.glo = sel.gal = sel.bds = sel.qzss = false;
       break;
     case 2:
-      enableGPS = support.gps;
-      enableGLO = support.glonass;
-      enableGAL = enableBDS = enableQZSS = false;
+      sel.gps = support.gps;
+      sel.glo = support.glonass;
+      sel.gal = sel.bds = sel.qzss = false;
       break;
     case 3:
-      enableGPS = support.gps;
-      enableGAL = support.galileo;
-      enableGLO = enableBDS = enableQZSS = false;
+      sel.gps = support.gps;
+      sel.gal = support.galileo;
+      sel.glo = sel.bds = sel.qzss = false;
       break;
     case 4:
-      enableGPS = support.gps;
-      enableBDS = support.beidou;
-      enableGLO = enableGAL = enableQZSS = false;
+      sel.gps = support.gps;
+      sel.bds = support.beidou;
+      sel.glo = sel.gal = sel.qzss = false;
       break;
     case 5:
-      enableGPS = support.gps;
-      enableGLO = support.glonass;
-      enableGAL = support.galileo;
-      enableBDS = support.beidou;
-      enableQZSS = support.qzss;
+      sel.gps = support.gps;
+      sel.glo = support.glonass;
+      sel.gal = support.galileo;
+      sel.bds = support.beidou;
+      sel.qzss = support.qzss;
       break;
   }
+  return sel;
+}
+
+void GpsSensor::configureGnss()
+{
+  const bool useDualBand = _model.config.gps.enableDualBand && _model.state.gps.support.gpsL5;
+  const GnssEnable sel = selectGnss();
+  const bool enableGPS = sel.gps;
+  const bool enableGLO = sel.glo;
+  const bool enableGAL = sel.gal;
+  const bool enableBDS = sel.bds;
+  const bool enableQZSS = sel.qzss;
+  const bool enableSBAS = sel.sbas;
+
+  const auto& support = _model.state.gps.support;
 
   size_t written = 0;
   if (isLegacyProto())
@@ -670,7 +741,7 @@ void GpsSensor::configureGnss()
   else
   {
     Gps::UbxRequest req{Gps::UBX_CFG_VALSET};
-    written += req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM only
+    written += req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = 0x01}); // RAM, persisted later in persistGnss
     if (_model.state.gps.support.gps)
     {
       written += req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_ENA, bool>(enableGPS));

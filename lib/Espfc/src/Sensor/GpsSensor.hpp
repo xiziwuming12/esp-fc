@@ -31,6 +31,10 @@ private:
     DETECT_GPS_L5,
     CONFIGURE_GNSS,
     CONFIGURE_NAV_RATE,
+    // second pass over the same settings with the flash layer set, so the receiver
+    // keeps them across its own resets instead of falling back to factory NMEA
+    PERSIST_MSGOUT,
+    PERSIST_GNSS,
     WAIT,
     RECEIVE,
     // receiver speaks NMEA only: it ignores UBX config, so we read its sentences
@@ -96,6 +100,19 @@ private:
   void detectGpsL5();
   void configureGnss();
   void configureRate();
+  void persistMsgs();
+  void persistGnss();
+
+  struct GnssEnable
+  {
+    bool gps;
+    bool sbas;
+    bool gal;
+    bool bds;
+    bool qzss;
+    bool glo;
+  };
+  GnssEnable selectGnss() const;
 
   static constexpr uint32_t TIMEOUT = 300000;
   static constexpr uint32_t DETECT_TIMEOUT = 2200000;
