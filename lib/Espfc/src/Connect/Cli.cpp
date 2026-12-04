@@ -9,6 +9,7 @@
 #include "Hal/Wifi.hpp"
 #include "Hardware.hpp"
 #include "Utils/Filter.hpp"
+#include "Stream/Writable.hpp"
 #include "msp/msp_protocol.h"
 #include <algorithm>
 #include <charconv>
@@ -54,6 +55,88 @@ static std::optional<float> toFloat(const char* str)
   if (end == str || *end != '\0' || errno == ERANGE) return std::nullopt;
 
   return value;
+}
+
+// UBX-CFG-GNSS. NAV-SAT only reports satellites of enabled constellations, so a
+// disabled BDS shows up as no rows at all rather than as zero SNR rows - that is
+// how a "where is bei dou" question gets answered without a scope.
+enum GnssBit : uint32_t
+{
+  GNSS_BIT_GPS = 1u << 0,
+  GNSS_BIT_SBAS = 1u << 1,
+  GNSS_BIT_GAL = 1u << 2,
+  GNSS_BIT_BDS = 1u << 3,
+  GNSS_BIT_QZSS = 1u << 4,
+  GNSS_BIT_GLO = 1u << 5,
+};
+
+struct GnssBlockCfg
+{
+  uint8_t id;
+  uint8_t resTrkCh;
+  uint8_t maxTrkCh;
+  uint32_t bit;
+};
+
+// ids must stay ascending, u-blox rejects an unordered block list
+static const GnssBlockCfg GNSS_BLOCKS[] = {
+    {0, 8, 16, GNSS_BIT_GPS},  // GPS
+    {1, 1, 3, GNSS_BIT_SBAS},  // SBAS
+    {2, 4, 8, GNSS_BIT_GAL},   // Galileo
+    {3, 8, 16, GNSS_BIT_BDS},  // BeiDou
+    {5, 0, 3, GNSS_BIT_QZSS},  // QZSS
+    {6, 8, 14, GNSS_BIT_GLO},  // GLONASS
+};
+
+static void sendUbxCfgGnss(Espfc::Stream::Writable& stream, uint32_t mask)
+{
+  uint8_t payload[4 + sizeof(GNSS_BLOCKS) / sizeof(GNSS_BLOCKS[0]) * 8];
+  size_t blocks = 0;
+
+  payload[0] = 0;  // msgVer
+  payload[1] = 32; // numTrkChHw
+  payload[2] = 32; // numTrkChUse
+
+  for (const auto& cfg : GNSS_BLOCKS)
+  {
+    if (!(mask & cfg.bit)) continue;
+    uint8_t* b = payload + 4 + blocks * 8;
+    b[0] = cfg.id;
+    b[1] = cfg.resTrkCh;
+    b[2] = cfg.maxTrkCh;
+    b[3] = 1; // flags bit0: enabled
+    b[4] = 0;
+    b[5] = 0;
+    b[6] = 0;
+    b[7] = 0x01; // L1 band only
+    blocks++;
+  }
+  payload[3] = (uint8_t)blocks;
+
+  const uint16_t len = (uint16_t)(4 + blocks * 8);
+  uint8_t ckA = 0;
+  uint8_t ckB = 0;
+  auto add = [&ckA, &ckB](uint8_t v) {
+    ckA = (uint8_t)(ckA + v);
+    ckB = (uint8_t)(ckB + ckA);
+  };
+
+  stream.write((uint8_t)0xB5);
+  stream.write((uint8_t)0x62);
+  const uint8_t head[4] = {0x06, 0x3E, (uint8_t)(len & 0xFF), (uint8_t)(len >> 8)};
+  for (uint8_t v : head)
+  {
+    add(v);
+    stream.write(v);
+  }
+  for (size_t i = 0; i < len; i++)
+  {
+    add(payload[i]);
+    stream.write(payload[i]);
+  }
+  stream.write(ckA);
+  stream.write(ckB);
+  stream.flush();
 }
 
 } // namespace
@@ -1323,6 +1406,40 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     {
       _model.state.gps.homeSet = false;
       s.println("Home position cleared");
+    }
+    else if (cmd.args[1] && std::strcmp(cmd.args[1], "gnss") == 0)
+    {
+      // gnss all   every constellation the module supports, bei dou included
+      // gnss bds   defaults plus bei dou (high elevation, best for a window)
+      // gnss gps   gps only, lowest power
+      uint32_t mask = GNSS_BIT_GPS | GNSS_BIT_SBAS | GNSS_BIT_GAL | GNSS_BIT_GLO;
+      if (!cmd.args[2] || std::strcmp(cmd.args[2], "all") == 0)
+      {
+        mask |= GNSS_BIT_BDS | GNSS_BIT_QZSS;
+      }
+      else if (std::strcmp(cmd.args[2], "bds") == 0)
+      {
+        mask |= GNSS_BIT_BDS;
+      }
+      else if (std::strcmp(cmd.args[2], "gps") == 0)
+      {
+        mask = GNSS_BIT_GPS;
+      }
+      else
+      {
+        s.println("usage: gps gnss [all|bds|gps]");
+        return;
+      }
+
+      auto* stream = _model.getSerialStream(SERIAL_FUNCTION_GPS);
+      if (!stream)
+      {
+        s.println("no gps port, set serial_x function GPS first");
+        return;
+      }
+      sendUbxCfgGnss(*stream, mask);
+      s.println("CFG-GNSS SENT, RESTART THE GPS (POWER CYCLE) IF NOTHING CHANGES");
+      s.println("CHECK WITH: gps");
     }
     else
     {
