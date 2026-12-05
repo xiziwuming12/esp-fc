@@ -397,6 +397,9 @@ const Cli::Param* Cli::initialize(ModelConfig& c)
   static const char* inputRateTypeChoices[] = { "BETAFLIGHT", "RACEFLIGHT", "KISS", "ACTUAL", "QUICK", nullptr };
   static const char* throtleLimitTypeChoices[] = { "NONE", "SCALE", "CLIP", nullptr };
   static const char* inputItermRelaxChoices[] = { "OFF", "RP", "RPY", "RP_INC", "RPY_INC", nullptr };
+  static const char* inputSerialRxChoices[] = { "SPEKTRUM1024", "SPEKTRUM2048", "SBUS", "SUMD", "SUMH",
+                                                "XBUS_MODE_B", "XBUS_MODE_B_RJ01", "IBUS", "JETIEXBUS", "CRSF",
+                                                "SRXL", "TARGET_CUSTOM", "FPORT", nullptr };
 
   static const char* voltageSourceChoices[] = { "NONE", "ADC", nullptr };
   static const char* currentSourceChoices[] = { "NONE", "ADC", nullptr };
@@ -522,6 +525,7 @@ const Cli::Param* Cli::initialize(ModelConfig& c)
       Param("fusion_use_mag", &c.fusion.useMag),
 
       Param("input_rate_type", &c.input.rateType, inputRateTypeChoices),
+      Param("input_serialrx_provider", reinterpret_cast<int8_t*>(&c.input.serialRxProvider), inputSerialRxChoices),
 
       Param("input_roll_rate", &c.input.rate[0]),
       Param("input_roll_srate", &c.input.superRate[0]),
