@@ -41,6 +41,8 @@ public:
   static constexpr uint16_t FRAME_BYTE_BUDGET = 1024;
   // force a DP_DRAW after this many incomplete frames (~1 s at 12 Hz)
   static constexpr uint8_t MAX_PENDING_FRAMES = 12;
+  // heartbeat silence longer than this counts as "the device was not listening"
+  static constexpr uint32_t HB_GAP_US = 1000000;
   static constexpr uint8_t STICK_COLS = 7;
   static constexpr uint8_t STICK_ROWS = 5;
   static constexpr uint8_t STICK_SPRITE_ROWS = 3;
@@ -133,6 +135,11 @@ private:
   uint8_t _pendingFrames = 0;
   uint8_t _attr[MAX_ROWS][MAX_COLS];
   uint8_t _sentAttr[MAX_ROWS][MAX_COLS];
+  // last heartbeat timestamp: a gap means the display port just (re)connected, and
+  // the diff cache from the previous session is worthless, so force a full redraw
+  uint32_t _lastHb = 0;
+  // bytes the device pushed at us (some goggles poll or send their own requests)
+  uint32_t _rxBytes = 0;
 };
 
 } // namespace Espfc::Connect

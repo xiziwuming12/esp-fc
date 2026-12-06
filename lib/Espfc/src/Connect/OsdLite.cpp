@@ -97,8 +97,40 @@ int OsdLite::update()
 {
   if (!_serial) return 0;
 
+  // drain whatever the display port sends us (some goggles poll the fc, some send
+  // their own displayport requests). nothing here needs a reply, but an unread rx
+  // fifo would eventually overflow and the frames would be silently dropped.
+  {
+    const size_t avail = _serial->available();
+    if (avail > 0)
+    {
+      uint8_t tmp[32];
+      const size_t n = _serial->readMany(tmp, avail > sizeof(tmp) ? sizeof(tmp) : avail);
+      if (n && !_rxBytes)
+      {
+        _model.logger.info().logln("OSD RX LINK");
+      }
+      _rxBytes += n;
+    }
+  }
+
   if (_hbTimer.check())
   {
+    // a heartbeat after a silence longer than a second means the device was not
+    // listening: the diff cache is stale, and a late joiner would only ever receive
+    // the cells that happen to change from now on. clear the screen and mark every
+    // cell dirty so the next frames rebuild the whole picture.
+    const uint32_t now = micros();
+    if (_lastHb && (now - _lastHb) > HB_GAP_US)
+    {
+      std::memset(_sentChars, 0xFF, sizeof(_sentChars));
+      std::memset(_sentAttr, 0xFF, sizeof(_sentAttr));
+      _pendingFrames = 0;
+      send(DP_CLEAR, nullptr, 0);
+      _model.logger.info().logln("OSD FULL REDRAW");
+    }
+    _lastHb = now;
+
     send(DP_HEARTBEAT, nullptr, 0);
     _deviceReady = true;
   }
@@ -794,8 +826,16 @@ void OsdLite::render()
 
   if (visible(OSD_CROSSHAIRS))
   {
+    // Betaflight draws the crosshair as two stacked half-height sprites: 0x72 on
+    // the element row and 0x73 on the row below. Sending only the upper half (what
+    // every build before this one did) leaves a half cross on screen.
+    const uint8_t cx = posX(OSD_CROSSHAIRS);
+    const uint8_t cy = posY(OSD_CROSSHAIRS);
+    const uint8_t attr = attrOf(OSD_CROSSHAIRS);
     char up[2] = { (char)Sym::CROSSHAIRS_UPPER, '\0' };
-    putAt(OSD_CROSSHAIRS, up);
+    char lo[2] = { (char)Sym::CROSSHAIRS_LOWER, '\0' };
+    putRaw(cy, cx, up, attr);
+    putRaw((uint8_t)(cy + 1), cx, lo, attr);
   }
 
   {
