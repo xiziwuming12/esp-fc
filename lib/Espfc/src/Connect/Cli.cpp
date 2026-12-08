@@ -1006,6 +1006,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     static const char* const helps[] = {"available commands:", " help", " dump", " get param", " set param value ...",
                                         " cal [gyro]", " defaults", " save", " reboot", " scaler", " mixer", " stats",
                                         " status", " devinfo", " version", " logs", " gps [set_home|clear_home]", " bt",
+                                        " osd [list|name x y|name on|name off|profile n]",
                                         " ota [info]", " web",
                                         //" load", " eeprom",
                                         //" fsinfo", " fsformat", " log",
@@ -1627,6 +1628,129 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
         s.print(_model.config.pin[i + PIN_OUTPUT_0]);
         s.print(' ');
         s.println(_model.state.output.us[i]);
+      }
+    }
+  }
+  else if (std::strcmp(cmd.args[0], "osd") == 0)
+  {
+    using namespace Espfc::Connect;
+  static const char* const NAMES[] = {
+    "rssi_value", "main_batt_voltage", "crosshairs", "artificial_horizon", "horizon_sidebars",
+    "item_timer_1", "item_timer_2", "flymode", "craft_name", "throttle_pos", "vtx_channel",
+    "current_draw", "mah_drawn", "gps_speed", "gps_sats", "altitude", "roll_pids", "pitch_pids",
+    "yaw_pids", "power", "pidrate_profile", "warnings", "avg_cell_voltage", "gps_lon", "gps_lat",
+    "debug", "pitch_angle", "roll_angle", "main_batt_usage", "disarmed", "home_dir", "home_dist",
+    "numerical_heading", "numerical_vario", "compass_bar", "esc_tmp", "esc_rpm",
+    "remaining_time_estimate", "rtc_datetime", "adjustment_range", "core_temperature",
+    "anti_gravity", "g_force", "motor_diag", "log_status", "flip_arrow", "link_quality",
+    "flight_dist", "stick_overlay_left", "stick_overlay_right", "pilot_name", "esc_rpm_freq",
+    "rate_profile_name", "pid_profile_name", "profile_name", "rssi_dbm_value", "rc_channels",
+    "camera_frame", "efficiency", "total_flights", "up_down_reference", "tx_uplink_power",
+    "watt_hours_drawn", "aux_value", "ready_mode", "rsnr_value", "sys_goggle_voltage",
+    "sys_vtx_voltage", "sys_bitrate", "sys_delay", "sys_distance", "sys_lq", "sys_goggle_dvr",
+    "sys_vtx_dvr", "sys_warnings", "sys_vtx_temp", "sys_fan_speed", "gps_lap_time_current",
+    "gps_lap_time_previous", "gps_lap_time_best3", "debug2", "custom_msg0", "custom_msg1",
+    "custom_msg2", "custom_msg3", "lidar_dist", "custom_serial_text", "battery_profile_name",
+    "airspeed",
+  };
+
+    auto toInt = [](const char* a, int& out) -> bool
+    {
+      auto r = std::from_chars(a, a + std::strlen(a), out);
+      return r.ec == std::errc() && *r.ptr == '\0';
+    };
+    auto findItem = [&](const char* a) -> int
+    {
+      if (!a) return -1;
+      for (int i = 0; i < OSD_ITEM_COUNT_ESPFC; i++)
+      {
+        if (NAMES[i] && std::strcmp(NAMES[i], a) == 0) return i;
+      }
+      int v = -1;
+      return (toInt(a, v) && v >= 0 && v < OSD_ITEM_COUNT_ESPFC) ? v : -1;
+    };
+
+    uint8_t prof = _model.config.osdProfile;
+    if (prof > 2) prof = 0;
+    const uint16_t flag = (uint16_t)(OSD_PROFILE_1_FLAG << prof);
+
+    if (!cmd.args[1] || std::strcmp(cmd.args[1], "list") == 0)
+    {
+      auto row = [&](int i)
+      {
+        const uint16_t p = _model.config.osdPositions[i];
+        s.print(i);
+        s.print(' ');
+        s.print(NAMES[i]);
+        s.print(' ');
+        s.print((int)osdPosX(p));
+        s.print(' ');
+        s.print((int)osdPosY(p));
+        s.print(' ');
+        s.println((p & flag) ? "on" : "off");
+      };
+      s.print("profile: ");
+      s.println((int)prof);
+      for (int i = 0; i < OSD_ITEM_COUNT_ESPFC; i++) row(i);
+    }
+    else if (std::strcmp(cmd.args[1], "profile") == 0 && cmd.args[2])
+    {
+      int v = -1;
+      if (!toInt(cmd.args[2], v) || v < 0 || v > 2)
+      {
+        s.println("profile 0..2");
+      }
+      else
+      {
+        _model.config.osdProfile = (uint8_t)v;
+        s.println("OK");
+      }
+    }
+    else
+    {
+      const int idx = findItem(cmd.args[1]);
+      if (idx < 0)
+      {
+        s.println("unknown element, type 'osd list'");
+      }
+      else if (cmd.args[2] && std::strcmp(cmd.args[2], "off") == 0)
+      {
+        _model.config.osdPositions[idx] &= (uint16_t)~flag;
+        s.println("OK");
+      }
+      else if (cmd.args[2] && std::strcmp(cmd.args[2], "on") == 0)
+      {
+        _model.config.osdPositions[idx] |= flag;
+        s.println("OK");
+      }
+      else if (cmd.args[2] && cmd.args[3])
+      {
+        int x = -1;
+        int y = -1;
+        if (!toInt(cmd.args[2], x) || !toInt(cmd.args[3], y) || x < 0 || x > 62 || y < 0 || y > 30)
+        {
+          s.println("x 0..62, y 0..30");
+        }
+        else
+        {
+          uint16_t p = _model.config.osdPositions[idx];
+          p = (uint16_t)((p & (uint16_t)~0x07FFu) | osdPos((uint8_t)x, (uint8_t)y));
+          _model.config.osdPositions[idx] = (uint16_t)(p | flag);
+          s.println("OK");
+        }
+      }
+      else
+      {
+        const uint16_t p = _model.config.osdPositions[idx];
+        s.print(idx);
+        s.print(' ');
+        s.print(NAMES[idx]);
+        s.print(' ');
+        s.print((int)osdPosX(p));
+        s.print(' ');
+        s.print((int)osdPosY(p));
+        s.print(' ');
+        s.println((p & flag) ? "on" : "off");
       }
     }
   }

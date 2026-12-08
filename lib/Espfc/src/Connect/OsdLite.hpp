@@ -41,8 +41,12 @@ public:
   static constexpr uint16_t FRAME_BYTE_BUDGET = 1024;
   // force a DP_DRAW after this many incomplete frames (~1 s at 12 Hz)
   static constexpr uint8_t MAX_PENDING_FRAMES = 12;
-  // heartbeat silence longer than this counts as "the device was not listening"
-  static constexpr uint32_t HB_GAP_US = 1000000;
+  // rx silence longer than this means the next burst comes from a device that just
+  // (re)connected, so the diff cache has to be rebuilt
+  static constexpr uint32_t RX_GAP_US = 500000;
+  // last resort refresh, for a display port that never sends us a single byte: it
+  // would otherwise keep showing only the cells that happen to move
+  static constexpr uint32_t FULL_REDRAW_US = 30000000;
   static constexpr uint8_t STICK_COLS = 7;
   static constexpr uint8_t STICK_ROWS = 5;
   static constexpr uint8_t STICK_SPRITE_ROWS = 3;
@@ -65,6 +69,7 @@ private:
   // returns true when every dirty cell went out, false when the byte budget or the
   // uart fifo cut the frame short (the remainder is re-sent on the next one)
   bool flushDiff();
+  void forceFullRedraw(bool clear);
 
   bool visible(OsdItem item, bool ignoreProfile = false) const;
   uint8_t posX(OsdItem item) const;
@@ -135,9 +140,11 @@ private:
   uint8_t _pendingFrames = 0;
   uint8_t _attr[MAX_ROWS][MAX_COLS];
   uint8_t _sentAttr[MAX_ROWS][MAX_COLS];
-  // last heartbeat timestamp: a gap means the display port just (re)connected, and
-  // the diff cache from the previous session is worthless, so force a full redraw
+  // last heartbeat timestamp, used to drive the periodic full refresh
   uint32_t _lastHb = 0;
+  uint32_t _lastFullDraw = 0;
+  // last moment the device sent us anything; a burst after a silence is a reconnect
+  uint32_t _lastRx = 0;
   // bytes the device pushed at us (some goggles poll or send their own requests)
   uint32_t _rxBytes = 0;
 };

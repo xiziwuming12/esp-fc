@@ -106,6 +106,17 @@ int OsdLite::update()
     {
       uint8_t tmp[32];
       const size_t n = _serial->readMany(tmp, avail > sizeof(tmp) ? sizeof(tmp) : avail);
+      const uint32_t now = micros();
+
+      // a burst after a long silence is a device that just (re)connected: its screen
+      // is blank and the diff cache means nothing to it, so rebuild everything
+      if (!_lastRx || (now - _lastRx) > RX_GAP_US)
+      {
+        forceFullRedraw(true);
+        _model.logger.info().logln("OSD RECONNECT");
+      }
+      _lastRx = now;
+
       if (n && !_rxBytes)
       {
         _model.logger.info().logln("OSD RX LINK");
@@ -116,18 +127,13 @@ int OsdLite::update()
 
   if (_hbTimer.check())
   {
-    // a heartbeat after a silence longer than a second means the device was not
-    // listening: the diff cache is stale, and a late joiner would only ever receive
-    // the cells that happen to change from now on. clear the screen and mark every
-    // cell dirty so the next frames rebuild the whole picture.
+    // heartbeats only go out, they say nothing about whether anyone listened, so a
+    // periodic unconditional refresh is the only way a device that missed the boot
+    // frame ever gets the static cells
     const uint32_t now = micros();
-    if (_lastHb && (now - _lastHb) > HB_GAP_US)
+    if (!_lastFullDraw || (now - _lastFullDraw) > FULL_REDRAW_US)
     {
-      std::memset(_sentChars, 0xFF, sizeof(_sentChars));
-      std::memset(_sentAttr, 0xFF, sizeof(_sentAttr));
-      _pendingFrames = 0;
-      send(DP_CLEAR, nullptr, 0);
-      _model.logger.info().logln("OSD FULL REDRAW");
+      forceFullRedraw(false);
     }
     _lastHb = now;
 
@@ -1055,6 +1061,18 @@ void OsdLite::render()
   const uint8_t warn = warning();
   const char* wt = warningText(warn);
   if (wt) putAt(OSD_WARNINGS, wt);
+}
+
+void OsdLite::forceFullRedraw(bool clear)
+{
+  std::memset(_sentChars, 0xFF, sizeof(_sentChars));
+  std::memset(_sentAttr, 0xFF, sizeof(_sentAttr));
+  _pendingFrames = 0;
+  _lastFullDraw = micros();
+  if (clear)
+  {
+    send(DP_CLEAR, nullptr, 0);
+  }
 }
 
 bool OsdLite::flushDiff()
