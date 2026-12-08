@@ -1,6 +1,6 @@
 # esp-fc-osd
 
-> ### 📦 [**Latest release: v5.14 → click to download**](https://github.com/xiziwuming12/esp-fc/releases/latest)
+> ### 📦 [**Latest release: v6.0-osd-beta3 → click to download**](https://github.com/xiziwuming12/esp-fc/releases/latest)
 >
 > **ESP32-S3 is the recommended target.** New features are developed and released on S3 first, and the author's own hardware validation is done on S3 first. ESP32 and ESP32-C3 are kept building on every version and will be brought forward to full parity once a version settles.
 
@@ -225,8 +225,9 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 | 版本 | 状态 | 链接 |
 | --- | --- | --- |
 | v5.13 | 已被替代 | [v5.13 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **升级到 [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
-| **v5.14** | **当前版本** | [**下载 v5.14**](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) ← 最新 |
-| v6.0 贝塔线 | 未发布，仅本地 | — |
+| v5.14 | 已被替代 | [v5.14 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) → **升级到 [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
+| v6.0-gps-beta3 | 已被替代 | [v6.0-gps-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-gps-beta3) → **升级到 [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
+| **v6.0-osd-beta3** | **当前版本（预发布）** | [**下载 v6.0-osd-beta3**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) ← 最新，四个目标 |
 
 后续发版约定：新版本的发布说明与本表都要放加粗、可点击的最新版本链接，上一版条目则补一条明确的「升级到 …」链接。
 
@@ -241,6 +242,40 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 - 各目标配置：`lib/Espfc/src/Target/TargetESP32*.h`（`ESPFC_OSD`、`ESPFC_OSD_PORT`）
 
 再次扩大元素表会继续增大配置块，并让既有用户保存的布局被重置。
+
+### 使用前必读（注意事项）
+
+**许可与来源**
+- 本项目是 [rtlopez/esp-fc](https://github.com/rtlopez/esp-fc) 的 fork，沿用其 **MIT** 许可，`LICENSE` 保留原作者版权声明。二次分发请一并保留该声明。
+- OSD 部分依据公开的 MSP / CRSF 协议文档独立实现，未包含从 GPLv3 的 Betaflight 复制的代码；但 Betaflight 的**字形表**（自定义符号 0x02/0x03/0x05/0x13/0x72/0x73/0x80–0x88 的语义）是按其公开定义对齐的。
+
+**刷写**
+- 整包（`0x0`）含 bootloader 与分区表，**会清空 NVS 中的全部配置**，刷完必须重新 `defaults` + `save`。
+- 纯 app（`0x10000`）只替换应用、保留配置；网页 OTA 传的也是这个。
+- 若当前从 `app1` 启动，直接往 `0x10000` 手刷不生效，需先 `erase_region 0xe000 0x2000` 清 otadata。
+- 配置结构随版本变化，跨版本升级后若出现参数异常，先 `defaults` 再逐项恢复。
+
+**OSD**
+- `osd_elements` 是**死参数**：全仓库只有声明与 CLI 暴露，渲染器从不读它。真实开关在 `osdPositions` 的 bit11–13。
+- 89 个元素里约 48 个有渲染实现，其余（PIDs、ESC 转速/温度、RTC、blackbox 状态、`sys_*`、lap time、`custom_msg` 等）只是与 Betaflight 元素表对齐的占位，改了不会画。
+- 未实现 Betaflight 自定义字形的显示端（多数简易图传模拟器），图标会显示成方块，这是**显示端**的问题，不是飞控。
+- 无数据源的元素不画：无电池 → 电压/电流/mAh 全 0；无 GPS → 卫星/坐标不出现。
+- `osd` 命令改动立刻生效，但**必须 `save`** 才写进 NVS，否则重启即失效。
+
+**目标差异**
+- **经典 ESP32 无法启用蓝牙**：NimBLE 需要约 34 KB IRAM，`iram0_0_seg` 仅 128 KB，实测带蓝牙链接差 12,208 B；裁 NimBLE 角色省 668 B、再去掉 OTA/WiFi 省 816 B，仍差 11,392 B。根因是预编译控制器 `libbtdm_app.a` 的 33.8 KB `.iram`，换 Bluedroid 只会更差。
+- ESP32-C3 已编入蓝牙（NimBLE + USB CDC），但 Flash 占用 84.3%，再加功能前要先改分区表。
+- S3 两个 env：`esp32s3`（UART0 = 43/44，正式板）与 `esp32s3_tmp`（38/21，43/44 未引出的开发板）。引脚可用 `-DESPFC_SERIAL_0_TX/RX` 覆盖。
+
+**GPS / 返航**
+- `gps_set_home_once` 默认 1：每次上电只在**第一次解锁**记录 home；设为 0 则每次解锁重设（Betaflight 语义）。
+- home 只在解锁瞬间已有定位且星数 ≥ `gps_min_sats`（默认 8）时写入；不满足则该架次没有 home，GPS Rescue 不生效。
+- 手动 `gps set_home` 走 `force`，会绕过星数门槛。
+
+**其它**
+- 日志是 2 KB 一次性缓冲，**写满后新日志被丢弃、不覆盖旧内容**，所以 `logs` 永远只显示开机那一段。
+- CLI 的 `set` **不接受等号**：`set foo 1` 可以，`set foo = 1` 不行；`dump` 出来的内容也不能直接粘进 Betaflight。
+- 没有 `diff`、`feature`、`resource`、`timer` 这些上游/飞控常见的命令；功能开关是编译期宏，引脚是 target 头文件。
 
 ### 许可
 
