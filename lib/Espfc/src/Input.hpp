@@ -2,6 +2,7 @@
 
 #include "Device/Input/InputCRSF.hpp"
 #include "Device/Input/InputIBUS.hpp"
+#include "Device/Input/InputMsp.hpp"
 #include "Device/Input/InputPPM.hpp"
 #include "Device/Input/InputSBUS.hpp"
 #include "Device/InputDevice.hpp"
@@ -62,6 +63,7 @@ private:
   Device::Input::InputIBUS _ibus;
   Device::Input::InputSBUS _sbus;
   Device::Input::InputCRSF _crsf;
+  Device::Input::InputMsp _mspRc;
 #if defined(ESPFC_HAL_ESPNOW)
   Device::Input::InputEspNow _espnow;
 #endif

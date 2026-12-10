@@ -161,6 +161,8 @@ struct OutputState
   float ch[OUTPUT_CHANNELS];
   int16_t us[OUTPUT_CHANNELS];
   int16_t disarmed[OUTPUT_CHANNELS];
+  // timestamp of the last MSP_SET_MOTOR frame, used by the motor test watchdog
+  uint32_t testMs;
   bool saturated;
   OutputTelemetryState telemetry;
 };
@@ -498,6 +500,34 @@ struct GpsState
 };
 
 // runtime data
+// Non-blocking bench motor test: the CLI only arms this, the main loop advances
+// it. A delay() inside the command would stop the mixer from ever writing us[].
+struct MotorTestState
+{
+  bool active = false;
+  bool sequential = false;
+  uint8_t step = 0;      // current motor index, OUTPUT_CHANNELS = done
+  uint8_t prev = 0xff;   // motor that is currently driven
+  int16_t value = 1000;
+  uint32_t nextMs = 0;
+};
+
+// Scripted manoeuvres. The profile is a pure function of elapsed time and only
+// produces rate setpoints, so the normal rate PID still flies the aircraft.
+struct EmoteState
+{
+  uint8_t kind = 0;      // 0 none, 1 flip 360, 2 roll 180
+  uint32_t startMs = 0;
+};
+
+struct WaypointState
+{
+  static constexpr size_t MAX = 8;
+  size_t count = 0;
+  int32_t lat[MAX];
+  int32_t lon[MAX];
+};
+
 struct ModelState
 {
   GyroState gyro;
@@ -547,6 +577,10 @@ struct ModelState
 
   SerialPortState serial[SERIAL_UART_COUNT];
   Utils::Timer serialTimer;
+
+  MotorTestState motorTest;
+  EmoteState emote;
+  WaypointState waypoint;
 
   bool rebootRequired = false;
 };

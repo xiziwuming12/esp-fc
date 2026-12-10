@@ -1,5 +1,6 @@
 #include "Connect/MspProcessor.hpp"
 #include "Connect/OsdLite.hpp"
+#include "Device/Input/InputMsp.hpp"
 #include "Hal/Board.hpp"
 #include "Hardware.hpp"
 #include "Model.hpp"
@@ -1927,6 +1928,14 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
       }
       break;
 
+    case MSP_SET_RAW_RC: {
+      uint16_t ch[16] = {};
+      const size_t n = std::min<size_t>(m.remain() / 2, 16);
+      for (size_t i = 0; i < n; i++) ch[i] = m.readU16();
+      Device::Input::InputMsp::setChannels(ch, n);
+      break;
+    }
+
     case MSP_SET_MOTOR:
       if (_model.isFeatureActive(FEATURE_GPS) && _model.config.blackbox.mode > 0)
       {
@@ -1936,6 +1945,9 @@ void MspProcessor::processCommand(MspMessage& m, MspResponse& r, Stream::ReadWri
       {
         _model.state.output.disarmed[i] = m.readU16();
       }
+      // Motor test watchdog: this is the only path that can spin motors while
+      // disarmed, and the host stops sending frames if it dies or is unplugged.
+      _model.state.output.testMs = millis();
       break;
 
     case MSP_SERVO:

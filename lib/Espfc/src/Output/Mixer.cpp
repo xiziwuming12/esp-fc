@@ -252,6 +252,17 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
   Utils::Stats::Measure measure(_model.state.stats, COUNTER_MIXER_WRITE);
 
   bool stop = _stop();
+  // Motor test watchdog: MSP_SET_MOTOR latches disarmed[] until the host sends
+  // new values. If the host disappears mid-test (configurator closed, WiFi/TCP
+  // dropped) the last throttle would stay applied forever, so expire it.
+  static constexpr uint32_t MOTOR_TEST_TIMEOUT_MS = 15000;
+  if (stop && (uint32_t)(millis() - _model.state.output.testMs) > MOTOR_TEST_TIMEOUT_MS)
+  {
+    for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
+    {
+      if (_model.state.output.disarmed[i] > 1000) _model.state.output.disarmed[i] = 1000;
+    }
+  }
   for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
   {
     const OutputChannelConfig& och = _model.config.output.channel[i];

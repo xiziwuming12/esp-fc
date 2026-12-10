@@ -482,6 +482,79 @@ void test_cli_backspace_inactive()
   TEST_ASSERT_EQUAL(0, stream.str().length());
 }
 
+
+void test_cli_osd_cli_lists_items()
+{
+  Model model;
+  Cli cli{model};
+  CliCmd cmd;
+  cli.process('#', cmd, printer);
+  for (char c : std::string("osd")) cli.process(c, cmd, printer);
+  cli.process('\n', cmd, printer);
+  auto result = stream.str();
+  TEST_ASSERT_NOT_EQUAL(std::string::npos, result.find("rssi_value"));
+  TEST_ASSERT_NOT_EQUAL(std::string::npos, result.find("crosshairs"));
+  TEST_ASSERT_NOT_EQUAL(std::string::npos, result.find("airspeed"));
+}
+
+void test_cli_osd_cli_set_position()
+{
+  Model model;
+  Cli cli{model};
+  CliCmd cmd;
+  cli.process('#', cmd, printer);
+  for (char c : std::string("osd main_batt_voltage 20 10")) cli.process(c, cmd, printer);
+  cli.process('\n', cmd, printer);
+  // bit0-4 + bit10 = x, bit5-9 = y, profile bits untouched
+  const uint16_t v = model.config.osdPositions[Espfc::Connect::OSD_MAIN_BATT_VOLTAGE];
+  TEST_ASSERT_EQUAL(20, (int)(v & 0x1f));
+  TEST_ASSERT_EQUAL(10, (int)((v >> 5) & 0x1f));
+  TEST_ASSERT_TRUE((v & 0x3800) != 0); // profile bits keep their default
+}
+
+void test_cli_osd_cli_toggle_profile()
+{
+  Model model;
+  Cli cli{model};
+  CliCmd cmd;
+  // the flag depends on the active profile: profile 1/2/3 use bit 11/12/13
+  const uint16_t flag = (uint16_t)(Espfc::Connect::OSD_PROFILE_1_FLAG << model.config.osdProfile);
+  cli.process('#', cmd, printer);
+  for (char c : std::string("osd main_batt_voltage off")) cli.process(c, cmd, printer);
+  cli.process('\n', cmd, printer);
+  TEST_ASSERT_EQUAL(0, (int)(model.config.osdPositions[Espfc::Connect::OSD_MAIN_BATT_VOLTAGE] & flag));
+  for (char c : std::string("osd main_batt_voltage on")) cli.process(c, cmd, printer);
+  cli.process('\n', cmd, printer);
+  TEST_ASSERT_EQUAL(1, (int)((model.config.osdPositions[Espfc::Connect::OSD_MAIN_BATT_VOLTAGE] & flag) ? 1 : 0));
+}
+
+void test_cli_waypoint_cli()
+{
+  Model model;
+  Cli cli{model};
+  CliCmd cmd;
+  cli.process('#', cmd, printer);
+  for (char c : std::string("waypoint add 29.0791000 119.6470000")) cli.process(c, cmd, printer);
+  cli.process('\n', cmd, printer);
+  TEST_ASSERT_EQUAL(1, (int)model.state.waypoint.count);
+  TEST_ASSERT_EQUAL(290791000, (int)model.state.waypoint.lat[0]);
+  for (char c : std::string("waypoint clear")) cli.process(c, cmd, printer);
+  cli.process('\n', cmd, printer);
+  TEST_ASSERT_EQUAL(0, (int)model.state.waypoint.count);
+}
+
+void test_cli_mtest_rejects_bad_motor()
+{
+  Model model;
+  Cli cli{model};
+  CliCmd cmd;
+  cli.process('#', cmd, printer);
+  for (char c : std::string("mtest 9 1200")) cli.process(c, cmd, printer);
+  cli.process('\n', cmd, printer);
+  TEST_ASSERT_FALSE(model.state.motorTest.active);
+  TEST_ASSERT_NOT_EQUAL(std::string::npos, stream.str().find("ERR motor out of range"));
+}
+
 int main(int argc, char** argv)
 {
   UNITY_BEGIN();
@@ -509,5 +582,10 @@ int main(int argc, char** argv)
   RUN_TEST(test_cli_backspace_multiple);
   RUN_TEST(test_cli_backspace_then_execute);
   RUN_TEST(test_cli_backspace_inactive);
+  RUN_TEST(test_cli_osd_cli_lists_items);
+  RUN_TEST(test_cli_osd_cli_set_position);
+  RUN_TEST(test_cli_osd_cli_toggle_profile);
+  RUN_TEST(test_cli_waypoint_cli);
+  RUN_TEST(test_cli_mtest_rejects_bad_motor);
   return UNITY_END();
 }

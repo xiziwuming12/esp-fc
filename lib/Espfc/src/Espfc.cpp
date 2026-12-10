@@ -98,6 +98,28 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
     _sensor.updateDelayed();
   }
 
+  // bench motor test: armed here, advanced one step per tick, never blocking
+  {
+    auto& mt = _model.state.motorTest;
+    if (mt.active && (int32_t)(millis() - mt.nextMs) >= 0)
+    {
+      const uint32_t now = millis();
+      if (mt.prev < OUTPUT_CHANNELS) _model.state.output.disarmed[mt.prev] = 1000;
+      if (mt.step < OUTPUT_CHANNELS)
+      {
+        _model.state.output.disarmed[mt.step] = mt.value;
+        _model.state.output.testMs = now;
+        mt.prev = mt.step;
+        mt.step = mt.sequential ? mt.step + 1 : OUTPUT_CHANNELS;
+        mt.nextMs = now + 2000;
+      }
+      else
+      {
+        mt.active = false;
+      }
+    }
+  }
+
   _serial.update();
 #ifdef ESPFC_OTA
   Connect::OtaServer::update();

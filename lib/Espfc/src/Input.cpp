@@ -396,7 +396,12 @@ Device::InputDevice* Input::getInputDevice()
   }
 #endif
 
-  return nullptr;
+  // Last resort: no physical receiver configured, but MSP_SET_RAW_RC can still
+  // feed sticks (bench testing, browser joystick). It reports INPUT_LOST after
+  // 500 ms of silence, so failsafe behaves exactly as with a real receiver.
+  _mspRc.begin();
+  _model.logger.info().logln("RX MSP");
+  return &_mspRc;
 }
 
 } // namespace Espfc

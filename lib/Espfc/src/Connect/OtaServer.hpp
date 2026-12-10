@@ -15,6 +15,8 @@ public:
   // pump http requests and handle the deferred reboot, cheap when idle
   static int update();
   static bool isActive();
+  // hex token required by the upload endpoints, 32 chars + nul
+  static void authToken(char* out, size_t len);
 };
 
 } // namespace Espfc::Connect

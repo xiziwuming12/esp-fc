@@ -9,10 +9,14 @@
 #include <WebServer.h>
 #endif
 
+#include "Connect/Cli.hpp"
 #include "Connect/Msp.hpp"
 #include "Connect/MspProcessor.hpp"
 #include "Hal/Serial.hpp"
+#include "Stream/Printer.hpp"
 #include "Stream/ReadWritable.hpp"
+
+#include <string>
 
 namespace Espfc::Connect {
 
@@ -397,11 +401,58 @@ ping().then(()=>{poll();loadOsd();loaded.osd=1;loadDev();loaded.dev=1;});
 
 } // namespace
 
+// CLI over http: keeps the command interface reachable when the MSP/USB side is
+// dead (wrong baud, CDC re-enumerating, board on WiFi only)
+class TextSink : public Stream::Writable
+{
+public:
+  size_t write(uint8_t c) override
+  {
+    _out += static_cast<char>(c);
+    return 1;
+  }
+  size_t write(const uint8_t* buffer, size_t size) override
+  {
+    _out.append(reinterpret_cast<const char*>(buffer), size);
+    return size;
+  }
+  int availableForWrite() override { return 512; }
+  void flush() override {}
+  bool isTxFifoEmpty() override { return true; }
+  const std::string& str() const { return _out; }
+
+private:
+  std::string _out;
+};
+
+Model* g_cliModel = nullptr;
+
+void onCli()
+{
+  if (!g_cliModel)
+  {
+    sendHex(503, "ERR no model");
+    return;
+  }
+  // the body is a single line; the CLI needs '#' to enter cli mode and ctrl-d to leave
+  String line = server->arg("plain");
+  TextSink sink;
+  Stream::Printer printer(sink);
+  Cli shell(*g_cliModel);
+  CliCmd cmd;
+  shell.process('#', cmd, printer);
+  for (size_t i = 0; i < line.length(); i++) shell.process(line[i], cmd, printer);
+  shell.process('\n', cmd, printer);
+  shell.process(0x04, cmd, printer);
+  server->send(200, "text/plain", sink.str().c_str());
+}
+
 int WebConfig::start(Model& model)
 {
   if (active) return 1;
   if (server) return 0;
 
+  g_cliModel = &model;
   processor = new MspProcessor(model); // kept alive, the parser holds partial state
 
   WiFi.mode(WIFI_AP);
@@ -410,6 +461,7 @@ int WebConfig::start(Model& model)
   server = new WebServer(81);
   server->on("/", HTTP_GET, []() { server->send_P(200, "text/html", PAGE); });
   server->on("/msp", HTTP_POST, onMsp);
+  server->on("/cli", HTTP_POST, onCli);
   server->on("/favicon.ico", HTTP_GET, []() { server->send(204, "text/plain", ""); });
   server->onNotFound([]() { sendHex(404, "ERR not found"); });
   server->begin();

@@ -1,4 +1,5 @@
 #include "Control/Controller.hpp"
+#include "Control/Emote.hpp"
 #include "Hal/FastCode.hpp"
 #include "Hal/Time.hpp"
 #include "Utils/Math.hpp"
@@ -172,6 +173,22 @@ void FAST_CODE_ATTR Controller::outerLoop()
   else
   {
     _model.state.setpoint.rate[AXIS_THRUST] = _model.state.input.ch[AXIS_THRUST];
+  }
+
+  // scripted manoeuvre: override the roll rate while it lasts, the rate PID
+  // still does the flying. Cancelled at once if the model is not armed.
+  if (_model.state.emote.kind)
+  {
+    const uint32_t elapsed = millis() - _model.state.emote.startMs;
+    if (!_model.isModeActive(MODE_ARMED) || elapsed > EmoteProfile::durationMs(_model.state.emote.kind))
+    {
+      _model.state.emote.kind = EMOTE_NONE;
+    }
+    else
+    {
+      _model.state.setpoint.rate[AXIS_ROLL] = Utils::toRad(EmoteProfile::rateDps(_model.state.emote.kind, elapsed));
+      _model.state.setpoint.rate[AXIS_PITCH] = 0.f;
+    }
   }
 
   // debug

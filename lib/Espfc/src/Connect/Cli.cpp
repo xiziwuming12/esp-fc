@@ -6,6 +6,7 @@
 #endif
 #include "Device/GyroDevice.hpp"
 #include "Hal/Board.hpp"
+#include "Hal/BusI2C.hpp"
 #include "Hal/Wifi.hpp"
 #include "Hardware.hpp"
 #include "Utils/Filter.hpp"
@@ -13,6 +14,7 @@
 #include "msp/msp_protocol.h"
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <cstring>
 #include <iterator>
 #include <memory>
@@ -1007,7 +1009,9 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
                                         " cal [gyro]", " defaults", " save", " reboot", " scaler", " mixer", " stats",
                                         " status", " devinfo", " version", " logs", " gps [set_home|clear_home]", " bt",
                                         " osd [list|name x y|name on|name off|profile n]",
-                                        " ota [info]", " web",
+                                        " mtest <motor 0-3|seq> [pwm]", " emote <flip|roll180|off>",
+                                        " waypoint [add lat lon|list|clear]", " i2c [scan]",
+                                        " ota [info|key]", " web",
                                         //" load", " eeprom",
                                         //" fsinfo", " fsformat", " log",
                                         nullptr};
@@ -1029,6 +1033,14 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     if (cmd.args[1] && std::strcmp(cmd.args[1], "info") == 0)
     {
       printOtaInfo(s);
+      return;
+    }
+    if (cmd.args[1] && std::strcmp(cmd.args[1], "key") == 0)
+    {
+      char token[40] = {};
+      Connect::OtaServer::authToken(token, sizeof(token));
+      s.print("ota token: ");
+      s.println(token);
       return;
     }
     if (Connect::OtaServer::start())
@@ -1630,6 +1642,160 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
         s.println(_model.state.output.us[i]);
       }
     }
+  }
+  else if (std::strcmp(cmd.args[0], "mtest") == 0)
+  {
+    // non-blocking: arm the state machine, the main loop advances it. A delay()
+    // here would stop the mixer from writing us[] and nothing would spin.
+    if (!cmd.args[1])
+    {
+      s.println("usage: mtest <motor 0-3|seq> [pwm]");
+    }
+    else if (std::strcmp(cmd.args[1], "seq") == 0)
+    {
+      _model.state.motorTest.active = true;
+      _model.state.motorTest.step = 0;
+      _model.state.motorTest.sequential = true;
+      _model.state.motorTest.prev = 0xff;
+      _model.state.motorTest.value = toNumber(cmd.args[2]).value_or(1250);
+      _model.state.motorTest.nextMs = millis();
+      s.println("mtest seq started");
+    }
+    else
+    {
+      const int motor = toNumber(cmd.args[1]).value_or(-1);
+      if (motor < 0 || motor >= (int)OUTPUT_CHANNELS)
+      {
+        s.println("ERR motor out of range");
+      }
+      else
+      {
+        _model.state.motorTest.active = true;
+        _model.state.motorTest.step = motor;
+        _model.state.motorTest.sequential = false;
+        _model.state.motorTest.prev = 0xff;
+        _model.state.motorTest.value = toNumber(cmd.args[2]).value_or(1250);
+        _model.state.motorTest.nextMs = millis() + 2000;
+        s.println("mtest started, expires in 2s");
+      }
+    }
+  }
+  else if (std::strcmp(cmd.args[0], "emote") == 0)
+  {
+    if (!cmd.args[1])
+    {
+      s.println("usage: emote <flip|roll180|off>");
+    }
+    else if (std::strcmp(cmd.args[1], "off") == 0)
+    {
+      _model.state.emote.kind = 0;
+      s.println("emote off");
+    }
+    else if (std::strcmp(cmd.args[1], "flip") == 0 || std::strcmp(cmd.args[1], "roll180") == 0)
+    {
+      if (!_model.isModeActive(MODE_ARMED))
+      {
+        s.println("ERR not armed");
+      }
+      else
+      {
+        _model.state.emote.kind = std::strcmp(cmd.args[1], "flip") == 0 ? 1 : 2;
+        _model.state.emote.startMs = millis();
+        s.println("emote started");
+      }
+    }
+    else
+    {
+      s.println("usage: emote <flip|roll180|off>");
+    }
+  }
+  else if (std::strcmp(cmd.args[0], "waypoint") == 0)
+  {
+    auto& wp = _model.state.waypoint;
+    if (!cmd.args[1] || std::strcmp(cmd.args[1], "list") == 0)
+    {
+      s.print("count: ");
+      s.println((int)wp.count);
+      for (size_t i = 0; i < wp.count; i++)
+      {
+        s.print(i);
+        s.print(": ");
+        s.print((float)wp.lat[i] * 1e-7f, 7);
+        s.print(' ');
+        s.println((float)wp.lon[i] * 1e-7f, 7);
+      }
+    }
+    else if (std::strcmp(cmd.args[1], "clear") == 0)
+    {
+      wp.count = 0;
+      s.println("waypoints cleared");
+    }
+    else if (std::strcmp(cmd.args[1], "add") == 0)
+    {
+      if (wp.count >= WaypointState::MAX)
+      {
+        s.println("ERR waypoint list full");
+      }
+      else if (!cmd.args[2] || !cmd.args[3])
+      {
+        s.println("usage: waypoint add <lat> <lon>");
+      }
+      else
+      {
+        wp.lat[wp.count] = (int32_t)llround(strtod(cmd.args[2], nullptr) * 1e7);
+        wp.lon[wp.count] = (int32_t)llround(strtod(cmd.args[3], nullptr) * 1e7);
+        wp.count++;
+        s.println("waypoint added");
+      }
+    }
+    else
+    {
+      s.println("usage: waypoint [add lat lon|list|clear]");
+    }
+  }
+  else if (std::strcmp(cmd.args[0], "i2c") == 0)
+  {
+#ifdef ESPFC_I2C_0
+    if (!cmd.args[1] || std::strcmp(cmd.args[1], "scan") == 0)
+    {
+      auto* bus = Hal::getBusI2C(0);
+      if (!bus)
+      {
+        s.println("ERR no i2c bus");
+      }
+      else
+      {
+        if (!bus->begin(_model.config.pin[PIN_I2C_0_SDA], _model.config.pin[PIN_I2C_0_SCL],
+                        _model.config.i2cSpeed * 1000ul))
+        {
+          s.println("ERR i2c begin");
+        }
+        else
+        {
+          size_t found = 0;
+          for (uint8_t addr = 0x08; addr < 0x78; addr++)
+          {
+            uint8_t value = 0;
+            if (bus->read(addr, 0, 1, &value) >= 0)
+            {
+              s.print("0x");
+              s.print(addr, HEX);
+              s.println(" ACK");
+              found++;
+            }
+          }
+          s.print("found: ");
+          s.println((int)found);
+        }
+      }
+    }
+    else
+    {
+      s.println("usage: i2c [scan]");
+    }
+#else
+    s.println("i2c scanning is not available on this target");
+#endif
   }
   else if (std::strcmp(cmd.args[0], "osd") == 0)
   {

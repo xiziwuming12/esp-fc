@@ -9,6 +9,8 @@
 #include <WebServer.h>
 #include <Update.h>
 #include <esp_ota_ops.h>
+#include <esp_random.h>
+#include <nvs.h>
 #endif
 
 namespace Espfc::Connect {
@@ -22,8 +24,63 @@ bool failed = false;
 bool headerChecked = false;
 const char* failReason = nullptr;
 uint32_t rebootAt = 0;
+// chunked upload session: keeps the ota handle open across http requests, so a
+// dropped connection resumes from the last accepted offset instead of restarting
+esp_ota_handle_t otaHandle = 0;
+size_t otaOffset = 0;
+size_t otaTotal = 0;
 size_t gotBytes = 0;
 size_t slotSize = 0;
+
+// Upload authorization. The token lives in NVS, not in the image, so every board
+// gets its own and a shared firmware file cannot be used to flash someone else's
+// board on the same AP. Read it with `ota key`.
+constexpr size_t OTA_KEY_LEN = 16;
+uint8_t otaKey[OTA_KEY_LEN] = {};
+bool otaKeyLoaded = false;
+
+void loadOtaKey()
+{
+  if (otaKeyLoaded) return;
+  nvs_handle_t nvs;
+  size_t len = OTA_KEY_LEN;
+  if (nvs_open("espfc", NVS_READWRITE, &nvs) == ESP_OK)
+  {
+    if (nvs_get_blob(nvs, "ota_key", otaKey, &len) != ESP_OK || len != OTA_KEY_LEN)
+    {
+      for (size_t i = 0; i < OTA_KEY_LEN; i++) otaKey[i] = static_cast<uint8_t>(esp_random());
+      nvs_set_blob(nvs, "ota_key", otaKey, OTA_KEY_LEN);
+      nvs_commit(nvs);
+    }
+    nvs_close(nvs);
+  }
+  otaKeyLoaded = true;
+}
+
+void otaKeyHex(char* out)
+{
+  loadOtaKey();
+  constexpr char digits[] = "0123456789abcdef";
+  for (size_t i = 0; i < OTA_KEY_LEN; i++)
+  {
+    out[2 * i] = digits[otaKey[i] >> 4];
+    out[2 * i + 1] = digits[otaKey[i] & 15];
+  }
+  out[2 * OTA_KEY_LEN] = 0;
+}
+
+// constant time hex compare, no early exit on the first mismatching digit
+bool authorized()
+{
+  if (!server->hasHeader("X-Espfc-Token")) return false;
+  const String token = server->header("X-Espfc-Token");
+  char expected[2 * OTA_KEY_LEN + 1];
+  otaKeyHex(expected);
+  if (token.length() != 2 * OTA_KEY_LEN) return false;
+  uint8_t diff = 0;
+  for (size_t i = 0; i < 2 * OTA_KEY_LEN; i++) diff |= static_cast<uint8_t>(token[i] ^ expected[i]);
+  return diff == 0;
+}
 
 #define ESPFC_VERSION_STR_HELPER(x) #x
 #define ESPFC_VERSION_STR(x) ESPFC_VERSION_STR_HELPER(x)
@@ -53,6 +110,7 @@ pre{white-space:pre-wrap;margin:12px 0 0;color:#333;min-height:3em}
 
 const char PAGE_TAIL[] PROGMEM = R"HTML(</table>
 <form id="u">
+<input type="text" id="t" placeholder="ota token, run: ota key" autocomplete="off" style="display:block;margin:0 0 8px;width:100%;font:inherit;padding:4px">
 <input type="file" id="f" accept=".bin">
 <button id="b" type="submit" disabled>upload</button>
 </form>
@@ -60,10 +118,12 @@ const char PAGE_TAIL[] PROGMEM = R"HTML(</table>
 <pre id="o">select an application image (*_app.bin), not the merged 0x0 image</pre>
 <script>
 const f=document.getElementById('f'),b=document.getElementById('b'),o=document.getElementById('o'),u=document.getElementById('u');
+const tk=document.getElementById('t');tk.value=localStorage.otaToken||'';
 f.onchange=()=>{b.disabled=!f.files.length;o.textContent=f.files.length?f.files[0].name+'  '+(f.files[0].size/1048576).toFixed(2)+' MB':'';};
 u.onsubmit=e=>{e.preventDefault();if(!f.files.length)return;
 const d=new FormData();d.append('firmware',f.files[0]);
-const x=new XMLHttpRequest();x.open('POST','/update');b.disabled=true;o.textContent='uploading 0%';
+const t=document.getElementById('t');if(t.value)localStorage.otaToken=t.value;
+const x=new XMLHttpRequest();x.open('POST','/update');x.setRequestHeader('X-Espfc-Token',localStorage.otaToken||'');b.disabled=true;o.textContent='uploading 0%';
 x.upload.onprogress=p=>{if(p.lengthComputable)o.textContent='uploading '+Math.round(p.loaded/p.total*100)+'%';};
 x.onload=()=>{o.textContent=x.responseText;if(x.responseText.indexOf('OK')===0){o.textContent+='\nrebooting...';}else{b.disabled=false;}};
 x.onerror=()=>{o.textContent='transfer error, retry';b.disabled=false;};
@@ -132,6 +192,11 @@ void onUpload()
 
   if (up.status == UPLOAD_FILE_START)
   {
+    if (!authorized())
+    {
+      fail("ERR unauthorized, pass X-Espfc-Token");
+      return;
+    }
     gotBytes = 0;
     failed = false;
     done = false;
@@ -213,7 +278,127 @@ void onDone()
   }
 }
 
+void statusHandler()
+{
+  String out = otaHandle ? "active " : "idle ";
+  out += String(otaOffset);
+  out += ' ';
+  out += String(otaTotal);
+  sendText(200, out.c_str());
+}
+
+void beginHandler()
+{
+  if (!authorized())
+  {
+    sendText(401, "ERR unauthorized");
+    return;
+  }
+  const size_t total = server->arg("total").toInt();
+  const size_t offset = server->arg("offset").toInt();
+  const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+  if (!target || !total || total > target->size)
+  {
+    sendText(400, "ERR bad size");
+    return;
+  }
+  if (otaHandle) // restart from scratch
+  {
+    esp_ota_abort(otaHandle);
+    otaHandle = 0;
+  }
+  if (offset)
+  {
+    sendText(400, "ERR resume needs a live session");
+    return;
+  }
+  if (esp_ota_begin(target, total, &otaHandle) != ESP_OK)
+  {
+    otaHandle = 0;
+    sendText(500, "ERR ota begin");
+    return;
+  }
+  otaOffset = 0;
+  otaTotal = total;
+  sendText(200, "OK begin");
+}
+
+void chunkUpload()
+{
+  HTTPUpload& up = server->upload();
+  if (!otaHandle) return;
+  if (up.status == UPLOAD_FILE_START) return;
+  if (up.status == UPLOAD_FILE_WRITE)
+  {
+    if (esp_ota_write(otaHandle, up.buf, up.currentSize) != ESP_OK)
+    {
+      esp_ota_abort(otaHandle);
+      otaHandle = 0;
+      return;
+    }
+    otaOffset += up.currentSize;
+  }
+}
+
+void chunkDone()
+{
+  if (!otaHandle)
+  {
+    sendText(400, "ERR no session");
+    return;
+  }
+  String out = "OK ";
+  out += String(otaOffset);
+  sendText(200, out.c_str());
+}
+
+void endHandler()
+{
+  if (!authorized())
+  {
+    sendText(401, "ERR unauthorized");
+    return;
+  }
+  if (!otaHandle)
+  {
+    sendText(400, "ERR no session");
+    return;
+  }
+  if (otaOffset != otaTotal)
+  {
+    sendText(400, "ERR incomplete");
+    return;
+  }
+  if (esp_ota_end(otaHandle) != ESP_OK)
+  {
+    otaHandle = 0;
+    sendText(500, "ERR ota end");
+    return;
+  }
+  const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+  if (!target || esp_ota_set_boot_partition(target) != ESP_OK)
+  {
+    otaHandle = 0;
+    sendText(500, "ERR set boot");
+    return;
+  }
+  otaHandle = 0;
+  done = true;
+  rebootAt = millis() + 2000;
+  sendText(200, "OK rebooting");
+}
+
 } // namespace
+
+void OtaServer::authToken(char* out, size_t len)
+{
+  if (len < 2 * OTA_KEY_LEN + 1)
+  {
+    if (len) out[0] = 0;
+    return;
+  }
+  otaKeyHex(out);
+}
 
 int OtaServer::start()
 {
@@ -226,6 +411,10 @@ int OtaServer::start()
   server = new WebServer(80);
   server->on("/", HTTP_GET, page);
   server->on("/update", HTTP_POST, onDone, onUpload);
+  server->on("/ota/status", HTTP_GET, statusHandler);
+  server->on("/ota/begin", HTTP_POST, beginHandler);
+  server->on("/ota/chunk", HTTP_POST, chunkDone, chunkUpload);
+  server->on("/ota/end", HTTP_POST, endHandler);
   server->onNotFound([]() { sendText(404, "ERR not found"); });
   server->begin();
 
