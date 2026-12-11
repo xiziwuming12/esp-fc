@@ -4,6 +4,8 @@
 
 > ### 📦 [**Latest release: v6.0-osd-beta3 → click to download**](https://github.com/xiziwuming12/esp-fc/releases/latest)
 >
+> **Current build: `v6.0-allinone-beta5`** — the next version, under construction with ESP32-S3 first; **not released yet**, so the download above is still `v6.0-osd-beta3`. This is the first build that identifies itself as `espfc-allinone` everywhere (see the note at the top).
+>
 > **ESP32-S3 is the recommended target.** New features are developed and released on S3 first, and the author's own hardware validation is done on S3 first. ESP32 and ESP32-C3 are kept building on every version and will be brought forward to full parity once a version settles.
 
 > Every release, including this README, links to the newest one. If the link above is older than the [releases page](https://github.com/xiziwuming12/esp-fc/releases), trust the releases page.
@@ -17,7 +19,7 @@ An unofficial fork of [rtlopez/esp-fc](https://github.com/rtlopez/esp-fc) that a
 
 Upstream esp-fc provides no OSD implementation and no MSP DisplayPort support. This fork adds one, together with the metadata Betaflight Configurator 11.x requires before it exposes the OSD tab.
 
-The fork is based on upstream commit `26a467b` (2026-11-16). Two upstream changes are also included: `#277` (ICM-42670-P gyro support) and `#285` (serial index bounds checking). Upstream `#278` (SmartAudio and Tramp VTX protocols) is deliberately omitted, since it is not required for a digital MSP DisplayPort video link.
+The fork is based on upstream commit `26a467b` (2026-11-16). Upstream `#277` (ICM-42670-P gyro support), `#285` (serial index bounds checking) and `#293` (the hardening batch from the upstream inspection report: MSP payload-length guards, barometer divide-by-zero and NaN handling, GPS message length bounds, timer and model lower bounds) are also included. Upstream `#278` (SmartAudio and Tramp VTX protocols) is deliberately omitted, since it is not required for a digital MSP DisplayPort video link.
 
 ### Changes relative to upstream
 
@@ -64,8 +66,9 @@ Prebuilt images are attached to the release:
 
 | File | Address |
 | --- | --- |
-| `espfc_esp32s3_v5.14.bin`, `espfc_esp32_v5.14.bin`, `espfc_esp32c3_v5.14.bin` (latest release) | **0x0** |
-| Application-only image built locally | **0x10000** |
+| `espfc_<target>_v6.0-osd-beta3.bin` from the latest release (S3, S3-tmp, ESP32, C3) | **0x0** |
+| `espfc_<target>_v6.0-allinone-beta5.bin` — current build, **local only, no release yet** | **0x0** |
+| Application-only image (`..._app.bin`, or `firmware.bin` built locally) | **0x10000** |
 
 The byte sequence `aa 50 01 02` at offset 0x8000 identifies a complete image. Offset 0x8000 holds the partition table and is never an application start address.
 
@@ -106,10 +109,12 @@ Each version links to the next one, so a visitor who lands on an old page still 
 | Version | Status | Link |
 | --- | --- | --- |
 | v5.13 | superseded | [Release v5.13](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **upgrade to [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
-| **v5.14** | **current** | [**Download v5.14**](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) ← newest |
-| v6.0 beta line | unreleased, local only | — |
+| v5.14 | superseded | [Release v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) → **upgrade to [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
+| v6.0-gps-beta3 | superseded | [v6.0-gps-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-gps-beta3) → **upgrade to [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
+| **v6.0-osd-beta3** | **last published release (pre-release)** | [**Download v6.0-osd-beta3**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) |
+| **v6.0-allinone-beta5** | **current build, not released yet** | local build only — no download link yet |
 
-Convention for future releases: the new release body and this table both carry a bold clickable link to the newest build, and the previous entry gets an explicit "upgrade to …" link.
+Convention for future releases: the new release body and this table both carry a bold clickable link to the newest build, and the previous entry gets an explicit "upgrade to …" link. Until `v6.0-allinone-beta5` is published, the table points at the newest *published* release and lists the newer local build separately, so no entry ever claims to be downloadable before it exists.
 
 ### Documentation and code map
 
@@ -132,7 +137,9 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 
 ## 中文
 
-> ### 📦 [**最新版本：v5.14 → 点此下载**](https://github.com/xiziwuming12/esp-fc/releases/latest)
+> ### 📦 [**最新版本：v6.0-osd-beta3 → 点此下载**](https://github.com/xiziwuming12/esp-fc/releases/latest)
+>
+> **当前构建：`v6.0-allinone-beta5`** —— 正在构建中（S3 优先），**尚未发布**；上面这个下载链接对应的仍是 `v6.0-osd-beta3`。这一版起固件对外统一自称 `espfc-allinone`（见顶部说明）。
 >
 > **优先推荐 ESP32-S3。** 新功能先在 S3 上开发和发布，作者本人的验证也优先在 S3 上做。ESP32 与 ESP32-C3 每个版本都保持可编译，等版本稳定下来后紧跟推进到同等支持。
 
@@ -141,7 +148,7 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 
 上游 esp-fc 未提供 OSD 与 MSP DisplayPort 支持。本分支补上了这部分实现，并补齐 Betaflight Configurator 11.x 显示 OSD 页签所依赖的构建选项信息。
 
-本分支基于上游提交 `26a467b`（2026-11-16），同时合入两项上游改动：`#277`（ICM-42670-P 陀螺仪支持）与 `#285`（串口索引越界校验）。上游 `#278`（SmartAudio 与 Tramp 图传协议）未纳入，数字 MSP DisplayPort 图传链路不需要该功能。
+本分支基于上游提交 `26a467b`（2026-11-16），同时合入上游 `#277`（ICM-42670-P 陀螺仪支持）、`#285`（串口索引越界校验）与 `#293`（上游巡检报告里的一批加固：MSP 载荷长度守卫、气压计除零与 NaN 处理、GPS 报文长度界、定时器与模型参数下限）。上游 `#278`（SmartAudio 与 Tramp 图传协议）未纳入，数字 MSP DisplayPort 图传链路不需要该功能。
 
 ### 相对上游的改动
 
@@ -188,8 +195,9 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 
 | 文件 | 烧录地址 |
 | --- | --- |
-| `espfc_esp32s3_v5.14.bin`、`espfc_esp32_v5.14.bin`、`espfc_esp32c3_v5.14.bin`（最新 Release） | **0x0** |
-| 本地编译得到的纯应用镜像 | **0x10000** |
+| `espfc_<target>_v6.0-osd-beta3.bin`（最新 Release，S3 / S3-tmp / ESP32 / C3） | **0x0** |
+| `espfc_<target>_v6.0-allinone-beta5.bin`（当前构建，**仅本地，尚未发布**） | **0x0** |
+| 纯应用镜像（`..._app.bin` 或本地编译的 `firmware.bin`） | **0x10000** |
 
 偏移 0x8000 处为字节序列 `aa 50 01 02` 时表示完整镜像。0x8000 是分区表位置，不是应用程序起始地址。
 
@@ -229,9 +237,10 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 | v5.13 | 已被替代 | [v5.13 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **升级到 [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
 | v5.14 | 已被替代 | [v5.14 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) → **升级到 [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
 | v6.0-gps-beta3 | 已被替代 | [v6.0-gps-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-gps-beta3) → **升级到 [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
-| **v6.0-osd-beta3** | **当前版本（预发布）** | [**下载 v6.0-osd-beta3**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) ← 最新，四个目标 |
+| **v6.0-osd-beta3** | **最后发布的版本（预发布）** | [**下载 v6.0-osd-beta3**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) |
+| **v6.0-allinone-beta5** | **当前构建，尚未发布** | 仅本地构建，暂无下载链接 |
 
-后续发版约定：新版本的发布说明与本表都要放加粗、可点击的最新版本链接，上一版条目则补一条明确的「升级到 …」链接。
+后续发版约定：新版本的发布说明与本表都要放加粗、可点击的最新版本链接，上一版条目则补一条明确的「升级到 …」链接。`v6.0-allinone-beta5` 发布之前，本表只指向「最新已发布」的版本，并把更新的本地构建单独列一行，避免出现指向尚不存在的下载。
 
 ### 文档与代码入口
 
