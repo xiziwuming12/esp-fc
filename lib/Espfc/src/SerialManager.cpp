@@ -225,6 +225,9 @@ int FAST_CODE_ATTR SerialManager::update()
   Hal::Bt::poll();
 #endif
 
+  // upstream #285: never index serial[] with an out of range slot
+  if (_current >= SERIAL_UART_COUNT) return 0;
+
   const SerialPortConfig& sc = _model.config.serial[_current];
   SerialPortState& ss = _model.state.serial[_current];
 
