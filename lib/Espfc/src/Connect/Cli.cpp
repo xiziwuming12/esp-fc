@@ -1045,7 +1045,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     }
     if (Connect::OtaServer::start())
     {
-      s.println("OTA AP: ESP-FC-OTA  http://192.168.4.1");
+      s.println("OTA AP: ESPFC-AIO-OTA  http://192.168.4.1");
       s.println("REBOOT AFTER WRITE, DO NOT POWER OFF");
     }
     else
@@ -1058,7 +1058,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     // web   start the access point and the browser configurator on port 81
     if (Connect::WebConfig::start(_model))
     {
-      s.println("CFG AP: ESP-FC-OTA  http://192.168.4.1:81");
+      s.println("CFG AP: ESPFC-AIO-OTA  http://192.168.4.1:81");
       s.println("STA MODE ALSO WORKS, USE THE BOARD IP");
     }
     else

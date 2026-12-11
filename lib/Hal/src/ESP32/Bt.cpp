@@ -16,6 +16,11 @@ const char* NUS_SERVICE = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
 const char* NUS_RX_CHAR = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"; // client -> FC (write)
 const char* NUS_TX_CHAR = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"; // FC -> client (notify)
 
+// name handed to begin(); the advertising name must match it or scanners see a
+// GAP name and an advertisement name that disagree
+const char* DEFAULT_NAME = "ESPFC-AIO";
+const char* devName = DEFAULT_NAME;
+
 constexpr size_t BUF_SIZE = 4096;
 // Upper bound only: the real chunk is min(this, mtu - 3). The GATT default MTU is
 // 23 bytes, so notifying more than 20 bytes without negotiating first fails with
@@ -74,7 +79,7 @@ void startAdvertising()
   if (!advEnabled || advSuppressed) return;
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(NUS_SERVICE);
-  adv->setName("ESP-FC");
+  adv->setName(devName);
   adv->enableScanResponse(true);
   NimBLEDevice::startAdvertising();
   advertising = true;
@@ -135,7 +140,8 @@ bool Bt::begin(const char* name)
 {
   if (stackReady) return true;
 
-  NimBLEDevice::init(name ? name : "ESP-FC");
+  devName = name ? name : DEFAULT_NAME;
+  NimBLEDevice::init(devName);
   // ask for a 247 byte MTU so MSP replies larger than 20 bytes fit in one notify
   NimBLEDevice::setMTU(247);
   bleServer = NimBLEDevice::createServer();

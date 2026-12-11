@@ -105,7 +105,7 @@ input[type=file]{display:block;margin:0 0 12px}
 button{font:inherit;padding:6px 14px}
 pre{white-space:pre-wrap;margin:12px 0 0;color:#333;min-height:3em}
 </style></head><body>
-<h1>esp-fc / browser firmware update</h1>
+<h1>espfc-allinone / browser firmware update</h1>
 <table>)HTML";
 
 const char PAGE_TAIL[] PROGMEM = R"HTML(</table>
