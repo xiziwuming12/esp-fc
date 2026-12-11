@@ -846,7 +846,7 @@ void OsdLite::render()
 
   {
     const char* name = _model.config.modelName;
-    putAt(OSD_CRAFT_NAME, (name && name[0]) ? name : "ESPFC");
+    putAt(OSD_CRAFT_NAME, (name && name[0]) ? name : "ESPFC AIO");
 
     // ESPFC only has ANGLE and AIRMODE; BF also has HORIZ, which does not exist here
     const char* flymode = _model.isModeActive(MODE_ANGLE) ? "ANGLE"

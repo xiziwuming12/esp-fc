@@ -151,7 +151,7 @@ void onMsp()
 // the whole ui lives in flash next to this file, no filesystem involved
 const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>esp-fc config</title>
+<title>espfc-allinone config</title>
 <style>
 :root{--fg:#111;--dim:#666;--line:#ddd;--bg:#fff}
 *{box-sizing:border-box}
@@ -187,7 +187,7 @@ input[type=number]{width:52px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 @media(max-width:560px){.grid{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>esp-fc configurator</h1><span id="link">connecting...</span></header>
+<header><h1>espfc-allinone configurator</h1><span id="link">connecting...</span></header>
 <nav>
 <button data-t="st" class="on">状态</button>
 <button data-t="osd">OSD</button>
@@ -456,7 +456,7 @@ int WebConfig::start(Model& model)
   processor = new MspProcessor(model); // kept alive, the parser holds partial state
 
   WiFi.mode(WIFI_AP);
-  WiFi.softAP("ESP-FC-OTA");
+  WiFi.softAP("ESPFC-AIO-OTA");
 
   server = new WebServer(81);
   server->on("/", HTTP_GET, []() { server->send_P(200, "text/html", PAGE); });

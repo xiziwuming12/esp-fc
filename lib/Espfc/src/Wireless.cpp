@@ -19,7 +19,7 @@ int Wireless::begin()
 #ifdef ESPFC_BT
   // BLE tuning is always available once the softserial feature is on, it does not
   // depend on the WiFi rescue mode. The mux carries whichever transports are up.
-  if (Hal::Bt::begin("ESP-FC"))
+  if (Hal::Bt::begin("ESPFC-AIO"))
   {
     _mux.attach(&_btAdapter);
     _model.state.serial[SERIAL_SOFT_0].stream = &_mux;
@@ -37,7 +37,7 @@ int Wireless::begin()
 
 void Wireless::startAp()
 {
-  bool status = Hal::Wifi::startAp("ESP-FC");
+  bool status = Hal::Wifi::startAp("ESPFC-AIO");
   _model.logger.info().log("WIFI AP START").logln(status);
 }
 

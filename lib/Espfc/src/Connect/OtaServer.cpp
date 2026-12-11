@@ -93,7 +93,7 @@ constexpr uint32_t APP_DESC_MAGIC = 0xABCD5432u;
 constexpr size_t APP_DESC_OFFSET = 0x20;
 
 const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>esp-fc ota</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>espfc-allinone ota</title>
 <style>
 body{font:14px/1.5 monospace;margin:24px auto;max-width:640px;padding:0 16px;color:#111;background:#fff}
 h1{font-size:15px;font-weight:700;margin:0 0 16px}
@@ -406,7 +406,7 @@ int OtaServer::start()
   if (server) return 0;
 
   WiFi.mode(WIFI_AP);
-  WiFi.softAP("ESP-FC-OTA");
+  WiFi.softAP("ESPFC-AIO-OTA");
 
   server = new WebServer(80);
   server->on("/", HTTP_GET, page);

@@ -1,4 +1,6 @@
-# esp-fc-osd
+# espfc-allinone (esp-fc-osd)
+
+> The firmware identifies itself as **espfc-allinone** from `v6.0-allinone-beta5` on: `version`, the OSD craft-name banner (`ESPFC AIO`), the WiFi AP (`ESPFC-AIO` / `ESPFC-AIO-OTA`) and the web page titles. The repository name stays `esp-fc` for now and will be renamed at release time.
 
 > ### 📦 [**Latest release: v6.0-osd-beta3 → click to download**](https://github.com/xiziwuming12/esp-fc/releases/latest)
 >
