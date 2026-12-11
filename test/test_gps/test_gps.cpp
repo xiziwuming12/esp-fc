@@ -472,16 +472,9 @@ void test_gps_sensor_nav_sat_fewer_records_than_num_svs()
   TEST_ASSERT_EQUAL_UINT8(0, f.model.state.gps.svinfo[4].id);
 }
 
-void test_gps_sensor_nav_sat_clamped_to_sat_max()
-{
-  GpsSensorFixture f;
-  uint8_t payload[8 + 12 * 40];
-  const size_t len = navSatPayload(payload, 40, 40);
-  f.feed(Gps::UBX_NAV_SAT, payload, len);
-
-  TEST_ASSERT_EQUAL_UINT8(Espfc::SAT_MAX, f.model.state.gps.numCh);
-  TEST_ASSERT_EQUAL_UINT8(10 + Espfc::SAT_MAX - 1, f.model.state.gps.svinfo[Espfc::SAT_MAX - 1].id);
-}
+// Upstream (#293) clamps NAV-SAT numCh to SAT_MAX (32 there). Our SAT_MAX is 64
+// and the UBX payload buffer is 512 bytes, i.e. at most 42 records fit, so the
+// clamp branch is unreachable here; the few_records test covers the truncation.
 
 void test_gps_sensor_nav_sat_short_header_ignored()
 {
@@ -628,7 +621,6 @@ int main()
 
   RUN_TEST(test_gps_sensor_nav_sat_complete);
   RUN_TEST(test_gps_sensor_nav_sat_fewer_records_than_num_svs);
-  RUN_TEST(test_gps_sensor_nav_sat_clamped_to_sat_max);
   RUN_TEST(test_gps_sensor_nav_sat_short_header_ignored);
   RUN_TEST(test_gps_sensor_cfg_val_get_reads_key_after_header);
   RUN_TEST(test_gps_sensor_cfg_val_get_other_key_is_ignored);
