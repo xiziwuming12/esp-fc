@@ -89,6 +89,7 @@ class Mixers
 {
 public:
   static MixerConfig getMixer(MixerType mixer, const MixerConfig& custom);
+  static bool isFixedWing(MixerType mixer);
 };
 
 } // namespace Output

@@ -11,6 +11,15 @@ Mixer::Mixer(Model& model): _model(model), _motor(nullptr), _servo(nullptr) {}
 
 int Mixer::begin()
 {
+  _fixedWing = Mixers::isFixedWing((MixerType)_model.config.mixer.type);
+  if (_fixedWing && !_model.config.output.servoRate)
+  {
+    // a fixed wing with servoRate == 0 would get no servo driver at all, i.e. no
+    // control surface output; 100 Hz is the usual analog servo refresh
+    _model.config.output.servoRate = 100;
+    _model.logger.info().log("SERVO").log("default rate").logln(_model.config.output.servoRate);
+  }
+
   Hal::EscConfig motorConf = {
       .role = Hal::ESC_ROLE_MOTOR,
       .protocol = (Hal::EscProtocol)_model.config.output.protocol,
@@ -161,7 +170,10 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float* outputs)
   // airmode logic
   float thrust = limitThrust(sources[MIXER_SOURCE_THRUST], (ThrottleLimitType)_model.config.output.throttleLimitType,
                              _model.config.output.throttleLimitPercent);
-  if (_model.isAirModeActive())
+  // airmode rescales the whole motor range to keep authority at zero throttle;
+  // on a fixed wing the outputs are control surfaces, not motors, so it must not
+  // touch them (it would divide the deflections and zero the throttle)
+  if (!_fixedWing && _model.isAirModeActive())
   {
     float min = 0.f, max = 0.f;
     for (size_t i = 0; i < mixer.count; i++)

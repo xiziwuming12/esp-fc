@@ -47,8 +47,29 @@ MixerConfig Mixers::getMixer(MixerType mixer, const MixerConfig& custom)
     {MIXER_SOURCE_YAW,    0,  100}, {MIXER_SOURCE_YAW,    1,  -100},
     {} // terminator
   };
-  // clang-format on
 
+  // fixed wing, ported from betaflight 4.0 flight/servos.c servoMixerAirplane / servoMixerFlyingWing
+  // order: 0 flapperon_1, 1 flapperon_2, 2 rudder, 3 elevator, 4 throttle
+  static MixerEntry mixesAirplane[] = {
+    {MIXER_SOURCE_ROLL,   0,  100},
+    {MIXER_SOURCE_ROLL,   1,  100},
+    {MIXER_SOURCE_YAW,    2,  100},
+    {MIXER_SOURCE_PITCH,  3,  100},
+    {MIXER_SOURCE_THRUST, 4,  100},
+    {} // terminator
+  };
+
+  // flying wing / delta: two elevon servos, each takes roll + pitch, roll of the
+  // second one negated (betaflight: flapperon_2 = -roll + pitch)
+  static MixerEntry mixesFlyingWing[] = {
+    {MIXER_SOURCE_ROLL,   0,  100},
+    {MIXER_SOURCE_PITCH,  0,  100},
+    {MIXER_SOURCE_ROLL,   1, -100},
+    {MIXER_SOURCE_PITCH,  1,  100},
+    {MIXER_SOURCE_THRUST, 2,  100},
+    {} // terminator
+  };
+  // clang-format on
   switch (mixer)
   {
     case FC_MIXER_QUADX:
@@ -63,6 +84,12 @@ MixerConfig Mixers::getMixer(MixerType mixer, const MixerConfig& custom)
     case FC_MIXER_GIMBAL:
       return {2, mixesGimbal};
 
+    case FC_MIXER_AIRPLANE:
+      return {5, mixesAirplane};
+
+    case FC_MIXER_FLYING_WING:
+      return {3, mixesFlyingWing};
+
     case FC_MIXER_CUSTOM:
     case FC_MIXER_CUSTOM_TRI:
     case FC_MIXER_CUSTOM_AIRPLANE:
@@ -72,6 +99,11 @@ MixerConfig Mixers::getMixer(MixerType mixer, const MixerConfig& custom)
       return {0, mixesEmpty};
   }
   return {0, mixesEmpty};
+}
+
+bool Mixers::isFixedWing(MixerType mixer)
+{
+  return mixer == FC_MIXER_AIRPLANE || mixer == FC_MIXER_FLYING_WING || mixer == FC_MIXER_CUSTOM_AIRPLANE;
 }
 
 } // namespace Espfc::Output
