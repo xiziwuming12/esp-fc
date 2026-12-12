@@ -8,11 +8,17 @@
 #define ESPFC_INPUT
 #define ESPFC_INPUT_PIN 6 // ppm
 
-#define ESPFC_OUTPUT_COUNT 4
+#define ESPFC_OUTPUT_COUNT 8
 #define ESPFC_OUTPUT_0 39
 #define ESPFC_OUTPUT_1 40
 #define ESPFC_OUTPUT_2 41
 #define ESPFC_OUTPUT_3 42
+// slots 4-7 sit next to the four fpv pwm outputs above; they are only reachable
+// through ledc (rmt has 4 transmitters), so they are pwm/servo only, no dshot
+#define ESPFC_OUTPUT_4 38
+#define ESPFC_OUTPUT_5 47
+#define ESPFC_OUTPUT_6 21
+#define ESPFC_OUTPUT_7 14
 
 #define ESPFC_SERIAL_0
 #ifndef ESPFC_SERIAL_0_TX

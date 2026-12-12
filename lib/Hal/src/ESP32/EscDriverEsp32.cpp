@@ -68,6 +68,11 @@ EscDriverImpl* EscDriverImpl::instances[RMT_CHANNEL_MAX] = {};
 EscDriverImpl::EscDriverImpl()
     : _protocol(ESC_PROTOCOL_PWM), _async(true), _rate(50), _digital(false), _dshot_tlm(false), _channel_mask(0)
 {
+  for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; ++i)
+  {
+    _channel[i].pin = -1;
+    _channel[i].pulse = 1500;
+  }
   for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; i++)
   {
     _channel[i].pin = gpio_num_t(-1);
@@ -95,6 +100,30 @@ bool EscDriverImpl::begin(const EscConfig& conf)
   _digital = isDigital(_protocol);
   _dshot_tlm = conf.dshotTelemetry && (_protocol == ESC_PROTOCOL_DSHOT300 || _protocol == ESC_PROTOCOL_DSHOT600);
 
+  // dshot needs the ~600ns bit edges of the rmt pulse train, everything else
+  // (pwm, oneshot, brushed, servo) is a plain duty cycle and can use ledc, which
+  // on s3 has 8 channels instead of the 4 rmt transmitters
+  _ledc = !_digital && _protocol != ESC_PROTOCOL_DISABLED;
+  _role = (int8_t)conf.role;
+  if (_ledc)
+  {
+    // pick the widest resolution that still fits the requested frequency
+    _ledcResolution = 14;
+    while (_ledcResolution > 8 && (80000000ul / ((uint32_t)_rate * (1ul << _ledcResolution))) < 1)
+    {
+      _ledcResolution--;
+    }
+    _ledcPeriodUs = 1000000ul / (uint32_t)_rate;
+    _ledcTimer = (conf.role == ESC_ROLE_SERVO) ? LEDC_TIMER_1 : LEDC_TIMER_0;
+    ledc_timer_config_t tcfg = {};
+    tcfg.speed_mode = LEDC_LOW_SPEED_MODE;
+    tcfg.duty_resolution = (ledc_timer_bit_t)_ledcResolution;
+    tcfg.timer_num = _ledcTimer;
+    tcfg.freq_hz = (uint32_t)_rate;
+    tcfg.clk_cfg = LEDC_AUTO_CLK;
+    ledc_timer_config(&tcfg);
+  }
+
   return true;
 }
 
@@ -112,6 +141,14 @@ void IRAM_ATTR EscDriverImpl::write(size_t channel, int pulse)
 void IRAM_ATTR EscDriverImpl::apply()
 {
   if (_protocol == ESC_PROTOCOL_DISABLED) return;
+  if (_ledc)
+  {
+    for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; i++)
+    {
+      if (_channel[i].pin != -1) ledcWriteChannel(i);
+    }
+    return;
+  }
   if (_async) return;
   transmitAll();
 }
@@ -129,6 +166,25 @@ uint32_t IRAM_ATTR EscDriverImpl::telemetry(size_t channel) const
 void EscDriverImpl::initChannel(int i, gpio_num_t pin, int pulse)
 {
   if (pin == -1) return;
+
+  if (_ledc)
+  {
+    if (i >= (int)LEDC_CHANNEL_MAX) return; // 8 ledc channels, nothing to attach to
+    _channel[i].pin = pin;
+    _channel[i].pulse = pulse;
+    ledc_channel_config_t ccfg = {};
+    ccfg.gpio_num = pin;
+    ccfg.speed_mode = LEDC_LOW_SPEED_MODE;
+    ccfg.channel = (ledc_channel_t)i;
+    ccfg.timer_sel = _ledcTimer;
+    ccfg.duty = 0;
+    ccfg.hpoint = 0;
+    ledc_channel_config(&ccfg);
+    ledcWriteChannel(i);
+    return;
+  }
+
+  if (i >= (int)RMT_CHANNEL_MAX) return; // rmt tx channels are fewer than ledc ones
 
   gpio_reset_pin(pin);
   gpio_set_level(pin, _dshot_tlm ? 1 : 0);
@@ -496,6 +552,15 @@ uint16_t EscDriverImpl::getDshotPulse(uint32_t width) const
     default:
       return 0;
   }
+}
+
+void EscDriverImpl::ledcWriteChannel(size_t channel)
+{
+  const uint32_t maxDuty = (1ul << _ledcResolution) - 1;
+  const int32_t pulse = std::clamp(_channel[channel].pulse, 0, (int32_t)_ledcPeriodUs);
+  const uint32_t duty = ((uint32_t)pulse * (uint32_t)(1ul << _ledcResolution)) / _ledcPeriodUs;
+  ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)channel, std::min(duty, maxDuty));
+  ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)channel);
 }
 
 bool EscDriverImpl::isDigital(EscProtocol protocol) const
