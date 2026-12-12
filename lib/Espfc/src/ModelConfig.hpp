@@ -661,6 +661,10 @@ struct OutputConfig
   int8_t motorPoles = 14;
   int16_t rate = 480;
   int16_t servoRate = 0;
+  // servo slew limit, pwm units per second (0 = unlimited); analog servos do not
+  // like being told to jump end to end on every frame, and a wing surface slamming
+  // over at 100 Hz is what strips gears
+  int16_t servoSpeed = 0;
 
   int16_t minCommand = 1000;
   int16_t maxThrottle = 2000;

@@ -3,11 +3,15 @@
 #include "Hal/FastCode.hpp"
 #include "Output/Mixers.hpp"
 #include <algorithm>
+#include <cstdlib>
 #include <platform.h>
 
 namespace Espfc::Output {
 
-Mixer::Mixer(Model& model): _model(model), _motor(nullptr), _servo(nullptr) {}
+Mixer::Mixer(Model& model): _model(model), _motor(nullptr), _servo(nullptr), _lastOutputUs(0)
+{
+  for (size_t i = 0; i < OUTPUT_CHANNELS; ++i) _servoLast[i] = 1500;
+}
 
 int Mixer::begin()
 {
@@ -298,6 +302,33 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
             lrintf(Utils::map(v, -1.f, 1.f, _model.state.mixer.minThrottle, _model.state.mixer.maxThrottle));
       }
     }
+  }
+
+  // INAV-style servo slew limiting: cap the pwm change per elapsed time so a step
+  // input becomes a ramp. Disabled when output_servo_speed is 0.
+  const int16_t servoSpeed = _model.config.output.servoSpeed;
+  if (servoSpeed > 0)
+  {
+    const uint32_t nowUs = micros();
+    const uint32_t dtMs = _lastOutputUs ? (uint32_t)((nowUs - _lastOutputUs) / 1000) : 0;
+    const int32_t maxStep = (int32_t)servoSpeed * (int32_t)dtMs / 1000;
+    if (dtMs > 0)
+    {
+      for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
+      {
+        if (!_model.config.output.channel[i].servo) continue;
+        int32_t target = _model.state.output.us[i];
+        int32_t last = _servoLast[i];
+        const int32_t diff = target - last;
+        if (std::abs(diff) > maxStep)
+        {
+          target = last + (diff > 0 ? maxStep : -maxStep);
+          _model.state.output.us[i] = (int16_t)target;
+        }
+        _servoLast[i] = (int16_t)target;
+      }
+    }
+    _lastOutputUs = nowUs;
   }
 
   for (size_t i = 0; i < OUTPUT_CHANNELS; i++)

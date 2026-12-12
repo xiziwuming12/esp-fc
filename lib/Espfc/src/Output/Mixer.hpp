@@ -29,6 +29,8 @@ private:
   Hal::EscDriver escMotor;
   Hal::EscDriver escServo;
   bool _fixedWing = false;
+  uint32_t _lastOutputUs = 0;
+  int16_t _servoLast[OUTPUT_CHANNELS];
   uint32_t _statsCounter;
   uint32_t _statsCounterMax;
   float _erpmToHz;

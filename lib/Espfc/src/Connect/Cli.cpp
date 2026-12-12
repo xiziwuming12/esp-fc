@@ -702,6 +702,7 @@ const Cli::Param* Cli::initialize(ModelConfig& c)
       Param("output_dshot_telemetry", &c.output.dshotTelemetry),
 #endif
       Param("output_servo_rate", &c.output.servoRate),
+      Param("output_servo_speed", &c.output.servoSpeed),
 
       Param("output_min_command", &c.output.minCommand),
       Param("output_max_throttle", &c.output.maxThrottle),

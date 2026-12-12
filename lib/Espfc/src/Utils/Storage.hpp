@@ -27,7 +27,7 @@ public:
 
 private:
   static constexpr uint8_t EEPROM_MAGIC = 0xA5;
-  static constexpr uint8_t EEPROM_VERSION = 0x01;
+  static constexpr uint8_t EEPROM_VERSION = 0x02; // 0x02: output_servo_speed
   static constexpr size_t EEPROM_SIZE = 2048;
 
   Hal::ConfigStorage _storage;

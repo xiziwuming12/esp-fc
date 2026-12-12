@@ -1,0 +1,93 @@
+#include <Output/Mixers.hpp>
+#include <unity.h>
+
+using namespace Espfc;
+using Espfc::Output::Mixers;
+
+// the airplane table is a straight port of betaflight 4.0 servoMixerAirplane:
+// two flapperons on roll, rudder on yaw, elevator on pitch, throttle on thrust
+void test_mixer_airplane_table()
+{
+  MixerConfig cfg = Mixers::getMixer(FC_MIXER_AIRPLANE, MixerConfig());
+  TEST_ASSERT_EQUAL(5, cfg.count);
+  TEST_ASSERT_NOT_NULL(cfg.mixes);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[0].src);
+  TEST_ASSERT_EQUAL(0, cfg.mixes[0].dst);
+  TEST_ASSERT_EQUAL(100, cfg.mixes[0].rate);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[1].src);
+  TEST_ASSERT_EQUAL(1, cfg.mixes[1].dst);
+  TEST_ASSERT_EQUAL(100, cfg.mixes[1].rate);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_YAW, cfg.mixes[2].src);
+  TEST_ASSERT_EQUAL(2, cfg.mixes[2].dst);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[3].src);
+  TEST_ASSERT_EQUAL(3, cfg.mixes[3].dst);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_THRUST, cfg.mixes[4].src);
+  TEST_ASSERT_EQUAL(4, cfg.mixes[4].dst);
+}
+
+// flying wing: elevon 1 = roll + pitch, elevon 2 = -roll + pitch, throttle last
+void test_mixer_flying_wing_table()
+{
+  MixerConfig cfg = Mixers::getMixer(FC_MIXER_FLYING_WING, MixerConfig());
+  TEST_ASSERT_EQUAL(3, cfg.count);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[0].src);
+  TEST_ASSERT_EQUAL(0, cfg.mixes[0].dst);
+  TEST_ASSERT_EQUAL(100, cfg.mixes[0].rate);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[1].src);
+  TEST_ASSERT_EQUAL(0, cfg.mixes[1].dst);
+  TEST_ASSERT_EQUAL(100, cfg.mixes[1].rate);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[2].src);
+  TEST_ASSERT_EQUAL(1, cfg.mixes[2].dst);
+  TEST_ASSERT_EQUAL(-100, cfg.mixes[2].rate);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[3].src);
+  TEST_ASSERT_EQUAL(1, cfg.mixes[3].dst);
+
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_THRUST, cfg.mixes[4].src);
+  TEST_ASSERT_EQUAL(2, cfg.mixes[4].dst);
+}
+
+// FC_MIXER_AIRPLANE used to fall through to the empty mixer: a "supported" mode
+// that silently wrote zero to every output
+void test_mixer_airplane_is_not_empty()
+{
+  MixerConfig cfg = Mixers::getMixer(FC_MIXER_AIRPLANE, MixerConfig());
+  TEST_ASSERT_GREATER_THAN(0, cfg.count);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_NULL, cfg.mixes[cfg.count].src); // terminator present
+}
+
+void test_mixer_is_fixed_wing()
+{
+  TEST_ASSERT_TRUE(Mixers::isFixedWing(FC_MIXER_AIRPLANE));
+  TEST_ASSERT_TRUE(Mixers::isFixedWing(FC_MIXER_FLYING_WING));
+  TEST_ASSERT_TRUE(Mixers::isFixedWing(FC_MIXER_CUSTOM_AIRPLANE));
+  TEST_ASSERT_FALSE(Mixers::isFixedWing(FC_MIXER_QUADX));
+  TEST_ASSERT_FALSE(Mixers::isFixedWing(FC_MIXER_TRI));
+  TEST_ASSERT_FALSE(Mixers::isFixedWing(FC_MIXER_CUSTOM));
+}
+
+// quad mixer must stay untouched by the wing work
+void test_mixer_quad_unchanged()
+{
+  MixerConfig cfg = Mixers::getMixer(FC_MIXER_QUADX, MixerConfig());
+  TEST_ASSERT_EQUAL(4, cfg.count);
+}
+
+int main(int, char**)
+{
+  UNITY_BEGIN();
+  RUN_TEST(test_mixer_airplane_table);
+  RUN_TEST(test_mixer_flying_wing_table);
+  RUN_TEST(test_mixer_airplane_is_not_empty);
+  RUN_TEST(test_mixer_is_fixed_wing);
+  RUN_TEST(test_mixer_quad_unchanged);
+  return UNITY_END();
+}
