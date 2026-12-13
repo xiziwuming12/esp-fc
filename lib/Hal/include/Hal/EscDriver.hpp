@@ -52,9 +52,9 @@ public:
   // classic esp32 has 8 rmt transmitters but only 6 free gpio for outputs
   static constexpr size_t CHANNEL_COUNT = 6;
 #elif defined(ESP32C3)
-  // c3 bit-bangs every channel from one timer isr, so the count is only bounded
-  // by cpu budget; 6 leaves room for 5 outputs plus a spare
-  static constexpr size_t CHANNEL_COUNT = 6;
+  // c3 bit-bangs every channel from one timer isr and has exactly 5 free gpio
+  // for outputs (ModelConfig asserts CHANNEL_COUNT == ESPFC_OUTPUT_COUNT)
+  static constexpr size_t CHANNEL_COUNT = 5;
 #elif defined(ARCH_RP2040)
   static constexpr size_t CHANNEL_COUNT = 8;
 #else
