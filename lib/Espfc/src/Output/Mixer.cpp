@@ -66,17 +66,17 @@ int Mixer::begin()
   // must never be written to
   _attachMask = 0;
   const MixerConfig mixerCfg = Mixers::getMixer((MixerType)_model.config.mixer.type, _model.state.customMixer);
+  _surfaceMask = Mixers::surfaceMask((MixerType)_model.config.mixer.type);
   for (size_t i = 0; i < OUTPUT_CHANNELS; ++i)
   {
-    const OutputChannelConfig& occ = _model.config.output.channel[i];
-    if (i < mixerCfg.count || occ.servo) _attachMask |= (1u << i);
+    if (i < mixerCfg.count || isServo(i)) _attachMask |= (1u << i);
   }
 
   for (size_t i = 0; i < OUTPUT_CHANNELS; ++i)
   {
     if (!(_attachMask & (1u << i))) continue;
     const OutputChannelConfig& occ = _model.config.output.channel[i];
-    if (occ.servo)
+    if (isServo(i))
     {
       if (_servo)
       {
@@ -297,11 +297,11 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
     if (i >= mixer.count || stop)
     {
       _model.state.output.us[i] =
-          och.servo && _model.state.output.disarmed[i] == 1000 ? och.neutral : _model.state.output.disarmed[i];
+          isServo(i) && _model.state.output.disarmed[i] == 1000 ? och.neutral : _model.state.output.disarmed[i];
     }
     else
     {
-      if (och.servo)
+      if (isServo(i))
       {
         const int16_t tmp = lrintf(
             Utils::map3(out[i], -1.f, 0.f, 1.f, och.reverse ? 2000 : 1000, och.neutral, och.reverse ? 1000 : 2000));
@@ -328,7 +328,7 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
     {
       for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
       {
-        if (!_model.config.output.channel[i].servo) continue;
+        if (!isServo(i)) continue;
         int32_t target = _model.state.output.us[i];
         int32_t last = _servoLast[i];
         const int32_t diff = target - last;
@@ -346,8 +346,7 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
   for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
   {
     if (!(_attachMask & (1u << i))) continue;
-    const OutputChannelConfig& och = _model.config.output.channel[i];
-    if (och.servo)
+    if (isServo(i))
     {
       if (_servo) _servo->write(i, _model.state.output.us[i]);
     }
@@ -368,7 +367,7 @@ void FAST_CODE_ATTR Mixer::readTelemetry()
 
   for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
   {
-    if (_model.config.output.channel[i].servo) continue;
+    if (isServo(i)) continue;
     uint32_t value = _motor->telemetry(i);
     value = Hal::EscDriver::gcrToRawValue(value);
 
@@ -455,6 +454,11 @@ float inline Mixer::erpmToHz(float erpm)
 float inline Mixer::erpmToRpm(float erpm)
 {
   return erpmToHz(erpm) * Hal::EscDriver::SECONDS_PER_MINUTE;
+}
+
+bool Mixer::isServo(size_t channel) const
+{
+  return _model.config.output.channel[channel].servo || ((_surfaceMask >> channel) & 1u);
 }
 
 bool FAST_CODE_ATTR Mixer::_stop(void)

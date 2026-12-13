@@ -82,6 +82,19 @@ void test_mixer_quad_unchanged()
   TEST_ASSERT_EQUAL(4, cfg.count);
 }
 
+// a gui-selected fixed wing must expose its control surfaces as servos even
+// though the per-output motor/servo role stays at its quadx default
+void test_mixer_surface_mask()
+{
+  // airplane: throttle on 0, surfaces on 1..4
+  TEST_ASSERT_EQUAL_HEX32(0x1E, Mixers::surfaceMask(FC_MIXER_AIRPLANE));
+  // flying wing: throttle on 0, elevons on 1..2
+  TEST_ASSERT_EQUAL_HEX32(0x06, Mixers::surfaceMask(FC_MIXER_FLYING_WING));
+  // anything else drives motors, no surfaces
+  TEST_ASSERT_EQUAL_HEX32(0x00, Mixers::surfaceMask(FC_MIXER_QUADX));
+  TEST_ASSERT_EQUAL_HEX32(0x00, Mixers::surfaceMask(FC_MIXER_TRI));
+}
+
 int main(int, char**)
 {
   UNITY_BEGIN();
@@ -90,5 +103,6 @@ int main(int, char**)
   RUN_TEST(test_mixer_airplane_is_not_empty);
   RUN_TEST(test_mixer_is_fixed_wing);
   RUN_TEST(test_mixer_quad_unchanged);
+  RUN_TEST(test_mixer_surface_mask);
   return UNITY_END();
 }

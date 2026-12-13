@@ -202,12 +202,20 @@ public:
     }
   }
 
+  // fixed wing surfaces are servos even when the per-output role was never set,
+  // e.g. when the mixer was picked in a gui instead of the wing cli preset
+  bool isServoChannel(size_t channel) const
+  {
+    return config.output.channel[channel].servo ||
+           ((Output::Mixers::surfaceMask((MixerType)config.mixer.type) >> channel) & 1u);
+  }
+
   bool areMotorsRunning() const
   {
     size_t count = state.currentMixer.count;
     for (size_t i = 0; i < count; i++)
     {
-      if (config.output.channel[i].servo) continue;
+      if (isServoChannel(i)) continue;
       if (state.output.disarmed[i] != config.output.minCommand) return true;
       // if(state.output.us[i] != config.output.minCommand) return true;
     }
@@ -598,7 +606,7 @@ public:
     for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
     {
       state.output.disarmed[i] =
-          config.output.channel[i].servo ? config.output.channel[i].neutral : config.output.minCommand; // ROBOT
+          isServoChannel(i) ? config.output.channel[i].neutral : config.output.minCommand; // ROBOT
     }
 
     state.buzzer.beeperMask = config.buzzer.beeperMask;
