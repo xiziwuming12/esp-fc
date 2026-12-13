@@ -61,8 +61,20 @@ int Mixer::begin()
   _statsCounterMax = _model.state.mixer.timer.rate / 2;
   _statsCounter = 0;
 
+  // only attach what the mixer really drives: a board that runs a quad must not
+  // emit idle pulses on the spare fixed wing pins, and an unattached ledc channel
+  // must never be written to
+  _attachMask = 0;
+  const MixerConfig mixerCfg = Mixers::getMixer((MixerType)_model.config.mixer.type, _model.state.customMixer);
   for (size_t i = 0; i < OUTPUT_CHANNELS; ++i)
   {
+    const OutputChannelConfig& occ = _model.config.output.channel[i];
+    if (i < mixerCfg.count || occ.servo) _attachMask |= (1u << i);
+  }
+
+  for (size_t i = 0; i < OUTPUT_CHANNELS; ++i)
+  {
+    if (!(_attachMask & (1u << i))) continue;
     const OutputChannelConfig& occ = _model.config.output.channel[i];
     if (occ.servo)
     {
@@ -333,6 +345,7 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
 
   for (size_t i = 0; i < OUTPUT_CHANNELS; i++)
   {
+    if (!(_attachMask & (1u << i))) continue;
     const OutputChannelConfig& och = _model.config.output.channel[i];
     if (och.servo)
     {

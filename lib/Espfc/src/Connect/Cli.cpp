@@ -1471,11 +1471,14 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
       s.println("usage: wing airplane|fwing");
       return;
     }
-    const size_t outputs = fwing ? 3 : 5; // servos + 1 throttle
+    // channel 0 is the throttle and stays on the rmt motor driver, the control
+    // surfaces are channels 1..N on the ledc servo driver (s3 only has 4 rmt tx)
+    const size_t outputs = fwing ? 3 : 5;
     const size_t servos = outputs - 1;
     _model.config.mixer.type = fwing ? FC_MIXER_FLYING_WING : FC_MIXER_AIRPLANE;
     if (!_model.config.output.servoRate) _model.config.output.servoRate = 100;
-    for (size_t i = 0; i < servos; ++i)
+    _model.config.output.channel[0].servo = false;
+    for (size_t i = 1; i <= servos; ++i)
     {
       OutputChannelConfig& ch = _model.config.output.channel[i];
       ch.servo = true;
@@ -1483,7 +1486,6 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
       ch.neutral = 1500;
       ch.max = 1900;
     }
-    if (outputs < OUTPUT_CHANNELS) _model.config.output.channel[outputs - 1].servo = false;
     s.print("mixer_type: ");
     s.println(fwing ? "FWING" : "AIRPLANE");
     s.print("outputs: ");

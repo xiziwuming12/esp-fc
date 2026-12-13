@@ -100,10 +100,10 @@ bool EscDriverImpl::begin(const EscConfig& conf)
   _digital = isDigital(_protocol);
   _dshot_tlm = conf.dshotTelemetry && (_protocol == ESC_PROTOCOL_DSHOT300 || _protocol == ESC_PROTOCOL_DSHOT600);
 
-  // dshot needs the ~600ns bit edges of the rmt pulse train, everything else
-  // (pwm, oneshot, brushed, servo) is a plain duty cycle and can use ledc, which
-  // on s3 has 8 channels instead of the 4 rmt transmitters
-  _ledc = !_digital && _protocol != ESC_PROTOCOL_DISABLED;
+  // servo role only: rmt stays the motor path (dshot needs its 600ns pulse edges
+  // and plain pwm motors gain nothing from ledc), ledc exists here because s3 has
+  // 8 ledc channels and only 4 rmt transmitters, so 4 servos + motors would not fit
+  _ledc = conf.role == ESC_ROLE_SERVO && _protocol != ESC_PROTOCOL_DISABLED;
   _role = (int8_t)conf.role;
   if (_ledc)
   {

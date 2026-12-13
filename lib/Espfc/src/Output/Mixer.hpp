@@ -29,6 +29,7 @@ private:
   Hal::EscDriver escMotor;
   Hal::EscDriver escServo;
   bool _fixedWing = false;
+  uint32_t _attachMask = 0; // bit per channel actually wired to a driver
   uint32_t _lastOutputUs = 0;
   int16_t _servoLast[OUTPUT_CHANNELS];
   uint32_t _statsCounter;

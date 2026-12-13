@@ -49,24 +49,26 @@ MixerConfig Mixers::getMixer(MixerType mixer, const MixerConfig& custom)
   };
 
   // fixed wing, ported from betaflight 4.0 flight/servos.c servoMixerAirplane / servoMixerFlyingWing
-  // order: 0 flapperon_1, 1 flapperon_2, 2 rudder, 3 elevator, 4 throttle
+  // throttle sits on channel 0 so the motor keeps rmt channel 0, the control
+  // surfaces follow on ledc: 0 throttle, 1 flapperon_1, 2 flapperon_2, 3 rudder, 4 elevator
   static MixerEntry mixesAirplane[] = {
-    {MIXER_SOURCE_ROLL,   0,  100},
+    {MIXER_SOURCE_THRUST, 0,  100},
     {MIXER_SOURCE_ROLL,   1,  100},
-    {MIXER_SOURCE_YAW,    2,  100},
-    {MIXER_SOURCE_PITCH,  3,  100},
-    {MIXER_SOURCE_THRUST, 4,  100},
+    {MIXER_SOURCE_ROLL,   2,  100},
+    {MIXER_SOURCE_YAW,    3,  100},
+    {MIXER_SOURCE_PITCH,  4,  100},
     {} // terminator
   };
 
   // flying wing / delta: two elevon servos, each takes roll + pitch, roll of the
   // second one negated (betaflight: flapperon_2 = -roll + pitch)
+  // 0 throttle, 1 elevon_1, 2 elevon_2
   static MixerEntry mixesFlyingWing[] = {
-    {MIXER_SOURCE_ROLL,   0,  100},
-    {MIXER_SOURCE_PITCH,  0,  100},
-    {MIXER_SOURCE_ROLL,   1, -100},
+    {MIXER_SOURCE_THRUST, 0,  100},
+    {MIXER_SOURCE_ROLL,   1,  100},
     {MIXER_SOURCE_PITCH,  1,  100},
-    {MIXER_SOURCE_THRUST, 2,  100},
+    {MIXER_SOURCE_ROLL,   2, -100},
+    {MIXER_SOURCE_PITCH,  2,  100},
     {} // terminator
   };
   // clang-format on

@@ -12,7 +12,7 @@ void test_mixer_airplane_table()
   TEST_ASSERT_EQUAL(5, cfg.count);
   TEST_ASSERT_NOT_NULL(cfg.mixes);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[0].src);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_THRUST, cfg.mixes[0].src);
   TEST_ASSERT_EQUAL(0, cfg.mixes[0].dst);
   TEST_ASSERT_EQUAL(100, cfg.mixes[0].rate);
 
@@ -20,13 +20,13 @@ void test_mixer_airplane_table()
   TEST_ASSERT_EQUAL(1, cfg.mixes[1].dst);
   TEST_ASSERT_EQUAL(100, cfg.mixes[1].rate);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_YAW, cfg.mixes[2].src);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[2].src);
   TEST_ASSERT_EQUAL(2, cfg.mixes[2].dst);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[3].src);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_YAW, cfg.mixes[3].src);
   TEST_ASSERT_EQUAL(3, cfg.mixes[3].dst);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_THRUST, cfg.mixes[4].src);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[4].src);
   TEST_ASSERT_EQUAL(4, cfg.mixes[4].dst);
 }
 
@@ -36,22 +36,23 @@ void test_mixer_flying_wing_table()
   MixerConfig cfg = Mixers::getMixer(FC_MIXER_FLYING_WING, MixerConfig());
   TEST_ASSERT_EQUAL(3, cfg.count);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[0].src);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_THRUST, cfg.mixes[0].src);
   TEST_ASSERT_EQUAL(0, cfg.mixes[0].dst);
   TEST_ASSERT_EQUAL(100, cfg.mixes[0].rate);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[1].src);
-  TEST_ASSERT_EQUAL(0, cfg.mixes[1].dst);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[1].src);
+  TEST_ASSERT_EQUAL(1, cfg.mixes[1].dst);
   TEST_ASSERT_EQUAL(100, cfg.mixes[1].rate);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[2].src);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[2].src);
   TEST_ASSERT_EQUAL(1, cfg.mixes[2].dst);
-  TEST_ASSERT_EQUAL(-100, cfg.mixes[2].rate);
+  TEST_ASSERT_EQUAL(100, cfg.mixes[2].rate);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[3].src);
-  TEST_ASSERT_EQUAL(1, cfg.mixes[3].dst);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_ROLL, cfg.mixes[3].src);
+  TEST_ASSERT_EQUAL(2, cfg.mixes[3].dst);
+  TEST_ASSERT_EQUAL(-100, cfg.mixes[3].rate);
 
-  TEST_ASSERT_EQUAL(MIXER_SOURCE_THRUST, cfg.mixes[4].src);
+  TEST_ASSERT_EQUAL(MIXER_SOURCE_PITCH, cfg.mixes[4].src);
   TEST_ASSERT_EQUAL(2, cfg.mixes[4].dst);
 }
 
