@@ -6,11 +6,14 @@
 #define ESPFC_INPUT
 #define ESPFC_INPUT_PIN -1 // ppm
 
-#define ESPFC_OUTPUT_COUNT 4
+#define ESPFC_OUTPUT_COUNT 5
 #define ESPFC_OUTPUT_0 2
 #define ESPFC_OUTPUT_1 3
 #define ESPFC_OUTPUT_2 4
 #define ESPFC_OUTPUT_3 5
+// one spare pin so a fixed wing airplane (throttle + 2 flapperon + rudder +
+// elevator = 5) fits; gpio 9 is free too but is a boot strapping pin
+#define ESPFC_OUTPUT_4 11
 
 #define ESPFC_SERIAL_0
 #define ESPFC_SERIAL_0_TX 21

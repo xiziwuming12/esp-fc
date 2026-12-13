@@ -49,7 +49,12 @@ public:
   // ledc, dshot stays on rmt and is therefore limited to RMT_CHANNEL_COUNT slots
   static constexpr size_t CHANNEL_COUNT = 8;
 #elif defined(ESP32) && !defined(ESP32S2) && !defined(ESP32S3) && !defined(ESP32C3)
-  static constexpr size_t CHANNEL_COUNT = 8;
+  // classic esp32 has 8 rmt transmitters but only 6 free gpio for outputs
+  static constexpr size_t CHANNEL_COUNT = 6;
+#elif defined(ESP32C3)
+  // c3 bit-bangs every channel from one timer isr, so the count is only bounded
+  // by cpu budget; 6 leaves room for 5 outputs plus a spare
+  static constexpr size_t CHANNEL_COUNT = 6;
 #elif defined(ARCH_RP2040)
   static constexpr size_t CHANNEL_COUNT = 8;
 #else

@@ -3,13 +3,15 @@
 #define ESPFC_INPUT
 #define ESPFC_INPUT_PIN 35 // ppm
 
-#define ESPFC_OUTPUT_COUNT 8
+#define ESPFC_OUTPUT_COUNT 6
 #define ESPFC_OUTPUT_0 27
 #define ESPFC_OUTPUT_1 25
 #define ESPFC_OUTPUT_2 4
 #define ESPFC_OUTPUT_3 12
-#define ESPFC_OUTPUT_4 -1
-#define ESPFC_OUTPUT_5 -1
+// two spare pins for fixed wing control surfaces; classic esp32 runs out of free
+// gpio here (34-39 are input only, the rest is uart/spi/i2c/adc), so 6 is the max
+#define ESPFC_OUTPUT_4 14
+#define ESPFC_OUTPUT_5 15
 #define ESPFC_OUTPUT_6 -1
 #define ESPFC_OUTPUT_7 -1
 
