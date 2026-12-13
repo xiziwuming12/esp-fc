@@ -4,7 +4,7 @@
 
 > ### 📦 [**Latest release: v6.0-osd-beta3 → click to download**](https://github.com/xiziwuming12/esp-fc/releases/latest)
 >
-> **Current build: `v6.0-allinone-beta5`** — the next version, under construction with ESP32-S3 first; **not released yet**, so the download above is still `v6.0-osd-beta3`. This is the first build that identifies itself as `espfc-allinone` everywhere (see the note at the top).
+> **Current build: `v6.0-allinone-beta5`** — the next version; the ESP32-S3 binary is built (untested, 1.35 MB full image) and ESP32 / C3 are still pending; **not released yet**, so the download above is still `v6.0-osd-beta3`. This is the first build that identifies itself as `espfc-allinone` everywhere (see the note at the top).
 >
 > **ESP32-S3 is the recommended target.** New features are developed and released on S3 first, and the author's own hardware validation is done on S3 first. ESP32 and ESP32-C3 are kept building on every version and will be brought forward to full parity once a version settles.
 
@@ -139,7 +139,7 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 
 > ### 📦 [**最新版本：v6.0-osd-beta3 → 点此下载**](https://github.com/xiziwuming12/esp-fc/releases/latest)
 >
-> **当前构建：`v6.0-allinone-beta5`** —— 正在构建中（S3 优先），**尚未发布**；上面这个下载链接对应的仍是 `v6.0-osd-beta3`。这一版起固件对外统一自称 `espfc-allinone`（见顶部说明）。
+> **当前构建：`v6.0-allinone-beta5`** —— S3 已编出（未上板验证），ESP32 / C3 待编，**尚未发布**；上面这个下载链接对应的仍是 `v6.0-osd-beta3`。这一版起固件对外统一自称 `espfc-allinone`（见顶部说明）。
 >
 > **优先推荐 ESP32-S3。** 新功能先在 S3 上开发和发布，作者本人的验证也优先在 S3 上做。ESP32 与 ESP32-C3 每个版本都保持可编译，等版本稳定下来后紧跟推进到同等支持。
 
