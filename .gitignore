@@ -41,3 +41,5 @@
 .cache/
 compile_commands.json
 __pycache__
+# build generated (revision header)
+include/generated/

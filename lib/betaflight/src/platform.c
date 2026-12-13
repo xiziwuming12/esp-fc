@@ -1,3 +1,5 @@
+#include "Version.hpp"
+#include "generated/Revision.hpp"
 #include "platform.h"
 
 const char * const targetName = ESPFC_TARGET;

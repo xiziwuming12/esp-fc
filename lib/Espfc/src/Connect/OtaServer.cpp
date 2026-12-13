@@ -1,3 +1,5 @@
+#include "Version.hpp"
+
 #include "Connect/OtaServer.hpp"
 
 #ifdef ESPFC_OTA
