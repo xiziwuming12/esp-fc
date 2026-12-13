@@ -1,9 +1,9 @@
 """Wrap the xtensa/riscv compilers with ccache when it is installed.
 
-A TU in this tree spends most of its time parsing esp-idf/arduino headers, so a
-ccache hit cuts a 6 s compile to well under one second. Set ESPFC_NO_CCACHE=1 to
-turn it off for a run. Adding the wrapper changes the compiler command line, i.e.
-the scons signature, so the first build after enabling it is still a full one.
+Most of a TU here is esp-idf/arduino header parsing, so a cache hit removes the
+~6 s per object cost. Set ESPFC_NO_CCACHE=1 to disable. Enabling the wrapper
+changes the compiler command line, i.e. the scons signature, so the first build
+after it is a full one.
 """
 
 import os
@@ -15,13 +15,16 @@ env = DefaultEnvironment()
 
 ccache = shutil.which("ccache")
 if not ccache:
-    print("ccache not found, building without it")
+    print("pio_ccache: ccache not found, building without it")
 elif os.environ.get("ESPFC_NO_CCACHE"):
-    print("ESPFC_NO_CCACHE set, building without ccache")
+    print("pio_ccache: ESPFC_NO_CCACHE set, building without it")
 else:
     for var in ("CC", "CXX"):
-        tool = env.get(var) if isinstance(env.get(var), str) else None
-        if not tool or ccache in tool:
+        tool = env.get(var) or env.subst("$" + var) or env.subst("${" + var + "}")
+        if callable(tool) or not tool:
+            print(f"pio_ccache: ${var} not resolved yet ({tool!r}), skipped")
             continue
-        env.Replace(**{var: ccache + " " + tool})
-    print("ccache enabled for CC/CXX")
+        if ccache in str(tool):
+            continue
+        env.Replace(**{var: ccache + " " + str(tool)})
+        print(f"pio_ccache: {var} -> {ccache} {tool}")
