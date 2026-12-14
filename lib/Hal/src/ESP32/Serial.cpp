@@ -196,14 +196,20 @@ void SerialUsb::begin(const SerialDeviceConfig& conf)
 void SerialUsb::reenumerate()
 {
 #if defined(SOC_USB_SERIAL_JTAG_SUPPORTED) && SOC_USB_SERIAL_JTAG_SUPPORTED
+#if defined(ESP32C6)
+  // ESP32-C6 内部 USB PHY 的 D+ 就是 GPIO13，IDF5 的 C6 头文件里只留下这个专用名字
+  constexpr uint8_t usbDpPin = USB_INT_PHY0_DP_GPIO_NUM;
+#else
+  constexpr uint8_t usbDpPin = USB_DP_GPIO_NUM;
+#endif
   CLEAR_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
-  Gpio::pinMode(USB_DP_GPIO_NUM, Gpio::Output);
-  Gpio::digitalWrite(USB_DP_GPIO_NUM, Gpio::Low);
+  Gpio::pinMode(usbDpPin, Gpio::Output);
+  Gpio::digitalWrite(usbDpPin, Gpio::Low);
 
   delay(200);
 
-  Gpio::digitalWrite(USB_DP_GPIO_NUM, Gpio::High);
-  Gpio::pinMode(USB_DP_GPIO_NUM, Gpio::Input);
+  Gpio::digitalWrite(usbDpPin, Gpio::High);
+  Gpio::pinMode(usbDpPin, Gpio::Input);
   SET_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
 #endif
 }

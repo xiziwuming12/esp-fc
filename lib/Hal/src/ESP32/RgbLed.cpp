@@ -30,7 +30,12 @@ i2s_config_t i2s_config = {
     .use_apll = false,
     .tx_desc_auto_clear = false,
     .fixed_mclk = 0,
+    #if defined(ESP32C6)
+    // ESP32-C6 的 IDF5 i2s 头文件不再提供 I2S_MCLK_MULTIPLE_DEFAULT，384 是它原本的默认倍数
+    .mclk_multiple = I2S_MCLK_MULTIPLE_384,
+#else
     .mclk_multiple = I2S_MCLK_MULTIPLE_DEFAULT,
+#endif
     .bits_per_chan = I2S_BITS_PER_CHAN_DEFAULT,
 };
 

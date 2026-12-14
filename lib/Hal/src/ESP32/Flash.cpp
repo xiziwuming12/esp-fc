@@ -4,6 +4,10 @@
 #include "Hal/FastCode.hpp"
 #include <algorithm>
 #include <esp_partition.h>
+#if defined(ESP32C6)
+// IDF5 里 SPI_FLASH_SEC_SIZE 挪进了 spi_flash_mmap.h
+#include <spi_flash_mmap.h>
+#endif
 
 namespace Hal {
 
