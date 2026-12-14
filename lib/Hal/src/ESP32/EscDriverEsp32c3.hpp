@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(ESP32C3)
+#if defined(ESP32C3) || defined(ESP32C6)
 
 #include "Hal/EscDriver.hpp"
 #include <cstddef>

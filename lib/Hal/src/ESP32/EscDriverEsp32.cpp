@@ -1,4 +1,4 @@
-#if defined(ESP32) && !defined(ESP32C3)
+#if defined(ESP32) && !defined(ESP32C3) && !defined(ESP32C6)
 
 #include "ESP32/EscDriverEsp32.hpp"
 #include "Detail/EscDriverUtils.hpp"

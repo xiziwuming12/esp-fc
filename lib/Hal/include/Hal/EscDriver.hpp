@@ -48,11 +48,11 @@ public:
   // s3 has 8 ledc channels but only 4 rmt tx channels: pwm and servo roles go to
   // ledc, dshot stays on rmt and is therefore limited to RMT_CHANNEL_COUNT slots
   static constexpr size_t CHANNEL_COUNT = 8;
-#elif defined(ESP32) && !defined(ESP32S2) && !defined(ESP32S3) && !defined(ESP32C3)
+#elif defined(ESP32) && !defined(ESP32S2) && !defined(ESP32S3) && !defined(ESP32C3) && !defined(ESP32C6)
   // classic esp32 has 8 rmt transmitters but only 6 free gpio for outputs
   static constexpr size_t CHANNEL_COUNT = 6;
-#elif defined(ESP32C3)
-  // c3 bit-bangs every channel from one timer isr and has exactly 5 free gpio
+#elif defined(ESP32C3) || defined(ESP32C6)
+  // c3/c6 bit-bang every channel from one timer isr and have exactly 5 free gpio
   // for outputs (ModelConfig asserts CHANNEL_COUNT == ESPFC_OUTPUT_COUNT)
   static constexpr size_t CHANNEL_COUNT = 5;
 #elif defined(ARCH_RP2040)

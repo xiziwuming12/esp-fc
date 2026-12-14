@@ -1,4 +1,4 @@
-#if defined(ESP32C3)
+#if defined(ESP32C3) || defined(ESP32C6)
 
 #include "ESP32/EscDriverEsp32c3.hpp"
 #include "Detail/EscDriverUtils.hpp"
@@ -6,6 +6,18 @@
 #include <driver/gpio.h>
 #include <driver/timer.h>
 #include <esp_cpu.h>
+
+#if defined(ESP32C6)
+// core 3.x / IDF5 把 esp_cpu_get_ccount() 改名成 esp_cpu_get_cycle_count()
+#include <soc/gpio_reg.h>
+#define esp_cpu_get_ccount esp_cpu_get_cycle_count
+// C6 的 GPIO 是新的寄存器布局，没有 ESP32/C3 那套 GPIO 实例宏，直接写寄存器
+#define ESC_OUT_SET(m) REG_WRITE(GPIO_OUT_W1TS_REG, (m))
+#define ESC_OUT_CLR(m) REG_WRITE(GPIO_OUT_W1TC_REG, (m))
+#else
+#define ESC_OUT_SET(m) GPIO.out_w1ts.out_w1ts = (m)
+#define ESC_OUT_CLR(m) GPIO.out_w1tc.out_w1tc = (m)
+#endif
 
 #define ESC_TIMER_DIVIDER 2
 #define ESC_TIMER_IDX TIMER_0
@@ -147,11 +159,11 @@ bool IRAM_ATTR EscDriverImpl::handle(void* p)
     const uint32_t ticks = instance->_it->ticks;
     if (instance->_it->clr_mask)
     {
-      GPIO.out_w1tc.out_w1tc = instance->_it->clr_mask;
+      ESC_OUT_CLR(instance->_it->clr_mask);
     }
     if (instance->_it->set_mask)
     {
-      GPIO.out_w1ts.out_w1ts = instance->_it->set_mask;
+      ESC_OUT_SET(instance->_it->set_mask);
     }
 
     if (instance->_it->last)
@@ -387,9 +399,9 @@ void IRAM_ATTR EscDriverImpl::dshotWrite()
   for (size_t i = 0; i < EscDriver::DSHOT_BIT_COUNT; i++)
   {
     // clang-format off
-    GPIO.out_w1ts.out_w1ts = *sm; sm++; dshotDelay(_dh);
-    GPIO.out_w1tc.out_w1tc = *cm; cm++; dshotDelay(_dh);
-    GPIO.out_w1tc.out_w1tc = *cm; cm++; dshotDelay(_dl);
+    ESC_OUT_SET(*sm); sm++; dshotDelay(_dh);
+    ESC_OUT_CLR(*cm); cm++; dshotDelay(_dh);
+    ESC_OUT_CLR(*cm); cm++; dshotDelay(_dl);
     // clang-format on
   }
 }
