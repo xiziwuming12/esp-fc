@@ -111,3 +111,47 @@ compilation terminated.
 4. **软 I2C 时钟拉伸计数**：`esp_cpu_get_cycle_count()` 的计数单位与 xtensa ccount 不同，`esp_twi_getDelay` 那份 160MHz 常数表对 C6 没校过，I2C 速率可能偏。
 5. **8MB flash 前提**：分区表按 8MB 排，如果手上的 C6 模组是 4MB（WROOM-1-N4），烧进去会越界，需换成缩水功能或单 app 布局 —— 这条要人拍。
 6. **RgbLed**：C6 的 I2S 旧驱动仍可用但已被 IDF 标弃用，`I2S_MCLK_MULTIPLE_384` 是否产生正确的 WS2812 时序未验证。
+
+---
+
+# 改回 4MB（12-15 20:20~21:00，HEAD b5f4f54）
+
+用户拍板 C6 用 **4MB** 模组，8MB 那套作废。
+
+## 环境改动（已 commit）
+- `[env:esp32c6]`：`board_build.flash_size = 4MB`、`board_upload.flash_size = 4MB`、`board_build.partitions = partitions_4M_ota.csv`（app0/app1 各 0x180000 = 1.5MB，spiffs 0x0E0000）。
+- 删除 `partitions_8M_ota.csv`，删除 `bin/pio_ccache.py` 及 `post:` 钩子（本容器没 `/usr/bin/ccache`，钩子会让所有编译以 `exec: /usr/bin/ccache: not found` 失败）。
+- 其它 env（esp32/c3/s3/s2/8266/rp2040/rp2350）一字未动。
+
+## 三组实测（同一套 C6 源码，只有裁剪不同；1.5MB 槽 = 1,572,864 B）
+
+| 组 | 配置 | app bin | ELF(text+data) | 占 1.5MB 槽 | 结论 |
+|---|---|---:|---:|---:|---|
+| ① 完整 | BT + OTA（仓库现状） | 1,859,984 | 1,775,588 | **112.9%** | 装不下，超 287,120 B（ELF 口径超 202,724 B） |
+| ② 去 BT | 去掉 `-DESPFC_BT` + NimBLE-Arduino | 1,513,984 | 1,436,932 | 91.4% | 能进，余 58,880 B |
+| ③ 去 BT + 去 OTA | 再去掉 `-DESPFC_OTA` | 1,450,304 | 1,381,110 | 87.8% | 能进，余 122,560 B |
+
+每项省多少（bin 口径 / ELF 口径）：
+- **蓝牙（NimBLE 2.1）**：346,000 B / 338,656 B
+- **OTA（OtaServer + WebConfig 配置页 + WebServer + Update）**：63,680 B / 55,822 B
+- 两个加一起也才 409,680 B；只砍 OTA 保留蓝牙约为 1,796,304 B，仍超 223,440 B —— **保留蓝牙就进不去 1.5MB**
+
+未实测的杠杆：`-fno-exceptions -fno-rtti`（C++ 异常/RTTI 全项目没用到，估算 3~5%，即 55~90 KB，补不上 287 KB）、LTO（估 5~10%，同上补不上）。要真按这条路，还得连 OSD 或 CLI/MSP 一起动，那就不是"最小裁剪"了。
+
+## 待决策（不自己拍）
+双 OTA 1.5MB 只有丢掉**蓝牙**（用户明确要过的功能）才塞得进去。所以请选：
+- **A**：C6 放弃蓝牙，双 OTA 1.5MB 保持不变 —— 就是本包里的这版（1,513,984 B）；
+- **B**：保留蓝牙 + OTA，改 4MB 单 app 布局（`partitions_4M_nota.csv` 那类，app ≈ 3MB，没有浏览器 OTA）—— 需要新写一份 C6 专用 4MB 单 app 分区表，我按 B 再出一版；
+- **C**：保留蓝牙、保持双 OTA，但接受 C6 只编译不出包（现状）。
+
+## 本包这版 C6 的实际产出（= 方案 A 的测量产物）
+- `firmware.bin` 1,513,984 B，sha256 `1fd85a686656afcfb298391be0ff4243395177d9fb3f2882e601beb1f33684c7`
+- `firmware_0x00.bin`（整片）1,579,520 B，sha256 `67db73b11dccd766fa9ed2f558bf7df493fc95804e23d842d003f5c46ba8c1b3`
+- `RAM: 26.5% (86,884 / 327,680)`，`Flash: 91.4% (1,436,932 / 1,572,864)`
+- `esptool image-info`：Chip ID 13 (ESP32-C6)，**Flash size: 4MB**，80m，6 segments
+- 整片偏移核对：0x00 = 0xe9（bootloader）、0x8000 = 0xaa50（分区表）、0xe000（boot_app0）、0x10000 与 app bin 前 16 字节一致；分区表 app0 0x010000/0x180000、app1 0x190000/0x180000、spiffs 0x310000/0x0E0000 ✓
+- 这版**没有蓝牙**（`-DESPFC_BT` 与 NimBLE 依赖被移除），OTA/Web 配置页/OSD/固定翼都在
+
+## 环境备注（踩坑记录）
+- `/tmp` 连同 `/tmp/user`（pmem2 本地盘）会被容器周期性清空，甚至 Build 目录整个消失。`c6setup.sh` 负责幂等重建（rsync 工程 + 只拷 riscv 工具链/framework/penv 这几个包，4.2GB），`c6measure.sh` 每轮先 setup 再编，且成功瞬间把 elf/整片镜像/分区表拷回持久盘。
+- 持久盘 `~/.platformio` 里的工具链被 `wrap_ccache.sh` 包过；本容器没有 ccache 二进制，必须把 `*.ccache-real` 改回去才能编。
