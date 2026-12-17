@@ -180,6 +180,7 @@ struct InputState
   int8_t snr;
 
   uint32_t frameTime;
+  uint32_t signalTime;
   uint32_t frameDelta;
   uint32_t frameRate;
   uint32_t frameCount;
