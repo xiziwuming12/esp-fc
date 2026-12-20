@@ -1,6 +1,7 @@
 #include "Connect/Msp.hpp"
 #include "Connect/MspParser.hpp"
 #include "Connect/MspProcessor.hpp"
+#include "Utils/Crc.hpp"
 #include "MockSerialStream.hpp"
 #include "msp/msp_protocol.h"
 #include "msp/msp_protocol_v2_common.h"
