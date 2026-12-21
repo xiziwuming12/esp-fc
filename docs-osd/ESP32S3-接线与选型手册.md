@@ -157,11 +157,12 @@ VBAT ──10kΩ──┬──1kΩ── GND
 ### 3.7 电流检测（GPIO4）
 
 - 4合1 ESC 一般有 `CURR` 模拟输出（典型 50mV/A 或 20mV/A）。高于 3.3V 的先分压；串 **1kΩ + 100nF** 到 GPIO4 构成 RC。
-- 固件公式：`电流(A) = ADC电压 × (ibat_scale/10)`（`ibat_scale` 是 int16，可到 255 以上）。
-  - **50 mV/A、不加分压** → `set ibat_scale 200`（20 A/V，满量程 66 A，5 寸机够用）
-  - **50 mV/A、2:1 分压（20k/20k）** → `set ibat_scale 400`（满量程约 132 A）
-  - **20 mV/A** → `set ibat_scale 500`
-  - 记得 `set ibat_source ADC`，静止时用 `set ibat_offset` 扣零漂（单位 mV）
+- 固件公式：`电流(A) = ADC电压(mV) × 10 / ibat_scale + ibat_offset / 1000`，与 Betaflight 的 `current_meter_scale`（单位 mV/10A）、`current_meter_offset`（单位 mA）同口径，BF 配置里的数值可以直接搬过来。
+  - **50 mV/A、不加分压** → `set ibat_scale 500`（满量程约 66 A，5 寸机够用）
+  - **50 mV/A、2:1 分压（20k/20k）** → `set ibat_scale 1000`（满量程约 132 A）
+  - **20 mV/A** → `set ibat_scale 200`
+  - **40 mV/A** → `set ibat_scale 400`（Betaflight 默认值）
+  - 记得 `set ibat_source ADC`，静止时用 `set ibat_offset` 微调零漂（单位 mA，正加负减）
 - 没有电流计就不接，功能禁用即可。
 
 ### 3.8 状态 LED / 按键

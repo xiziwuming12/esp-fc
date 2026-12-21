@@ -790,8 +790,8 @@ enum IBatSource : int8_t
 struct IBatConfig
 {
   int8_t source = IBAT_SOURCE_NONE;
-  int16_t scale = 100;
-  int16_t offset = 0;
+  int16_t scale = 400;  // Betaflight semantics: sensor output in mV per 10 A (400 = 40 mV/A)
+  int16_t offset = 0;   // Betaflight semantics: offset in mA, added after conversion
 };
 
 struct GyroConfig

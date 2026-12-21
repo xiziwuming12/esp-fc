@@ -428,7 +428,7 @@ set vbat_mul 1
 set vbat_div 10
 set vbat_cell_warn 350
 set ibat_source NONE
-set ibat_scale 100
+set ibat_scale 400
 set ibat_offset 0
 set fusion_mode MAHONY
 set fusion_gain_p 50

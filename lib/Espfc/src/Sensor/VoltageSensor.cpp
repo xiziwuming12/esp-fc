@@ -132,10 +132,18 @@ int VoltageSensor::readIbat()
   float volts = _iFilterFast.update(_model.state.battery.rawCurrent * ESPFC_ADC_SCALE);
   float milivolts = volts * 1000.0f;
 
-  volts += _model.config.ibat.offset * 0.001f;
-  volts *= _model.config.ibat.scale * 0.1f;
+  // Betaflight current meter ADC semantics (src/main/sensors/current.c):
+  // amperes = millivolts * 10 / scale + offset / 1000
+  //   scale  = sensor output in mV per 10 A (400 => 40 mV/A)
+  //   offset = zero-current offset in mA
+  float amps = 0.0f;
+  if (_model.config.ibat.scale != 0)
+  {
+    amps = milivolts * 10.0f / static_cast<float>(_model.config.ibat.scale)
+         + static_cast<float>(_model.config.ibat.offset) * 0.001f;
+  }
 
-  _model.state.battery.currentUnfiltered = volts;
+  _model.state.battery.currentUnfiltered = amps;
   _model.state.battery.current = _iFilter.update(_model.state.battery.currentUnfiltered);
 
   if (_model.config.debug.mode == DEBUG_CURRENT_SENSOR)
