@@ -6,7 +6,7 @@
 #include "hal/gpio_ll.h"
 #include "soc/soc_caps.h"
 #include <Arduino.h>
-#if SOC_MCPWM_SUPPORTED
+#if SOC_MCPWM_SUPPORTED && !defined(ESP32S31)
 #include "driver/mcpwm.h"
 #endif
 
@@ -54,7 +54,7 @@ void Gpio::detachInterrupt(uint8_t pin)
   ::detachInterrupt(pin);
 }
 
-#if SOC_MCPWM_SUPPORTED
+#if SOC_MCPWM_SUPPORTED && !defined(ESP32S31)
 
 static constexpr uint32_t MCPWM_TICKS_PER_US = APB_CLK_FREQ / 1000000UL;
 static constexpr uint32_t MCPWM_TICKS_ROUNDING = MCPWM_TICKS_PER_US / 2;

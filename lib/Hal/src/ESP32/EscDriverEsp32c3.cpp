@@ -1,13 +1,17 @@
-#if defined(ESP32C3) || defined(ESP32C6) || defined(ESP32C5)
+#if defined(ESP32C3) || defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
 
 #include "ESP32/EscDriverEsp32c3.hpp"
 #include "Detail/EscDriverUtils.hpp"
 #include <algorithm>
 #include <driver/gpio.h>
+#if defined(ESP32S31)
+#include <driver/gptimer.h>
+#else
 #include <driver/timer.h>
+#endif
 #include <esp_cpu.h>
 
-#if defined(ESP32C6) || defined(ESP32C5)
+#if defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
 // core 3.x / IDF5 把 esp_cpu_get_ccount() 改名成 esp_cpu_get_cycle_count()
 #include <soc/gpio_reg.h>
 #define esp_cpu_get_ccount esp_cpu_get_cycle_count
@@ -30,6 +34,15 @@
 #define TIMER_WAIT_COMP 90UL
 
 namespace Hal::Detail {
+#if defined(ESP32S31)
+static gptimer_handle_t s_gptimer[2] = {};
+
+static bool IRAM_ATTR _s31_alarm_cb(gptimer_handle_t, const gptimer_alarm_event_data_t*, void* ctx)
+{
+  EscDriverImpl::handle(ctx);
+  return false;
+}
+#endif
 
 // std::sort instantiations would be placed in flash, unsafe in IRAM ISR
 static void IRAM_ATTR _sortSlots(EscDriverImpl::Slot* slots, size_t count)
@@ -49,6 +62,22 @@ static void IRAM_ATTR _sortSlots(EscDriverImpl::Slot* slots, size_t count)
 
 void EscDriverImpl::_isr_init(EscDriverTimer timer, void* driver)
 {
+#if defined(ESP32S31)
+  // IDF 6 dropped the legacy timer group driver; s31 runs on a gptimer with the same 40 MHz tick.
+  gptimer_handle_t h = nullptr;
+  gptimer_config_t config = {};
+  config.clk_src = GPTIMER_CLK_SRC_DEFAULT;
+  config.direction = GPTIMER_COUNT_UP;
+  config.resolution_hz = APB_CLK_FREQ / ESC_TIMER_DIVIDER;
+  gptimer_new_timer(&config, &h);
+  gptimer_event_callbacks_t cbs = {};
+  cbs.on_alarm = _s31_alarm_cb;
+  gptimer_register_event_callbacks(h, &cbs, driver);
+  gptimer_enable(h);
+  gptimer_set_raw_count(h, 0);
+  gptimer_start(h);
+  s_gptimer[timer] = h;
+#else
   timer_group_t group = (timer_group_t)timer;
   timer_config_t config = {
       .alarm_en = TIMER_ALARM_EN,
@@ -63,6 +92,7 @@ void EscDriverImpl::_isr_init(EscDriverTimer timer, void* driver)
   timer_isr_callback_add(group, ESC_TIMER_IDX, EscDriverImpl::handle, driver, ESP_INTR_FLAG_IRAM);
   timer_enable_intr(group, ESC_TIMER_IDX);
   timer_start(group, ESC_TIMER_IDX);
+#endif
 }
 
 bool IRAM_ATTR EscDriverImpl::_isr_wait(EscDriverTimer timer, const uint32_t ticks)
@@ -70,10 +100,19 @@ bool IRAM_ATTR EscDriverImpl::_isr_wait(EscDriverTimer timer, const uint32_t tic
   if (ticks >= TIMER_WAIT_EDGE)
   {
     // yield
+#if defined(ESP32S31)
+    uint64_t value = 0;
+    gptimer_get_raw_count(s_gptimer[timer], &value);
+    value += (ticks - TIMER_WAIT_COMP);
+    gptimer_alarm_config_t alarm = {};
+    alarm.alarm_count = value;
+    gptimer_set_alarm_action(s_gptimer[timer], &alarm);
+#else
     uint64_t value = timer_group_get_counter_value_in_isr((timer_group_t)timer, ESC_TIMER_IDX);
     value += (ticks - TIMER_WAIT_COMP);
     timer_group_set_alarm_value_in_isr((timer_group_t)timer, ESC_TIMER_IDX, value);
     timer_group_enable_alarm_in_isr((timer_group_t)timer, ESC_TIMER_IDX);
+#endif
     return true;
   }
 
@@ -99,8 +138,19 @@ void IRAM_ATTR EscDriverImpl::_isr_start(EscDriverTimer timer)
 
 void EscDriverImpl::_isr_end(EscDriverTimer timer, void* p)
 {
+#if defined(ESP32S31)
+  gptimer_handle_t h = s_gptimer[timer];
+  if (h)
+  {
+    gptimer_stop(h);
+    gptimer_disable(h);
+    gptimer_del_timer(h);
+    s_gptimer[timer] = nullptr;
+  }
+#else
   timer_pause((timer_group_t)timer, ESC_TIMER_IDX);
   timer_disable_intr((timer_group_t)timer, ESC_TIMER_IDX);
+#endif
 }
 
 bool EscDriverImpl::attach(size_t channel, int pin, int pulse)

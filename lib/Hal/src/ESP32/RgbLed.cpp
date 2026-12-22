@@ -1,6 +1,13 @@
 #if defined(ESP32)
 
 #include "Hal/RgbLed.hpp"
+#if defined(ESP32S31)
+// TODO: port to the new i2s driver on s31; the compile-trial target leaves the RGB led off
+namespace Hal {
+void RgbLed::begin(int8_t pin) { _pin = pin; }
+void RgbLed::write(const RgbColor&) {}
+} // namespace Hal
+#else
 #include "driver/i2s.h"
 #include <algorithm>
 
@@ -30,8 +37,8 @@ i2s_config_t i2s_config = {
     .use_apll = false,
     .tx_desc_auto_clear = false,
     .fixed_mclk = 0,
-    #if defined(ESP32C6) || defined(ESP32C5)
-    // ESP32-C6/C5 的 IDF5 i2s 头文件不再提供 I2S_MCLK_MULTIPLE_DEFAULT，384 是它原本的默认倍数
+    #if defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
+    // C6/C5/S31 的 IDF5+ i2s 头文件不再提供 I2S_MCLK_MULTIPLE_DEFAULT，384 是它原本的默认倍数
     .mclk_multiple = I2S_MCLK_MULTIPLE_384,
 #else
     .mclk_multiple = I2S_MCLK_MULTIPLE_DEFAULT,
@@ -101,5 +108,6 @@ void RgbLed::write(const RgbColor& color)
 }
 
 } // namespace Hal
+#endif // ESP32S31
 
 #endif

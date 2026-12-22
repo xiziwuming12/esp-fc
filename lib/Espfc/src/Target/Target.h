@@ -1,6 +1,8 @@
 #pragma once
 
-#if defined(ESP32C5)
+#if defined(ESP32S31)
+#include "TargetESP32s31.h"
+#elif defined(ESP32C5)
 #include "TargetESP32c5.h"
 #elif defined(ESP32C6)
 #include "TargetESP32c6.h"

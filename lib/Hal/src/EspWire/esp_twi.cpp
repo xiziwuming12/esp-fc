@@ -25,7 +25,7 @@
 #if defined(ESP32C3)
 #include <soc/cpu.h>
 #endif
-#if defined(ESP32C6) || defined(ESP32C5)
+#if defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
 #include <esp_cpu.h>
 #include <soc/gpio_reg.h>
 #include <soc/soc.h>
@@ -42,8 +42,8 @@ static uint32_t esp_twi_clockStretchLimit;
   #define SCL_LOW()   (GPES = (1 << esp_twi_scl))
   #define SCL_HIGH()  (GPEC = (1 << esp_twi_scl))
   #define SCL_READ()  ((GPI & (1 << esp_twi_scl)) != 0)
-#elif defined(ESP32C6) || defined(ESP32C5)
-  // C6/C5 只有 IDF5 的寄存器宏，没有 GPIO 结构体，等价于 C3 写法
+#elif defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
+  // C6/C5/S31 只有 IDF5+ 的寄存器宏，没有 GPIO 结构体，等价于 C3 写法
   static inline void SDA_LOW() { REG_WRITE(GPIO_ENABLE_W1TS_REG, (uint32_t) 1 << esp_twi_sda); REG_WRITE(GPIO_OUT_W1TC_REG, (uint32_t) 1 << esp_twi_sda); }
   #define SDA_HIGH()  REG_WRITE(GPIO_ENABLE_W1TC_REG, ((uint32_t) 1 << esp_twi_sda)) //Disable SDA (becomes input and since it has pullup it will go high)
   #define SDA_READ()  ((REG_READ(GPIO_IN_REG) & ((uint32_t) 1 << esp_twi_sda)) != 0)
@@ -205,8 +205,8 @@ static inline IRAM_ATTR unsigned int _getCycleCount()
 {
 #if defined(ESP32C3)
   return esp_cpu_get_ccount();
-#elif defined(ESP32C6) || defined(ESP32C5)
-  // IDF5 里 esp_cpu_get_ccount 改名为 esp_cpu_get_cycle_count
+#elif defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
+  // IDF5+ 里 esp_cpu_get_ccount 改名为 esp_cpu_get_cycle_count
   return esp_cpu_get_cycle_count();
 #elif defined(ESP32) || defined(ESP8266)
   unsigned int ccount = 0;
