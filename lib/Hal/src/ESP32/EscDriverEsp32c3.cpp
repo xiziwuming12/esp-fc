@@ -1,4 +1,4 @@
-#if defined(ESP32C3) || defined(ESP32C6)
+#if defined(ESP32C3) || defined(ESP32C6) || defined(ESP32C5)
 
 #include "ESP32/EscDriverEsp32c3.hpp"
 #include "Detail/EscDriverUtils.hpp"
@@ -7,7 +7,7 @@
 #include <driver/timer.h>
 #include <esp_cpu.h>
 
-#if defined(ESP32C6)
+#if defined(ESP32C6) || defined(ESP32C5)
 // core 3.x / IDF5 把 esp_cpu_get_ccount() 改名成 esp_cpu_get_cycle_count()
 #include <soc/gpio_reg.h>
 #define esp_cpu_get_ccount esp_cpu_get_cycle_count

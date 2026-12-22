@@ -6,7 +6,7 @@
 #include <Arduino.h>
 #include <SPI.h>
 
-#if defined(ESP32C3) || defined(ESP32C6)
+#if defined(ESP32C3) || defined(ESP32C6) || defined(ESP32C5)
 #define NUM_SPI_PORTS 1
 #else
 #define NUM_SPI_PORTS 2
@@ -14,7 +14,7 @@
 
 namespace {
 
-#if defined(ESP32C6)
+#if defined(ESP32C6) || defined(ESP32C5)
 // core 3.x 删掉了 HSPI/VSPI 这些实例名，C6 只有一路通用 SPI（SPI2）
 static SPIClass SPI0(FSPI);
 #else

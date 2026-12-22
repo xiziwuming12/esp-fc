@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(ESP32) && !defined(ESP32C3) && !defined(ESP32C6)
+#if defined(ESP32) && !defined(ESP32C3) && !defined(ESP32C6) && !defined(ESP32C5)
 
 #include "Hal/EscDriver.hpp"
 #include <driver/ledc.h>
