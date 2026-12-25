@@ -202,7 +202,7 @@ public:
     bool isServoChannel(size_t channel) const
     {
         return config.output.channel[channel].servo ||
-               ((Output::Mixers::surfaceMask((MixerType)config.mixer.type) >> channel) & 1u);
+               ((Output::Mixers::surfaceMask((MixerType)config.mixer.type, state.customMixer) >> channel) & 1u);
     }
 
     bool areMotorsRunning() const

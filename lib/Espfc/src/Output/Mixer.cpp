@@ -64,8 +64,9 @@ int Mixer::begin()
     // emit idle pulses on the spare fixed wing pins, and an unattached ledc channel
     // must never be written to
     _attachMask = 0;
-    const MixerConfig mixerCfg = Mixers::getMixer((MixerType)_model.config.mixer.type, _model.state.customMixer);
-    _surfaceMask = Mixers::surfaceMask((MixerType)_model.config.mixer.type);
+    MixerConfig mixerCfg = Mixers::getMixer((MixerType)_model.config.mixer.type, _model.state.customMixer);
+    mixerCfg.count = (uint8_t)std::min<size_t>(mixerCfg.count, OUTPUT_CHANNELS);
+    _surfaceMask = Mixers::surfaceMask((MixerType)_model.config.mixer.type, _model.state.customMixer);
     for (size_t i = 0; i < OUTPUT_CHANNELS; ++i) {
         if (i < mixerCfg.count || isServo(i)) _attachMask |= (1u << i);
     }
@@ -105,6 +106,7 @@ int Mixer::begin()
         _model.state.mixer.maxThrottle = 2000.f;
     }
     _model.state.currentMixer = Mixers::getMixer((MixerType)_model.config.mixer.type, _model.state.customMixer);
+    _model.state.currentMixer.count = (uint8_t)std::min<size_t>(_model.state.currentMixer.count, OUTPUT_CHANNELS);
     return 1;
 }
 
@@ -158,12 +160,14 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float* outputs)
         outputs[i] = 0.f;
     }
 
+    const size_t mixerCount = std::min<size_t>(mixer.count, OUTPUT_CHANNELS);
+
     // mix stabilized sources first
     const MixerEntry* entry = mixer.mixes;
     const MixerEntry* end = mixer.mixes + MIXER_RULE_MAX;
     while (entry != end) {
         if (entry->src == MIXER_SOURCE_NULL) break; // break on terminator
-        if (entry->src <= MIXER_SOURCE_YAW && entry->dst < mixer.count && entry->rate != 0) {
+        if (entry->src <= MIXER_SOURCE_YAW && entry->dst < mixerCount && entry->rate != 0) {
             outputs[entry->dst] += sources[entry->src] * (entry->rate * 0.01f);
         }
         entry++;
@@ -177,13 +181,13 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float* outputs)
     // touch them (it would divide the deflections and zero the throttle)
     if (!_fixedWing && _model.isAirModeActive()) {
         float min = 0.f, max = 0.f;
-        for (size_t i = 0; i < mixer.count; i++) {
+        for (size_t i = 0; i < mixerCount; i++) {
             max = std::max(max, outputs[i]);
             min = std::min(min, outputs[i]);
         }
         float range = (max - min) * 0.5f;
         if (range > 1.f) {
-            for (size_t i = 0; i < mixer.count; i++) {
+            for (size_t i = 0; i < mixerCount; i++) {
                 outputs[i] /= range;
             }
             thrust = 0.f; // limitThrust(0.f);
@@ -196,7 +200,7 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float* outputs)
     entry = mixer.mixes;
     while (entry != end) {
         if (entry->src == MIXER_SOURCE_NULL) break; // break on terminator
-        if (entry->dst < mixer.count) {
+        if (entry->dst < mixerCount) {
             if (entry->src == MIXER_SOURCE_THRUST) {
                 outputs[entry->dst] += thrust * (entry->rate * 0.01f);
             } else if (entry->src > MIXER_SOURCE_THRUST && entry->src < MIXER_SOURCE_MAX) {
@@ -207,10 +211,11 @@ void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig& mixer, float* outputs)
     }
 
     bool saturated = false;
-    for (size_t i = 0; i < mixer.count; i++) {
+    for (size_t i = 0; i < mixerCount; i++) {
         const OutputChannelConfig& occ = _model.config.output.channel[i];
-        if (!occ.servo && outputs[i] >= 0.98f) saturated = true;
-        outputs[i] = limitOutput(outputs[i], occ, _model.config.output.motorLimit);
+        const bool servo = isServo(i);
+        if (!servo && outputs[i] >= 0.98f) saturated = true;
+        outputs[i] = limitOutput(outputs[i], occ, _model.config.output.motorLimit, servo);
     }
     _model.setOutputSaturated(saturated);
 }
@@ -232,11 +237,11 @@ float FAST_CODE_ATTR Mixer::limitThrust(float thrust, ThrottleLimitType type, in
     return thrust;
 }
 
-float FAST_CODE_ATTR Mixer::limitOutput(float output, const OutputChannelConfig& occ, int limit)
+float FAST_CODE_ATTR Mixer::limitOutput(float output, const OutputChannelConfig& occ, int limit, bool servo)
 {
     if (limit >= 100 || limit < 1) return output;
 
-    if (occ.servo) {
+    if (servo) {
         const float factor = limit * 0.01f;
         return std::clamp(output, -factor, factor);
     } else {
@@ -249,6 +254,7 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
 {
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_MIXER_WRITE);
 
+    const bool armed = _model.isModeActive(MODE_ARMED);
     bool stop = _stop();
     // Motor test watchdog: MSP_SET_MOTOR latches disarmed[] until the host sends
     // new values. If the host disappears mid-test (configurator closed, WiFi/TCP
@@ -261,19 +267,22 @@ void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig& mixer, float* out)
     }
     for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
         const OutputChannelConfig& och = _model.config.output.channel[i];
-        if (i >= mixer.count || stop) {
+        const bool servo = isServo(i);
+        if (!armed || i >= mixer.count) {
             _model.state.output.us[i] =
-                isServo(i) && _model.state.output.disarmed[i] == 1000 ? och.neutral : _model.state.output.disarmed[i];
+                servo && _model.state.output.disarmed[i] == 1000 ? och.neutral : _model.state.output.disarmed[i];
+        } else if (servo) {
+            // control surfaces stay alive while armed even when FEATURE_MOTOR_STOP
+            // cuts the motor at low throttle (gliders still need roll/pitch/yaw)
+            const int16_t tmp = lrintf(
+                Utils::map3(out[i], -1.f, 0.f, 1.f, och.reverse ? 2000 : 1000, och.neutral, och.reverse ? 1000 : 2000));
+            _model.state.output.us[i] = std::clamp(tmp, och.min, och.max);
+        } else if (stop) {
+            _model.state.output.us[i] = _model.state.output.disarmed[i];
         } else {
-            if (isServo(i)) {
-                const int16_t tmp = lrintf(Utils::map3(out[i], -1.f, 0.f, 1.f, och.reverse ? 2000 : 1000, och.neutral,
-                                                       och.reverse ? 1000 : 2000));
-                _model.state.output.us[i] = std::clamp(tmp, och.min, och.max);
-            } else {
-                float v = std::clamp(out[i], -1.f, 1.f);
-                _model.state.output.us[i] =
-                    lrintf(Utils::map(v, -1.f, 1.f, _model.state.mixer.minThrottle, _model.state.mixer.maxThrottle));
-            }
+            float v = std::clamp(out[i], -1.f, 1.f);
+            _model.state.output.us[i] =
+                lrintf(Utils::map(v, -1.f, 1.f, _model.state.mixer.minThrottle, _model.state.mixer.maxThrottle));
         }
     }
 

@@ -107,10 +107,10 @@ bool Mixers::isFixedWing(MixerType mixer)
     return mixer == FC_MIXER_AIRPLANE || mixer == FC_MIXER_FLYING_WING || mixer == FC_MIXER_CUSTOM_AIRPLANE;
 }
 
-uint32_t Mixers::surfaceMask(MixerType mixer)
+uint32_t Mixers::surfaceMask(MixerType mixer, const MixerConfig& custom)
 {
     if (!isFixedWing(mixer)) return 0;
-    const MixerConfig cfg = getMixer(mixer, MixerConfig());
+    const MixerConfig cfg = getMixer(mixer, custom);
     uint32_t mask = 0;
     for (const MixerEntry* e = cfg.mixes; e && e->src != MIXER_SOURCE_NULL; e++) {
         if (e->src == MIXER_SOURCE_THRUST || e->dst >= 32) continue;

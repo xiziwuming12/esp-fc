@@ -284,10 +284,25 @@ There are few predefined mixers that can be used out-of-the box. You can choose 
 set mixer_type QUADX
 ```
 
-Currently allowed are only:
- - QUADX (default)
- - QUAD1234 (untested)
+Currently allowed are:
+ - DEFAULT / QUADX: quad-X (default)
+ - QUADX1234 (untested)
  - TRI (untested)
+ - AIRPLANE: throttle channel 0 + flaperon 1, flaperon 2, rudder 3, elevator 4; `mixer_type AIRPLANE`
+ - FWING: throttle channel 0 + elevon 1, elevon 2; `mixer_type FWING`
+ - CUSTOM / CUSTOMAIRPLANE / CUSTOMTRI
+
+Fixed wing quick preset (sets mixer type, marks the surface outputs as servos, applies default
+1100/1500/1900 endpoints and sets a 100 Hz servo rate):
+
+```
+wing airplane
+wing fwing
+save
+```
+
+`wing airplane` needs 5 output channels and `wing fwing` needs 3; an unsupported target reports the
+required channel count instead of writing out of bounds.
 
 You can debug mixer configuration with `mixer` command
 

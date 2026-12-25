@@ -1364,6 +1364,15 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
         // channel 0 is the throttle and stays on the rmt motor driver, the control
         // surfaces are channels 1..N on the ledc servo driver (s3 only has 4 rmt tx)
         const size_t outputs = fwing ? 3 : 5;
+        if (outputs > ESPFC_OUTPUT_COUNT) {
+            s.print("wing ");
+            s.print(fwing ? "fwing" : "airplane");
+            s.print(" needs ");
+            s.print((int)outputs);
+            s.print(" outputs, this board has ");
+            s.println((int)ESPFC_OUTPUT_COUNT);
+            return;
+        }
         const size_t servos = outputs - 1;
         _model.config.mixer.type = fwing ? FC_MIXER_FLYING_WING : FC_MIXER_AIRPLANE;
         if (!_model.config.output.servoRate) _model.config.output.servoRate = 100;

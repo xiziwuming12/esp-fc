@@ -182,13 +182,42 @@ Add range works only, no add link
 
 Not implemented, for replacement you can use [pid scaler CLI](/docs/cli.md#scaler-configuration)
 
-### Servos
+### Servos and fixed wing
 
-Not Implemented, for replacemnt you can use [output cli](/docs/cli.md#output-channel-config) to change output protocol and rate.
+Fixed wing mixers are supported out of the box:
+
+- `AIRPLANE`: throttle + 2 flaperon servos + rudder + elevator (5 outputs)
+- `FLYING_WING`: throttle + 2 elevon servos (3 outputs)
+- `CUSTOM_AIRPLANE`: define your own channels with `mix_outputs` and `mix_N`
+
+Quick preset via CLI (sets mixer type, servo output roles, servo endpoints and 100 Hz servo rate):
+
+```
+wing airplane
+# or
+wing fwing
+save
+```
+
+The preset needs enough outputs for the selected mixer (`wing airplane` needs 5 outputs; `wing fwing` needs 3).
+
+Each servo output can be reversed and trimmed independently:
+
+```
+set output_1 S R 1100 1500 1900
+#            S R min neutral max
+set output_servo_speed 400
+save
+```
+
+`output_servo_speed` is the maximum servo travel in PWM units per second (0 = unlimited); it limits
+how fast the servo driver ramps between frames. `output_servo_rate` sets the servo refresh rate.
+While disarmed the servos hold `neutral`; with `FEATURE_MOTOR_STOP` enabled only the motor stops at
+low throttle, the control surfaces stay active.
 
 ### Motors
 
-No 3D features, only Quad-X Mixer
+Quad-X and fixed wing mixers are supported. 3D mode is not implemented yet.
 
 ### Video transmitter
 

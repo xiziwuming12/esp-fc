@@ -8,8 +8,8 @@
 
 ## 0. 一句话结论
 
-ESP-FC 是「ESP32 版 Betaflight」，**只支持 Quad X + 一个 PID profile**，没有 OSD/图传/3D/舵机。
-所以选硬件时按「四轴 + ELRS 接收 + 4合1电调 + SPI 陀螺」这条最稳的路线走，别照搬 BF 高端机的豪华配置。
+ESP-FC 是「ESP32 版 Betaflight」，**支持 Quad X 和基础固定翼（AIRPLANE / FWING 舵机混控）+ 一个 PID profile**，没有 OSD/图传/3D。
+所以选硬件时按「四轴 + ELRS 接收 + 4合1电调 + SPI 陀螺」这条最稳的路线走；固定翼可用 S3 的 5~8 路输出接舵机，别照搬 BF 高端机的豪华配置。
 
 ---
 
@@ -236,7 +236,8 @@ save
 
 ## 7. 明确不支持的功能（别浪费钱）
 
-OSD、图传控制、GPS 航点导航、AltHold 定高、舵机输出、3D 模式、多机架类型、Presets 预设、Adjustments。
+OSD、图传控制、GPS 航点导航、AltHold 定高、3D 模式、多机架类型、Presets 预设、Adjustments。
+（固定翼基础混控和舵机输出已支持：`wing airplane` / `wing fwing`。）
 GPS 只有「串口读数据 + 记录」，配置只能用 CLI。
 
 ---

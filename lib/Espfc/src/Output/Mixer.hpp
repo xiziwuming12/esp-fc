@@ -14,7 +14,7 @@ public:
 
     void updateMixer(const MixerConfig& mixer, float* outputs);
     float limitThrust(float thrust, ThrottleLimitType type, int8_t limit);
-    float limitOutput(float output, const OutputChannelConfig& occ, int limit);
+    float limitOutput(float output, const OutputChannelConfig& occ, int limit, bool servo);
     void writeOutput(const MixerConfig& mixer, float* out);
     void readTelemetry();
     float inline erpmToHz(float erpm);

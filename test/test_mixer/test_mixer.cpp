@@ -95,6 +95,22 @@ void test_mixer_surface_mask()
     TEST_ASSERT_EQUAL_HEX32(0x00, Mixers::surfaceMask(FC_MIXER_TRI));
 }
 
+// custom airplane mixers must expose only the channels their own rules drive,
+// and never the thrust channel
+void test_mixer_surface_mask_custom_airplane()
+{
+    MixerEntry entries[] = {
+        {MIXER_SOURCE_THRUST, 0, 100},
+        {MIXER_SOURCE_ROLL, 1, 100},
+        {MIXER_SOURCE_PITCH, 4, 100},
+        {MIXER_SOURCE_YAW, 2, 100},
+        {},
+    };
+    MixerConfig custom(4, entries);
+    TEST_ASSERT_EQUAL_HEX32(0x16, Mixers::surfaceMask(FC_MIXER_CUSTOM_AIRPLANE, custom));
+    TEST_ASSERT_EQUAL_HEX32(0x00, Mixers::surfaceMask(FC_MIXER_CUSTOM_AIRPLANE));
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -104,5 +120,6 @@ int main(int, char**)
     RUN_TEST(test_mixer_is_fixed_wing);
     RUN_TEST(test_mixer_quad_unchanged);
     RUN_TEST(test_mixer_surface_mask);
+    RUN_TEST(test_mixer_surface_mask_custom_airplane);
     return UNITY_END();
 }

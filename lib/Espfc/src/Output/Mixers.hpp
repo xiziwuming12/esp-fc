@@ -93,7 +93,7 @@ public:
     // channels driven by a control surface (anything but thrust) as a bit per
     // slot; lets a fixed wing work after the mixer is picked in a GUI, where the
     // per-output motor/servo role is not part of what the host sets
-    static uint32_t surfaceMask(MixerType mixer);
+    static uint32_t surfaceMask(MixerType mixer, const MixerConfig& custom = MixerConfig());
 };
 
 } // namespace Output
