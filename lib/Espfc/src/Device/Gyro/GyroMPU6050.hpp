@@ -12,26 +12,26 @@ namespace Espfc::Device::Gyro {
 class GyroMPU6050 : public GyroDevice
 {
 public:
-  int begin(Hal::BusDevice* bus) override;
-  int begin(Hal::BusDevice* bus, uint8_t addr) override;
+    int begin(Hal::BusDevice* bus) override;
+    int begin(Hal::BusDevice* bus, uint8_t addr) override;
 
-  GyroDeviceType getType() const override;
+    GyroDeviceType getType() const override;
 
-  bool hasAuxI2C() const override
-  {
-    return true;
-  }
+    bool hasAuxI2C() const override
+    {
+        return true;
+    }
 
-  int readGyro(VectorInt16& v) override;
-  int readAccel(VectorInt16& v) override;
+    int readGyro(VectorInt16& v) override;
+    int readAccel(VectorInt16& v) override;
 
-  void setDLPFMode(uint8_t mode) override;
-  int getRate() const override;
-  void setRate(int rate) override;
+    void setDLPFMode(uint8_t mode) override;
+    int getRate() const override;
+    void setRate(int rate) override;
 
-  bool testConnection() override;
+    bool testConnection() override;
 
-  uint8_t _dlpf;
+    uint8_t _dlpf;
 };
 
 } // namespace Espfc::Device::Gyro

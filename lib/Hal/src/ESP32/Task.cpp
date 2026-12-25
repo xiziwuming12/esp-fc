@@ -14,40 +14,40 @@ namespace Hal {
 // APP(1): free
 static inline UBaseType_t taskPriority(Task::Priority priority)
 {
-  return priority == Task::Priority::High ? 24 : 1;
+    return priority == Task::Priority::High ? 24 : 1;
 }
 
 bool Task::create(Function function, const char* name, size_t stackSize, void* arg, Priority priority, uint8_t core)
 {
-  // xTaskCreateUniversal takes the stack size in bytes and pins the task on multi core targets
-  return xTaskCreateUniversal(function, name, stackSize, arg, taskPriority(priority), nullptr, core) == pdPASS;
+    // xTaskCreateUniversal takes the stack size in bytes and pins the task on multi core targets
+    return xTaskCreateUniversal(function, name, stackSize, arg, taskPriority(priority), nullptr, core) == pdPASS;
 }
 
 Task::Handle Task::currentHandle()
 {
-  return xTaskGetCurrentTaskHandle();
+    return xTaskGetCurrentTaskHandle();
 }
 
 bool ISR_CODE_ATTR Task::notifyFromIsr(Handle handle)
 {
-  BaseType_t woken = pdFALSE;
-  vTaskNotifyGiveFromISR(static_cast<TaskHandle_t>(handle), &woken);
-  return woken == pdTRUE;
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(static_cast<TaskHandle_t>(handle), &woken);
+    return woken == pdTRUE;
 }
 
 void FAST_CODE_ATTR Task::waitNotify()
 {
-  ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 }
 
 void Task::exitCurrent()
 {
-  vTaskDelete(nullptr);
+    vTaskDelete(nullptr);
 }
 
 void Task::disableIdleWatchdog()
 {
-  disableCore0WDT();
+    disableCore0WDT();
 }
 
 } // namespace Hal

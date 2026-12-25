@@ -12,49 +12,49 @@ namespace Espfc::Utils {
 
 enum FFTPhase
 {
-  PHASE_COLLECT,
-  PHASE_FFT,
-  PHASE_PEAKS
+    PHASE_COLLECT,
+    PHASE_FFT,
+    PHASE_PEAKS
 };
 
 class FFTAnalyzer
 {
 public:
-  FFTAnalyzer();
-  ~FFTAnalyzer();
+    FFTAnalyzer();
+    ~FFTAnalyzer();
 
-  FFTAnalyzer(const FFTAnalyzer&) = delete;
-  FFTAnalyzer& operator=(const FFTAnalyzer&) = delete;
-  FFTAnalyzer(FFTAnalyzer&&) = delete;
-  FFTAnalyzer& operator=(FFTAnalyzer&&) = delete;
+    FFTAnalyzer(const FFTAnalyzer&) = delete;
+    FFTAnalyzer& operator=(const FFTAnalyzer&) = delete;
+    FFTAnalyzer(FFTAnalyzer&&) = delete;
+    FFTAnalyzer& operator=(FFTAnalyzer&&) = delete;
 
-  int begin(int16_t rate, const DynamicFilterConfig& config, size_t axis);
-  int update(float v);
+    int begin(int16_t rate, const DynamicFilterConfig& config, size_t axis);
+    int update(float v);
 
-  static constexpr size_t PEAKS_MAX = 8;
-  Utils::Peak peaks[PEAKS_MAX];
+    static constexpr size_t PEAKS_MAX = 8;
+    Utils::Peak peaks[PEAKS_MAX];
 
 private:
-  void clearPeaks();
+    void clearPeaks();
 
-  static constexpr size_t SAMPLES = 128;
-  static constexpr size_t BINS = SAMPLES >> 1;
+    static constexpr size_t SAMPLES = 128;
+    static constexpr size_t BINS = SAMPLES >> 1;
 
-  int16_t _rate;
-  int16_t _freq_min;
-  int16_t _freq_max;
-  int16_t _peak_count;
+    int16_t _rate;
+    int16_t _freq_min;
+    int16_t _freq_max;
+    int16_t _peak_count;
 
-  size_t _idx;
-  FFTPhase _phase;
-  size_t _begin;
-  size_t _end;
-  float _bin_width;
+    size_t _idx;
+    FFTPhase _phase;
+    size_t _begin;
+    size_t _end;
+    float _bin_width;
 
-  Hal::Dsp::Fft _dsp;
-  Hal::Dsp::FloatBuffer _in;
-  Hal::Dsp::FloatBuffer _out;
-  Hal::Dsp::FloatBuffer _win;
+    Hal::Dsp::Fft _dsp;
+    Hal::Dsp::FloatBuffer _in;
+    Hal::Dsp::FloatBuffer _out;
+    Hal::Dsp::FloatBuffer _win;
 };
 
 } // namespace Espfc::Utils

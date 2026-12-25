@@ -10,39 +10,39 @@ namespace Hal {
 // setup()/loop() and setup1()/loop1() run at MAX / 2
 static inline UBaseType_t taskPriority(Task::Priority priority)
 {
-  return priority == Task::Priority::High ? configMAX_PRIORITIES - 1 : 1;
+    return priority == Task::Priority::High ? configMAX_PRIORITIES - 1 : 1;
 }
 
 bool Task::create(Function function, const char* name, size_t stackSize, void* arg, Priority priority, uint8_t core)
 {
-  TaskHandle_t task = nullptr;
-  // FreeRTOS takes the stack depth in words
-  const configSTACK_DEPTH_TYPE depth = stackSize / sizeof(StackType_t);
-  return xTaskCreateAffinitySet(function, name, depth, arg, taskPriority(priority), 1u << core, &task) == pdPASS;
+    TaskHandle_t task = nullptr;
+    // FreeRTOS takes the stack depth in words
+    const configSTACK_DEPTH_TYPE depth = stackSize / sizeof(StackType_t);
+    return xTaskCreateAffinitySet(function, name, depth, arg, taskPriority(priority), 1u << core, &task) == pdPASS;
 }
 
 Task::Handle Task::currentHandle()
 {
-  return xTaskGetCurrentTaskHandle();
+    return xTaskGetCurrentTaskHandle();
 }
 
 bool __not_in_flash_func(Task::notifyFromIsr)(Handle handle)
 {
-  BaseType_t woken = pdFALSE;
-  vTaskNotifyGiveFromISR(static_cast<TaskHandle_t>(handle), &woken);
-  // the hardware alarm handler ignores the result, request the context switch here
-  portYIELD_FROM_ISR(woken);
-  return woken == pdTRUE;
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(static_cast<TaskHandle_t>(handle), &woken);
+    // the hardware alarm handler ignores the result, request the context switch here
+    portYIELD_FROM_ISR(woken);
+    return woken == pdTRUE;
 }
 
 void __not_in_flash_func(Task::waitNotify)()
 {
-  ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 }
 
 void Task::exitCurrent()
 {
-  vTaskDelete(nullptr);
+    vTaskDelete(nullptr);
 }
 
 void Task::disableIdleWatchdog() {}

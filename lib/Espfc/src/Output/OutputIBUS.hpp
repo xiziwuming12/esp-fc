@@ -8,14 +8,14 @@ namespace Espfc::Output {
 class OutputIBUS
 {
 public:
-  OutputIBUS();
+    OutputIBUS();
 
-  int begin(Stream::ReadWritable* serial);
-  int update();
+    int begin(Stream::ReadWritable* serial);
+    int update();
 
 private:
-  Stream::ReadWritable* _serial;
-  Utils::Timer _timer;
+    Stream::ReadWritable* _serial;
+    Utils::Timer _timer;
 };
 
 } // namespace Espfc::Output

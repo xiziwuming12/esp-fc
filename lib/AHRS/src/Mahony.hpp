@@ -21,53 +21,52 @@
 class Mahony
 {
 private:
-  float q0, q1, q2, q3;                        // quaternion of sensor frame relative to auxiliary frame
-  float twoKp;                                 // 2 * proportional gain (Kp)
-  float twoKi;                                 // 2 * integral gain (Ki)
-  float integralFBx, integralFBy, integralFBz; // integral error terms scaled by Ki
-  float invSampleFreq;
-  float roll, pitch, yaw;
-  bool anglesComputed;
+    float q0, q1, q2, q3;                        // quaternion of sensor frame relative to auxiliary frame
+    float twoKp;                                 // 2 * proportional gain (Kp)
+    float twoKi;                                 // 2 * integral gain (Ki)
+    float integralFBx, integralFBy, integralFBz; // integral error terms scaled by Ki
+    float invSampleFreq;
+    float roll, pitch, yaw;
+    bool anglesComputed;
 
-  void computeAngles();
+    void computeAngles();
 
-  //-------------------------------------------------------------------------------------------
-  // Function declarations
+    //-------------------------------------------------------------------------------------------
+    // Function declarations
 
 public:
-  Mahony();
+    Mahony();
 
-  void begin(float sampleFrequency)
-  {
-    invSampleFreq = 1.0f / sampleFrequency;
-  }
-
-  void update(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz);
-  void update(float gx, float gy, float gz, float ax, float ay, float az);
-
-  void setKp(float p)
-  {
-    twoKp = p;
-  }
-
-  void setKi(float i)
-  {
-    twoKi = i;
-  }
-
-  const Quaternion getQuaternion() const
-  {
-    return {q0, q1, q2, q3};
-  }
-
-  const VectorFloat getEuler()
-  {
-    if (!anglesComputed)
+    void begin(float sampleFrequency)
     {
-      computeAngles();
+        invSampleFreq = 1.0f / sampleFrequency;
     }
-    return {roll, pitch, yaw};
-  }
+
+    void update(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz);
+    void update(float gx, float gy, float gz, float ax, float ay, float az);
+
+    void setKp(float p)
+    {
+        twoKp = p;
+    }
+
+    void setKi(float i)
+    {
+        twoKi = i;
+    }
+
+    const Quaternion getQuaternion() const
+    {
+        return {q0, q1, q2, q3};
+    }
+
+    const VectorFloat getEuler()
+    {
+        if (!anglesComputed) {
+            computeAngles();
+        }
+        return {roll, pitch, yaw};
+    }
 };
 
 #endif

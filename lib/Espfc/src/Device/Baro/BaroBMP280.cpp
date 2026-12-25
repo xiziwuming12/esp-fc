@@ -36,121 +36,119 @@ namespace Espfc::Device::Baro {
 
 int BaroBMP280::begin(Hal::BusDevice* bus)
 {
-  return begin(bus, BMP280_ADDRESS_FIRST) ? 1 : begin(bus, BMP280_ADDRESS_SECOND) ? 1 : 0;
+    return begin(bus, BMP280_ADDRESS_FIRST) ? 1 : begin(bus, BMP280_ADDRESS_SECOND) ? 1 : 0;
 }
 
 int BaroBMP280::begin(Hal::BusDevice* bus, uint8_t addr)
 {
-  setBus(bus, addr);
+    setBus(bus, addr);
 
-  if (!testConnection()) return 0;
+    if (!testConnection()) return 0;
 
-  _bus->read(_addr, BMP280_CALIB_REG, sizeof(CalibrationData), (uint8_t*)&_cal); // read callibration
+    _bus->read(_addr, BMP280_CALIB_REG, sizeof(CalibrationData), (uint8_t*)&_cal); // read callibration
 
-  writeReg(BMP280_RESET_REG, BMP280_RESET_VAL); // device reset
-  delay(2);
+    writeReg(BMP280_RESET_REG, BMP280_RESET_VAL); // device reset
+    delay(2);
 
-  writeReg(BMP280_CONFIG_REG, BMP280_FILTER_X4 << 2); // set minimal standby and IIR filter X2
-  // writeReg(BMP280_CONFIG_REG, 0); // set minimal standby and IIR filter off
+    writeReg(BMP280_CONFIG_REG, BMP280_FILTER_X4 << 2); // set minimal standby and IIR filter X2
+    // writeReg(BMP280_CONFIG_REG, 0); // set minimal standby and IIR filter off
 
-  writeReg(BMP280_CONTROL_REG,
-           BMP280_SAMPLING_X2 << 5 | BMP280_SAMPLING_X8 << 2 | BMP280_MODE_NORMAL); // set sampling mode
+    writeReg(BMP280_CONTROL_REG,
+             BMP280_SAMPLING_X2 << 5 | BMP280_SAMPLING_X8 << 2 | BMP280_MODE_NORMAL); // set sampling mode
 
-  delay(20);
+    delay(20);
 
-  return 1;
+    return 1;
 }
 
 BaroDeviceType BaroBMP280::getType() const
 {
-  return BARO_BMP280;
+    return BARO_BMP280;
 }
 
 float BaroBMP280::readTemperature()
 {
-  float T = (_t_fine * 5 + 128) >> 8;
-  return T * 0.01f;
+    float T = (_t_fine * 5 + 128) >> 8;
+    return T * 0.01f;
 }
 
 float BaroBMP280::readPressure()
 {
-  readMesurment();
+    readMesurment();
 
-  int32_t adc_T = _raw_temp;
-  adc_T >>= 4;
+    int32_t adc_T = _raw_temp;
+    adc_T >>= 4;
 
-  int32_t vart1 = ((((adc_T >> 3) - ((int32_t)_cal.dig_T1 << 1))) * ((int32_t)_cal.dig_T2)) >> 11;
-  int32_t vart2 = (((((adc_T >> 4) - ((int32_t)_cal.dig_T1)) * ((adc_T >> 4) - ((int32_t)_cal.dig_T1))) >> 12) *
-                   ((int32_t)_cal.dig_T3)) >>
-                  14;
-  _t_fine = vart1 + vart2;
-  //_t_fine += ((var1 + var2) - _t_fine + 4) >> 3; // smooth t_fine
+    int32_t vart1 = ((((adc_T >> 3) - ((int32_t)_cal.dig_T1 << 1))) * ((int32_t)_cal.dig_T2)) >> 11;
+    int32_t vart2 = (((((adc_T >> 4) - ((int32_t)_cal.dig_T1)) * ((adc_T >> 4) - ((int32_t)_cal.dig_T1))) >> 12) *
+                     ((int32_t)_cal.dig_T3)) >>
+                    14;
+    _t_fine = vart1 + vart2;
+    //_t_fine += ((var1 + var2) - _t_fine + 4) >> 3; // smooth t_fine
 
-  int32_t adc_P = _raw_pressure;
-  adc_P >>= 4;
+    int32_t adc_P = _raw_pressure;
+    adc_P >>= 4;
 
-  int64_t var1 = ((int64_t)_t_fine) - 128000;
-  int64_t var2 = var1 * var1 * (int64_t)_cal.dig_P6;
-  var2 += ((var1 * (int64_t)_cal.dig_P5) << 17);
-  var2 += (((int64_t)_cal.dig_P4) << 35);
-  var1 = ((var1 * var1 * (int64_t)_cal.dig_P3) >> 8) + ((var1 * (int64_t)_cal.dig_P2) << 12);
-  var1 = (((((int64_t)1) << 47) + var1)) * ((int64_t)_cal.dig_P1) >> 33;
+    int64_t var1 = ((int64_t)_t_fine) - 128000;
+    int64_t var2 = var1 * var1 * (int64_t)_cal.dig_P6;
+    var2 += ((var1 * (int64_t)_cal.dig_P5) << 17);
+    var2 += (((int64_t)_cal.dig_P4) << 35);
+    var1 = ((var1 * var1 * (int64_t)_cal.dig_P3) >> 8) + ((var1 * (int64_t)_cal.dig_P2) << 12);
+    var1 = (((((int64_t)1) << 47) + var1)) * ((int64_t)_cal.dig_P1) >> 33;
 
-  if (var1 == 0)
-  {
-    return 0; // avoid exception caused by division by zero
-  }
-  int64_t p = 1048576 - adc_P;
-  p = (((p << 31) - var2) * 3125) / var1;
-  var1 = (((int64_t)_cal.dig_P9) * (p >> 13) * (p >> 13)) >> 25;
-  var2 = (((int64_t)_cal.dig_P8) * p) >> 19;
+    if (var1 == 0) {
+        return 0; // avoid exception caused by division by zero
+    }
+    int64_t p = 1048576 - adc_P;
+    p = (((p << 31) - var2) * 3125) / var1;
+    var1 = (((int64_t)_cal.dig_P9) * (p >> 13) * (p >> 13)) >> 25;
+    var2 = (((int64_t)_cal.dig_P8) * p) >> 19;
 
-  p = ((p + var1 + var2) >> 8) + (((int64_t)_cal.dig_P7) << 4);
+    p = ((p + var1 + var2) >> 8) + (((int64_t)_cal.dig_P7) << 4);
 
-  return ((float)p) / 256.f; // Pa
+    return ((float)p) / 256.f; // Pa
 }
 
 void BaroBMP280::setMode(BaroDeviceMode mode)
 {
-  (void)mode;
+    (void)mode;
 }
 
 int BaroBMP280::getDelay(BaroDeviceMode mode) const
 {
-  switch (mode)
-  {
-    case BARO_MODE_TEMP:
-      return 0;
-    default:
-      // return 5500; // if sapling X1
-      // return 7500; // if sampling X2
-      // return 11500;  // if sampling X4
-      return 19500; // if sampling X8
-                    // return 37500;  // if sampling X16
-  }
+    switch (mode) {
+        case BARO_MODE_TEMP:
+            return 0;
+        default:
+            // return 5500; // if sapling X1
+            // return 7500; // if sampling X2
+            // return 11500;  // if sampling X4
+            return 19500; // if sampling X8
+                          // return 37500;  // if sampling X16
+    }
 }
 
 bool BaroBMP280::testConnection()
 {
-  uint8_t whoami = 0;
-  if (_bus->read(_addr, BMP280_WHOAMI_REG, 1, &whoami) != 1) return false;
-  setChipId(whoami);
-  if (whoami != BMP280_WHOAMI_ID) return false;
-  return true;
+    uint8_t whoami = 0;
+    if (_bus->read(_addr, BMP280_WHOAMI_REG, 1, &whoami) != 1) return false;
+    setChipId(whoami);
+    if (whoami != BMP280_WHOAMI_ID) return false;
+    return true;
 }
 
 void BaroBMP280::readMesurment()
 {
-  uint8_t buffer[6] = {};
-  if (_bus->readFast(_addr, BMP280_PRESSURE_REG, 6, buffer) != 6) return;
+    uint8_t buffer[6] = {};
+    if (_bus->readFast(_addr, BMP280_PRESSURE_REG, 6, buffer) != 6) return;
 
-  _raw_pressure = buffer[2] | (buffer[1] << 8) | (buffer[0] << 16);
-  _raw_temp = buffer[5] | (buffer[4] << 8) | (buffer[3] << 16);
+    _raw_pressure = buffer[2] | (buffer[1] << 8) | (buffer[0] << 16);
+    _raw_temp = buffer[5] | (buffer[4] << 8) | (buffer[3] << 16);
 }
 
 int8_t BaroBMP280::writeReg(uint8_t reg, uint8_t val)
 {
-  return _bus->write(_addr, reg, 1, &val);
+    return _bus->write(_addr, reg, 1, &val);
 }
 
 } // namespace Espfc::Device::Baro

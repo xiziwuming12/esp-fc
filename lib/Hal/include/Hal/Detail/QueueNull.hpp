@@ -9,39 +9,39 @@ template<typename T, size_t Capacity>
 class QueueNull
 {
 public:
-  using ValueType = T;
+    using ValueType = T;
 
-  static constexpr size_t capacity()
-  {
-    return 0;
-  }
+    static constexpr size_t capacity()
+    {
+        return 0;
+    }
 
-  void begin() {}
+    void begin() {}
 
-  bool push(const T&)
-  {
-    return false;
-  }
+    bool push(const T&)
+    {
+        return false;
+    }
 
-  bool pop(T&)
-  {
-    return false;
-  }
+    bool pop(T&)
+    {
+        return false;
+    }
 
-  bool isEmpty() const
-  {
-    return true;
-  }
+    bool isEmpty() const
+    {
+        return true;
+    }
 
-  bool isFull() const
-  {
-    return false;
-  }
+    bool isFull() const
+    {
+        return false;
+    }
 
-  size_t size() const
-  {
-    return 0;
-  }
+    size_t size() const
+    {
+        return 0;
+    }
 };
 
 } // namespace Hal::Detail

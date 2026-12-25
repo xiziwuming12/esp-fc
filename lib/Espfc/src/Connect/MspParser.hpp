@@ -7,8 +7,8 @@ namespace Espfc::Connect {
 class MspParser
 {
 public:
-  MspParser();
-  void parse(uint8_t c, MspMessage& msg);
+    MspParser();
+    void parse(uint8_t c, MspMessage& msg);
 };
 
 } // namespace Espfc::Connect

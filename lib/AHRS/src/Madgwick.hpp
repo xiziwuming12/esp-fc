@@ -24,48 +24,47 @@
 class Madgwick
 {
 private:
-  float q0, q1, q2, q3; // quaternion of sensor frame relative to auxiliary frame
-  float beta;           // algorithm gain
-  float invSampleFreq;
-  float roll, pitch, yaw;
-  bool anglesComputed;
+    float q0, q1, q2, q3; // quaternion of sensor frame relative to auxiliary frame
+    float beta;           // algorithm gain
+    float invSampleFreq;
+    float roll, pitch, yaw;
+    bool anglesComputed;
 
-  void computeAngles();
+    void computeAngles();
 
-  //-------------------------------------------------------------------------------------------
-  // Function declarations
+    //-------------------------------------------------------------------------------------------
+    // Function declarations
 public:
-  Madgwick();
-  void begin(float sampleFrequency)
-  {
-    invSampleFreq = 1.0f / sampleFrequency;
-  }
-
-  void update(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz);
-  void update(float gx, float gy, float gz, float ax, float ay, float az);
-
-  void setKp(float p)
-  {
-    beta = p;
-  }
-
-  void setKi(float i)
-  {
-    (void)i;
-  }
-
-  const Quaternion getQuaternion() const
-  {
-    return {q0, q1, q2, q3};
-  }
-
-  const VectorFloat getEuler()
-  {
-    if (!anglesComputed)
+    Madgwick();
+    void begin(float sampleFrequency)
     {
-      computeAngles();
+        invSampleFreq = 1.0f / sampleFrequency;
     }
-    return {roll, pitch, yaw};
-  }
+
+    void update(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz);
+    void update(float gx, float gy, float gz, float ax, float ay, float az);
+
+    void setKp(float p)
+    {
+        beta = p;
+    }
+
+    void setKi(float i)
+    {
+        (void)i;
+    }
+
+    const Quaternion getQuaternion() const
+    {
+        return {q0, q1, q2, q3};
+    }
+
+    const VectorFloat getEuler()
+    {
+        if (!anglesComputed) {
+            computeAngles();
+        }
+        return {roll, pitch, yaw};
+    }
 };
 #endif

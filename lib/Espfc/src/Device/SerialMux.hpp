@@ -11,143 +11,127 @@ namespace Espfc::Device {
 class SerialMux : public Stream::ReadWritable
 {
 public:
-  void attach(Stream::ReadWritable* pipe)
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    void attach(Stream::ReadWritable* pipe)
     {
-      if (_pipes[i] == pipe) return;
-      if (_pipes[i] == nullptr)
-      {
-        _pipes[i] = pipe;
-        return;
-      }
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i] == pipe) return;
+            if (_pipes[i] == nullptr) {
+                _pipes[i] = pipe;
+                return;
+            }
+        }
     }
-  }
 
-  void detach(Stream::ReadWritable* pipe)
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    void detach(Stream::ReadWritable* pipe)
     {
-      if (_pipes[i] == pipe) _pipes[i] = nullptr;
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i] == pipe) _pipes[i] = nullptr;
+        }
     }
-  }
 
-  void begin(const Hal::SerialDeviceConfig& config) override
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    void begin(const Hal::SerialDeviceConfig& config) override
     {
-      if (_pipes[i]) _pipes[i]->begin(config);
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i]) _pipes[i]->begin(config);
+        }
     }
-  }
 
-  void updateBaudRate(int baud) override
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    void updateBaudRate(int baud) override
     {
-      if (_pipes[i]) _pipes[i]->updateBaudRate(baud);
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i]) _pipes[i]->updateBaudRate(baud);
+        }
     }
-  }
 
-  int available() override
-  {
-    int total = 0;
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    int available() override
     {
-      if (_pipes[i]) total += _pipes[i]->available();
+        int total = 0;
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i]) total += _pipes[i]->available();
+        }
+        return total;
     }
-    return total;
-  }
 
-  int read() override
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    int read() override
     {
-      if (_pipes[i] && _pipes[i]->available())
-      {
-        const int v = _pipes[i]->read();
-        if (v >= 0) return v;
-      }
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i] && _pipes[i]->available()) {
+                const int v = _pipes[i]->read();
+                if (v >= 0) return v;
+            }
+        }
+        return -1;
     }
-    return -1;
-  }
 
-  size_t readMany(uint8_t* data, size_t len) override
-  {
-    size_t n = 0;
-    for (size_t i = 0; i < MAX_PIPES && n < len; i++)
+    size_t readMany(uint8_t* data, size_t len) override
     {
-      if (_pipes[i]) n += _pipes[i]->readMany(data + n, len - n);
+        size_t n = 0;
+        for (size_t i = 0; i < MAX_PIPES && n < len; i++) {
+            if (_pipes[i]) n += _pipes[i]->readMany(data + n, len - n);
+        }
+        return n;
     }
-    return n;
-  }
 
-  int peek() override
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    int peek() override
     {
-      if (_pipes[i] && _pipes[i]->available())
-      {
-        const int v = _pipes[i]->peek();
-        if (v >= 0) return v;
-      }
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i] && _pipes[i]->available()) {
+                const int v = _pipes[i]->peek();
+                if (v >= 0) return v;
+            }
+        }
+        return -1;
     }
-    return -1;
-  }
 
-  int availableForWrite() override
-  {
-    int best = 0;
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    int availableForWrite() override
     {
-      if (!_pipes[i]) continue;
-      const int v = _pipes[i]->availableForWrite();
-      if (v > best) best = v;
+        int best = 0;
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (!_pipes[i]) continue;
+            const int v = _pipes[i]->availableForWrite();
+            if (v > best) best = v;
+        }
+        return best;
     }
-    return best;
-  }
 
-  size_t write(uint8_t c) override
-  {
-    size_t ok = 0;
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    size_t write(uint8_t c) override
     {
-      if (_pipes[i] && _pipes[i]->write(c)) ok++;
+        size_t ok = 0;
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i] && _pipes[i]->write(c)) ok++;
+        }
+        return ok ? 1 : 0;
     }
-    return ok ? 1 : 0;
-  }
 
-  size_t write(const uint8_t* data, size_t len) override
-  {
-    size_t best = 0;
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    size_t write(const uint8_t* data, size_t len) override
     {
-      if (!_pipes[i]) continue;
-      const size_t n = _pipes[i]->write(data, len);
-      if (n > best) best = n;
+        size_t best = 0;
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (!_pipes[i]) continue;
+            const size_t n = _pipes[i]->write(data, len);
+            if (n > best) best = n;
+        }
+        return best;
     }
-    return best;
-  }
 
-  void flush() override
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    void flush() override
     {
-      if (_pipes[i]) _pipes[i]->flush();
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i]) _pipes[i]->flush();
+        }
     }
-  }
 
-  bool isTxFifoEmpty() override
-  {
-    for (size_t i = 0; i < MAX_PIPES; i++)
+    bool isTxFifoEmpty() override
     {
-      if (_pipes[i] && !_pipes[i]->isTxFifoEmpty()) return false;
+        for (size_t i = 0; i < MAX_PIPES; i++) {
+            if (_pipes[i] && !_pipes[i]->isTxFifoEmpty()) return false;
+        }
+        return true;
     }
-    return true;
-  }
 
 private:
-  static constexpr size_t MAX_PIPES = 2;
-  Stream::ReadWritable* _pipes[MAX_PIPES] = {nullptr, nullptr};
+    static constexpr size_t MAX_PIPES = 2;
+    Stream::ReadWritable* _pipes[MAX_PIPES] = {nullptr, nullptr};
 };
 
 } // namespace Espfc::Device

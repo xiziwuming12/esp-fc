@@ -16,83 +16,69 @@ Pid::Pid()
 
 void Pid::begin()
 {
-  dt = 1.f / rate;
+    dt = 1.f / rate;
 }
 
 void FAST_CODE_ATTR Pid::resetIterm()
 {
-  iTerm = iReset;
+    iTerm = iReset;
 }
 
 float FAST_CODE_ATTR Pid::update(float setpoint, float measurement)
 {
-  error = setpoint - measurement;
+    error = setpoint - measurement;
 
-  // P-term
-  pTerm = Kp * error * pScale;
-  pTerm = ptermFilter.update(pTerm);
+    // P-term
+    pTerm = Kp * error * pScale;
+    pTerm = ptermFilter.update(pTerm);
 
-  // I-term
-  iTermError = error;
-  if (Ki > 0.f && iScale > 0.f)
-  {
-    if (!outputSaturated)
-    {
-      // I-term relax
-      if (itermRelax)
-      {
-        const bool increasing = (iTerm > 0 && iTermError > 0) || (iTerm < 0 && iTermError < 0);
-        const bool incrementOnly = itermRelax == ITERM_RELAX_RP_INC || itermRelax == ITERM_RELAX_RPY_INC;
-        itermRelaxBase = setpoint - itermRelaxFilter.update(setpoint);
-        itermRelaxFactor = std::max(0.0f, 1.0f - std::abs(Utils::toDeg(itermRelaxBase)) * 0.025f);
-        if (!incrementOnly || increasing) iTermError *= itermRelaxFactor;
-      }
-      iTerm += Ki * iScale * iTermError * dt;
-      iTerm = std::clamp(iTerm, iLimitLow, iLimitHigh);
+    // I-term
+    iTermError = error;
+    if (Ki > 0.f && iScale > 0.f) {
+        if (!outputSaturated) {
+            // I-term relax
+            if (itermRelax) {
+                const bool increasing = (iTerm > 0 && iTermError > 0) || (iTerm < 0 && iTermError < 0);
+                const bool incrementOnly = itermRelax == ITERM_RELAX_RP_INC || itermRelax == ITERM_RELAX_RPY_INC;
+                itermRelaxBase = setpoint - itermRelaxFilter.update(setpoint);
+                itermRelaxFactor = std::max(0.0f, 1.0f - std::abs(Utils::toDeg(itermRelaxBase)) * 0.025f);
+                if (!incrementOnly || increasing) iTermError *= itermRelaxFactor;
+            }
+            iTerm += Ki * iScale * iTermError * dt;
+            iTerm = std::clamp(iTerm, iLimitLow, iLimitHigh);
+        }
+    } else {
+        iTerm = 0; // zero integral
     }
-  }
-  else
-  {
-    iTerm = 0; // zero integral
-  }
 
-  // D-term
-  if (Kd > 0.f && dScale > 0.f)
-  {
-    // dTerm = (Kd * dScale * (((error - prevError) * dGamma) + (prevMeasurement - measure) * (1.f - dGamma)) / dt);
-    dTerm = Kd * dScale * ((prevMeasurement - measurement) * rate);
-    dTerm = dtermNotchFilter.update(dTerm);
-    dTerm = dtermFilter.update(dTerm);
-    dTerm = dtermFilter2.update(dTerm);
-  }
-  else
-  {
-    dTerm = 0;
-  }
-
-  // F-term
-  if (Kf > 0.f && fScale > 0.f)
-  {
-    if (ftermDerivative)
-    {
-      fTerm = Kf * fScale * (setpoint - prevSetpoint) * rate;
+    // D-term
+    if (Kd > 0.f && dScale > 0.f) {
+        // dTerm = (Kd * dScale * (((error - prevError) * dGamma) + (prevMeasurement - measure) * (1.f - dGamma)) / dt);
+        dTerm = Kd * dScale * ((prevMeasurement - measurement) * rate);
+        dTerm = dtermNotchFilter.update(dTerm);
+        dTerm = dtermFilter.update(dTerm);
+        dTerm = dtermFilter2.update(dTerm);
+    } else {
+        dTerm = 0;
     }
-    else
-    {
-      fTerm = Kf * fScale * setpoint;
+
+    // F-term
+    if (Kf > 0.f && fScale > 0.f) {
+        if (ftermDerivative) {
+            fTerm = Kf * fScale * (setpoint - prevSetpoint) * rate;
+        } else {
+            fTerm = Kf * fScale * setpoint;
+        }
+        fTerm = ftermFilter.update(fTerm);
+    } else {
+        fTerm = 0;
     }
-    fTerm = ftermFilter.update(fTerm);
-  }
-  else
-  {
-    fTerm = 0;
-  }
 
-  prevMeasurement = measurement;
-  prevError = error;
-  prevSetpoint = setpoint;
+    prevMeasurement = measurement;
+    prevError = error;
+    prevSetpoint = setpoint;
 
-  return std::clamp(pTerm + iTerm + dTerm + fTerm, oLimitLow, oLimitHigh);
+    return std::clamp(pTerm + iTerm + dTerm + fTerm, oLimitLow, oLimitHigh);
 }
 
 } // namespace Espfc::Control

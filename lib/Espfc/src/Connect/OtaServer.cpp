@@ -7,9 +7,9 @@
 #include <Arduino.h>
 
 #ifdef ESP32
-#include <WiFi.h>
-#include <WebServer.h>
 #include <Update.h>
+#include <WebServer.h>
+#include <WiFi.h>
 #include <esp_ota_ops.h>
 #include <esp_random.h>
 #include <nvs.h>
@@ -43,45 +43,44 @@ bool otaKeyLoaded = false;
 
 void loadOtaKey()
 {
-  if (otaKeyLoaded) return;
-  nvs_handle_t nvs;
-  size_t len = OTA_KEY_LEN;
-  if (nvs_open("espfc", NVS_READWRITE, &nvs) == ESP_OK)
-  {
-    if (nvs_get_blob(nvs, "ota_key", otaKey, &len) != ESP_OK || len != OTA_KEY_LEN)
-    {
-      for (size_t i = 0; i < OTA_KEY_LEN; i++) otaKey[i] = static_cast<uint8_t>(esp_random());
-      nvs_set_blob(nvs, "ota_key", otaKey, OTA_KEY_LEN);
-      nvs_commit(nvs);
+    if (otaKeyLoaded) return;
+    nvs_handle_t nvs;
+    size_t len = OTA_KEY_LEN;
+    if (nvs_open("espfc", NVS_READWRITE, &nvs) == ESP_OK) {
+        if (nvs_get_blob(nvs, "ota_key", otaKey, &len) != ESP_OK || len != OTA_KEY_LEN) {
+            for (size_t i = 0; i < OTA_KEY_LEN; i++)
+                otaKey[i] = static_cast<uint8_t>(esp_random());
+            nvs_set_blob(nvs, "ota_key", otaKey, OTA_KEY_LEN);
+            nvs_commit(nvs);
+        }
+        nvs_close(nvs);
     }
-    nvs_close(nvs);
-  }
-  otaKeyLoaded = true;
+    otaKeyLoaded = true;
 }
 
 void otaKeyHex(char* out)
 {
-  loadOtaKey();
-  constexpr char digits[] = "0123456789abcdef";
-  for (size_t i = 0; i < OTA_KEY_LEN; i++)
-  {
-    out[2 * i] = digits[otaKey[i] >> 4];
-    out[2 * i + 1] = digits[otaKey[i] & 15];
-  }
-  out[2 * OTA_KEY_LEN] = 0;
+    loadOtaKey();
+    constexpr char digits[] = "0123456789abcdef";
+    for (size_t i = 0; i < OTA_KEY_LEN; i++) {
+        out[2 * i] = digits[otaKey[i] >> 4];
+        out[2 * i + 1] = digits[otaKey[i] & 15];
+    }
+    out[2 * OTA_KEY_LEN] = 0;
 }
 
 // constant time hex compare, no early exit on the first mismatching digit
 bool authorized()
 {
-  if (!server->hasHeader("X-Espfc-Token")) return false;
-  const String token = server->header("X-Espfc-Token");
-  char expected[2 * OTA_KEY_LEN + 1];
-  otaKeyHex(expected);
-  if (token.length() != 2 * OTA_KEY_LEN) return false;
-  uint8_t diff = 0;
-  for (size_t i = 0; i < 2 * OTA_KEY_LEN; i++) diff |= static_cast<uint8_t>(token[i] ^ expected[i]);
-  return diff == 0;
+    if (!server->hasHeader("X-Espfc-Token")) return false;
+    const String token = server->header("X-Espfc-Token");
+    char expected[2 * OTA_KEY_LEN + 1];
+    otaKeyHex(expected);
+    if (token.length() != 2 * OTA_KEY_LEN) return false;
+    uint8_t diff = 0;
+    for (size_t i = 0; i < 2 * OTA_KEY_LEN; i++)
+        diff |= static_cast<uint8_t>(token[i] ^ expected[i]);
+    return diff == 0;
 }
 
 #define ESPFC_VERSION_STR_HELPER(x) #x
@@ -134,311 +133,276 @@ x.send(d);};
 
 void sendText(int code, const char* text)
 {
-  server->send(code, "text/plain", text);
+    server->send(code, "text/plain", text);
 }
 
 const char* slotLabel(const esp_partition_t* p)
 {
-  return p ? p->label : "-";
+    return p ? p->label : "-";
 }
 
 void page()
 {
-  const esp_partition_t* running = esp_ota_get_running_partition();
-  const esp_partition_t* next = esp_ota_get_next_update_partition(nullptr);
-  slotSize = next ? next->size : 0u;
+    const esp_partition_t* running = esp_ota_get_running_partition();
+    const esp_partition_t* next = esp_ota_get_next_update_partition(nullptr);
+    slotSize = next ? next->size : 0u;
 
-  String html;
-  html.reserve(2048);
-  html += FPSTR(PAGE_HEAD);
+    String html;
+    html.reserve(2048);
+    html += FPSTR(PAGE_HEAD);
 
-  html += F("<tr><td class=k>version</td><td>");
+    html += F("<tr><td class=k>version</td><td>");
 #ifdef ESPFC_VERSION
-  html += ESPFC_VERSION_STR(ESPFC_VERSION);
+    html += ESPFC_VERSION_STR(ESPFC_VERSION);
 #else
-  html += F("unknown");
+    html += F("unknown");
 #endif
-  html += F("</td></tr>");
+    html += F("</td></tr>");
 
-  html += F("<tr><td class=k>running</td><td>");
-  html += slotLabel(running);
-  html += ' ';
-  if (running) html += String(running->address, HEX);
-  html += F("</td></tr>");
+    html += F("<tr><td class=k>running</td><td>");
+    html += slotLabel(running);
+    html += ' ';
+    if (running) html += String(running->address, HEX);
+    html += F("</td></tr>");
 
-  html += F("<tr><td class=k>target</td><td>");
-  html += slotLabel(next);
-  html += ' ';
-  if (next) html += String(next->address, HEX);
-  html += F("</td></tr>");
+    html += F("<tr><td class=k>target</td><td>");
+    html += slotLabel(next);
+    html += ' ';
+    if (next) html += String(next->address, HEX);
+    html += F("</td></tr>");
 
-  html += F("<tr><td class=k>slot size</td><td>");
-  html += String(slotSize);
-  html += F(" bytes</td></tr>");
+    html += F("<tr><td class=k>slot size</td><td>");
+    html += String(slotSize);
+    html += F(" bytes</td></tr>");
 
-  html += FPSTR(PAGE_TAIL);
-  server->send(200, "text/html", html);
+    html += FPSTR(PAGE_TAIL);
+    server->send(200, "text/html", html);
 }
 
 // record the reason here, the http reply is sent once from onDone
 void fail(const char* why)
 {
-  failed = true;
-  failReason = why;
-  Update.abort();
+    failed = true;
+    failReason = why;
+    Update.abort();
 }
 
 void onUpload()
 {
-  HTTPUpload& up = server->upload();
+    HTTPUpload& up = server->upload();
 
-  if (up.status == UPLOAD_FILE_START)
-  {
-    if (!authorized())
-    {
-      fail("ERR unauthorized, pass X-Espfc-Token");
-      return;
-    }
-    gotBytes = 0;
-    failed = false;
-    done = false;
-    headerChecked = false;
+    if (up.status == UPLOAD_FILE_START) {
+        if (!authorized()) {
+            fail("ERR unauthorized, pass X-Espfc-Token");
+            return;
+        }
+        gotBytes = 0;
+        failed = false;
+        done = false;
+        headerChecked = false;
 
-    const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
-    slotSize = target ? target->size : 0u;
-    if (!slotSize)
-    {
-      fail("ERR no ota slot");
-      return;
+        const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+        slotSize = target ? target->size : 0u;
+        if (!slotSize) {
+            fail("ERR no ota slot");
+            return;
+        }
+        if (!Update.begin(slotSize, U_FLASH)) {
+            fail("ERR begin");
+        }
+    } else if (up.status == UPLOAD_FILE_WRITE && !failed) {
+        // first chunk carries the image header, so a merged image or a random file
+        // is refused before anything reaches flash
+        if (!headerChecked) {
+            headerChecked = true;
+            if (up.currentSize < APP_DESC_OFFSET + 4u) {
+                fail("ERR short image");
+                return;
+            }
+            if (up.buf[0] != 0xE9) {
+                fail("ERR not an esp image");
+                return;
+            }
+            uint32_t magic = 0;
+            memcpy(&magic, up.buf + APP_DESC_OFFSET, sizeof(magic));
+            if (magic != APP_DESC_MAGIC) {
+                fail("ERR app image required, merged 0x0 image rejected");
+                return;
+            }
+        }
+        if (Update.write(up.buf, up.currentSize) != up.currentSize) {
+            fail("ERR write");
+            return;
+        }
+        gotBytes += up.currentSize;
+    } else if (up.status == UPLOAD_FILE_END && !failed) {
+        if (!Update.end(true)) {
+            fail(Update.errorString());
+            return;
+        }
+        done = true;
+        rebootAt = millis() + 2000;
+    } else if (up.status == UPLOAD_FILE_ABORTED) {
+        fail("ERR aborted");
     }
-    if (!Update.begin(slotSize, U_FLASH))
-    {
-      fail("ERR begin");
-    }
-  }
-  else if (up.status == UPLOAD_FILE_WRITE && !failed)
-  {
-    // first chunk carries the image header, so a merged image or a random file
-    // is refused before anything reaches flash
-    if (!headerChecked)
-    {
-      headerChecked = true;
-      if (up.currentSize < APP_DESC_OFFSET + 4u)
-      {
-        fail("ERR short image");
-        return;
-      }
-      if (up.buf[0] != 0xE9)
-      {
-        fail("ERR not an esp image");
-        return;
-      }
-      uint32_t magic = 0;
-      memcpy(&magic, up.buf + APP_DESC_OFFSET, sizeof(magic));
-      if (magic != APP_DESC_MAGIC)
-      {
-        fail("ERR app image required, merged 0x0 image rejected");
-        return;
-      }
-    }
-    if (Update.write(up.buf, up.currentSize) != up.currentSize)
-    {
-      fail("ERR write");
-      return;
-    }
-    gotBytes += up.currentSize;
-  }
-  else if (up.status == UPLOAD_FILE_END && !failed)
-  {
-    if (!Update.end(true))
-    {
-      fail(Update.errorString());
-      return;
-    }
-    done = true;
-    rebootAt = millis() + 2000;
-  }
-  else if (up.status == UPLOAD_FILE_ABORTED)
-  {
-    fail("ERR aborted");
-  }
 }
 
 void onDone()
 {
-  if (done)
-  {
-    sendText(200, "OK rebooting");
-  }
-  else if (failed)
-  {
-    sendText(400, failReason ? failReason : Update.errorString());
-  }
-  else
-  {
-    sendText(400, "ERR no data");
-  }
+    if (done) {
+        sendText(200, "OK rebooting");
+    } else if (failed) {
+        sendText(400, failReason ? failReason : Update.errorString());
+    } else {
+        sendText(400, "ERR no data");
+    }
 }
 
 void statusHandler()
 {
-  String out = otaHandle ? "active " : "idle ";
-  out += String(otaOffset);
-  out += ' ';
-  out += String(otaTotal);
-  sendText(200, out.c_str());
+    String out = otaHandle ? "active " : "idle ";
+    out += String(otaOffset);
+    out += ' ';
+    out += String(otaTotal);
+    sendText(200, out.c_str());
 }
 
 void beginHandler()
 {
-  if (!authorized())
-  {
-    sendText(401, "ERR unauthorized");
-    return;
-  }
-  const size_t total = server->arg("total").toInt();
-  const size_t offset = server->arg("offset").toInt();
-  const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
-  if (!target || !total || total > target->size)
-  {
-    sendText(400, "ERR bad size");
-    return;
-  }
-  if (otaHandle) // restart from scratch
-  {
-    esp_ota_abort(otaHandle);
-    otaHandle = 0;
-  }
-  if (offset)
-  {
-    sendText(400, "ERR resume needs a live session");
-    return;
-  }
-  if (esp_ota_begin(target, total, &otaHandle) != ESP_OK)
-  {
-    otaHandle = 0;
-    sendText(500, "ERR ota begin");
-    return;
-  }
-  otaOffset = 0;
-  otaTotal = total;
-  sendText(200, "OK begin");
+    if (!authorized()) {
+        sendText(401, "ERR unauthorized");
+        return;
+    }
+    const size_t total = server->arg("total").toInt();
+    const size_t offset = server->arg("offset").toInt();
+    const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+    if (!target || !total || total > target->size) {
+        sendText(400, "ERR bad size");
+        return;
+    }
+    if (otaHandle) // restart from scratch
+    {
+        esp_ota_abort(otaHandle);
+        otaHandle = 0;
+    }
+    if (offset) {
+        sendText(400, "ERR resume needs a live session");
+        return;
+    }
+    if (esp_ota_begin(target, total, &otaHandle) != ESP_OK) {
+        otaHandle = 0;
+        sendText(500, "ERR ota begin");
+        return;
+    }
+    otaOffset = 0;
+    otaTotal = total;
+    sendText(200, "OK begin");
 }
 
 void chunkUpload()
 {
-  HTTPUpload& up = server->upload();
-  if (!otaHandle) return;
-  if (up.status == UPLOAD_FILE_START) return;
-  if (up.status == UPLOAD_FILE_WRITE)
-  {
-    if (esp_ota_write(otaHandle, up.buf, up.currentSize) != ESP_OK)
-    {
-      esp_ota_abort(otaHandle);
-      otaHandle = 0;
-      return;
+    HTTPUpload& up = server->upload();
+    if (!otaHandle) return;
+    if (up.status == UPLOAD_FILE_START) return;
+    if (up.status == UPLOAD_FILE_WRITE) {
+        if (esp_ota_write(otaHandle, up.buf, up.currentSize) != ESP_OK) {
+            esp_ota_abort(otaHandle);
+            otaHandle = 0;
+            return;
+        }
+        otaOffset += up.currentSize;
     }
-    otaOffset += up.currentSize;
-  }
 }
 
 void chunkDone()
 {
-  if (!otaHandle)
-  {
-    sendText(400, "ERR no session");
-    return;
-  }
-  String out = "OK ";
-  out += String(otaOffset);
-  sendText(200, out.c_str());
+    if (!otaHandle) {
+        sendText(400, "ERR no session");
+        return;
+    }
+    String out = "OK ";
+    out += String(otaOffset);
+    sendText(200, out.c_str());
 }
 
 void endHandler()
 {
-  if (!authorized())
-  {
-    sendText(401, "ERR unauthorized");
-    return;
-  }
-  if (!otaHandle)
-  {
-    sendText(400, "ERR no session");
-    return;
-  }
-  if (otaOffset != otaTotal)
-  {
-    sendText(400, "ERR incomplete");
-    return;
-  }
-  if (esp_ota_end(otaHandle) != ESP_OK)
-  {
+    if (!authorized()) {
+        sendText(401, "ERR unauthorized");
+        return;
+    }
+    if (!otaHandle) {
+        sendText(400, "ERR no session");
+        return;
+    }
+    if (otaOffset != otaTotal) {
+        sendText(400, "ERR incomplete");
+        return;
+    }
+    if (esp_ota_end(otaHandle) != ESP_OK) {
+        otaHandle = 0;
+        sendText(500, "ERR ota end");
+        return;
+    }
+    const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+    if (!target || esp_ota_set_boot_partition(target) != ESP_OK) {
+        otaHandle = 0;
+        sendText(500, "ERR set boot");
+        return;
+    }
     otaHandle = 0;
-    sendText(500, "ERR ota end");
-    return;
-  }
-  const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
-  if (!target || esp_ota_set_boot_partition(target) != ESP_OK)
-  {
-    otaHandle = 0;
-    sendText(500, "ERR set boot");
-    return;
-  }
-  otaHandle = 0;
-  done = true;
-  rebootAt = millis() + 2000;
-  sendText(200, "OK rebooting");
+    done = true;
+    rebootAt = millis() + 2000;
+    sendText(200, "OK rebooting");
 }
 
 } // namespace
 
 void OtaServer::authToken(char* out, size_t len)
 {
-  if (len < 2 * OTA_KEY_LEN + 1)
-  {
-    if (len) out[0] = 0;
-    return;
-  }
-  otaKeyHex(out);
+    if (len < 2 * OTA_KEY_LEN + 1) {
+        if (len) out[0] = 0;
+        return;
+    }
+    otaKeyHex(out);
 }
 
 int OtaServer::start()
 {
-  if (active) return 1;
-  if (server) return 0;
+    if (active) return 1;
+    if (server) return 0;
 
-  WiFi.mode(WIFI_AP);
-  WiFi.softAP("ESPFC-AIO-OTA");
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP("ESPFC-AIO-OTA");
 
-  server = new WebServer(80);
-  server->on("/", HTTP_GET, page);
-  server->on("/update", HTTP_POST, onDone, onUpload);
-  server->on("/ota/status", HTTP_GET, statusHandler);
-  server->on("/ota/begin", HTTP_POST, beginHandler);
-  server->on("/ota/chunk", HTTP_POST, chunkDone, chunkUpload);
-  server->on("/ota/end", HTTP_POST, endHandler);
-  server->onNotFound([]() { sendText(404, "ERR not found"); });
-  server->begin();
+    server = new WebServer(80);
+    server->on("/", HTTP_GET, page);
+    server->on("/update", HTTP_POST, onDone, onUpload);
+    server->on("/ota/status", HTTP_GET, statusHandler);
+    server->on("/ota/begin", HTTP_POST, beginHandler);
+    server->on("/ota/chunk", HTTP_POST, chunkDone, chunkUpload);
+    server->on("/ota/end", HTTP_POST, endHandler);
+    server->onNotFound([]() { sendText(404, "ERR not found"); });
+    server->begin();
 
-  active = true;
-  return 1;
+    active = true;
+    return 1;
 }
 
 bool OtaServer::isActive()
 {
-  return active;
+    return active;
 }
 
 int OtaServer::update()
 {
-  if (!active) return 0;
-  server->handleClient();
-  if (done && rebootAt && millis() > rebootAt)
-  {
-    rebootAt = 0;
-    ESP.restart();
-  }
-  return 1;
+    if (!active) return 0;
+    server->handleClient();
+    if (done && rebootAt && millis() > rebootAt) {
+        rebootAt = 0;
+        ESP.restart();
+    }
+    return 1;
 }
 
 } // namespace Espfc::Connect

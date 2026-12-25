@@ -10,58 +10,56 @@ namespace Espfc::Utils {
 
 Stats::Stats(): _loop_last(0), _loop_time(0)
 {
-  for (size_t i = 0; i < COUNTER_COUNT; i++)
-  {
-    _start[i] = 0;
-    _avg[i] = 0;
-    _sum[i] = 0;
-    _count[i] = 0;
-    _freq[i] = 0;
-  }
+    for (size_t i = 0; i < COUNTER_COUNT; i++) {
+        _start[i] = 0;
+        _avg[i] = 0;
+        _sum[i] = 0;
+        _count[i] = 0;
+        _freq[i] = 0;
+    }
 }
 
 void FAST_CODE_ATTR Stats::start(StatCounter c)
 {
-  _start[c] = micros();
+    _start[c] = micros();
 }
 
 void FAST_CODE_ATTR Stats::end(StatCounter c)
 {
-  uint32_t diff = micros() - _start[c];
-  _sum[c] += diff;
-  _count[c]++;
+    uint32_t diff = micros() - _start[c];
+    _sum[c] += diff;
+    _count[c]++;
 }
 
 void FAST_CODE_ATTR Stats::loopTick()
 {
-  uint32_t now = micros();
-  uint32_t diff = now - _loop_last;
-  //_loop_time = diff;
-  _loop_time += (((int32_t)diff - _loop_time + 4) >> 3);
-  _loop_last = now;
+    uint32_t now = micros();
+    uint32_t diff = now - _loop_last;
+    //_loop_time = diff;
+    _loop_time += (((int32_t)diff - _loop_time + 4) >> 3);
+    _loop_last = now;
 }
 
 uint32_t Stats::loopTime() const
 {
-  return _loop_time;
+    return _loop_time;
 }
 
 void FAST_CODE_ATTR Stats::update()
 {
-  if (!timer.check()) return;
-  for (size_t i = 0; i < COUNTER_COUNT; i++)
-  {
-    _avg[i] = (float)(_sum[i] + (_count[i] >> 1)) / timer.delta;
-    _freq[i] = (float)_count[i] * 1e6 / timer.delta;
-    _real[i] = _count[i] > 0 ? ((float)(_sum[i] + (_count[i] >> 1)) / _count[i]) : 0.0f;
-    _sum[i] = 0;
-    _count[i] = 0;
-  }
+    if (!timer.check()) return;
+    for (size_t i = 0; i < COUNTER_COUNT; i++) {
+        _avg[i] = (float)(_sum[i] + (_count[i] >> 1)) / timer.delta;
+        _freq[i] = (float)_count[i] * 1e6 / timer.delta;
+        _real[i] = _count[i] > 0 ? ((float)(_sum[i] + (_count[i] >> 1)) / _count[i]) : 0.0f;
+        _sum[i] = 0;
+        _count[i] = 0;
+    }
 }
 
 float Stats::getLoad(StatCounter c) const
 {
-  return _avg[c] * 100.f;
+    return _avg[c] * 100.f;
 }
 
 /**
@@ -69,59 +67,57 @@ float Stats::getLoad(StatCounter c) const
  */
 float Stats::getTime(StatCounter c) const
 {
-  return _avg[c] * 1000.0f;
+    return _avg[c] * 1000.0f;
 }
 
 float Stats::getReal(StatCounter c) const
 {
-  return _real[c];
+    return _real[c];
 }
 
 float Stats::getFreq(StatCounter c) const
 {
-  return _freq[c];
+    return _freq[c];
 }
 
 float Stats::getTotalLoad() const
 {
-  float ret = 0;
-  for (size_t i = 0; i < COUNTER_COUNT; i++)
-  {
-    if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) continue;
-    ret += getLoad((StatCounter)i);
-  }
-  return ret;
+    float ret = 0;
+    for (size_t i = 0; i < COUNTER_COUNT; i++) {
+        if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) continue;
+        ret += getLoad((StatCounter)i);
+    }
+    return ret;
 }
 
 float Stats::getTotalTime() const
 {
-  float ret = 0;
-  for (size_t i = 0; i < COUNTER_COUNT; i++)
-  {
-    if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) continue;
-    ret += getTime((StatCounter)i);
-  }
-  return ret;
+    float ret = 0;
+    for (size_t i = 0; i < COUNTER_COUNT; i++) {
+        if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) continue;
+        ret += getTime((StatCounter)i);
+    }
+    return ret;
 }
 
 float Stats::getCpuLoad() const
 {
-  float cpu0 = getLoad(COUNTER_CPU_0);
-  float cpu1 = getLoad(COUNTER_CPU_1);
-  float maxLoad = std::max(cpu0, cpu1);
-  float minLoad = std::min(cpu0, cpu1);
-  float alpha = maxLoad / (minLoad + maxLoad);
-  return alpha * maxLoad + (1.f - alpha) * minLoad;
+    float cpu0 = getLoad(COUNTER_CPU_0);
+    float cpu1 = getLoad(COUNTER_CPU_1);
+    float maxLoad = std::max(cpu0, cpu1);
+    float minLoad = std::min(cpu0, cpu1);
+    float alpha = maxLoad / (minLoad + maxLoad);
+    return alpha * maxLoad + (1.f - alpha) * minLoad;
 }
 
 float Stats::getCpuTime() const
 {
-  return getTime(COUNTER_CPU_0) + getTime(COUNTER_CPU_1);
+    return getTime(COUNTER_CPU_0) + getTime(COUNTER_CPU_1);
 }
 
 const char* Stats::getName(StatCounter c) const
 {
-  // clang-format off
+    // clang-format off
   switch (c)
   {
     case COUNTER_GYRO_READ: return "gyro_r";
@@ -154,7 +150,7 @@ const char* Stats::getName(StatCounter c) const
     case COUNTER_CPU_1: return " cpu_1";
     default: return "unknwn";
   }
-  // clang-format on
+    // clang-format on
 }
 
 } // namespace Espfc::Utils

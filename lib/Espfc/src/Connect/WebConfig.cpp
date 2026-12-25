@@ -5,8 +5,8 @@
 #include <Arduino.h>
 
 #ifdef ESP32
-#include <WiFi.h>
 #include <WebServer.h>
+#include <WiFi.h>
 #endif
 
 #include "Connect/Cli.hpp"
@@ -31,46 +31,71 @@ constexpr size_t REPLY_MAX = 512;
 class HexStream : public Stream::ReadWritable
 {
 public:
-  void clear()
-  {
-    _len = 0;
-    _buf[0] = '\0';
-  }
+    void clear()
+    {
+        _len = 0;
+        _buf[0] = '\0';
+    }
 
-  size_t write(uint8_t c) override
-  {
-    if (_len >= REPLY_MAX) return 0;
-    _buf[_len++] = static_cast<char>(c);
-    _buf[_len] = '\0';
-    return 1;
-  }
+    size_t write(uint8_t c) override
+    {
+        if (_len >= REPLY_MAX) return 0;
+        _buf[_len++] = static_cast<char>(c);
+        _buf[_len] = '\0';
+        return 1;
+    }
 
-  size_t write(const uint8_t* data, size_t len) override
-  {
-    size_t i = 0;
-    for (; i < len && _len < REPLY_MAX; i++) _buf[_len++] = static_cast<char>(data[i]);
-    _buf[_len] = '\0';
-    return i;
-  }
+    size_t write(const uint8_t* data, size_t len) override
+    {
+        size_t i = 0;
+        for (; i < len && _len < REPLY_MAX; i++)
+            _buf[_len++] = static_cast<char>(data[i]);
+        _buf[_len] = '\0';
+        return i;
+    }
 
-  int availableForWrite() override { return (int)(REPLY_MAX - _len); }
-  void flush() override {}
-  bool isTxFifoEmpty() override { return true; }
+    int availableForWrite() override
+    {
+        return (int)(REPLY_MAX - _len);
+    }
+    void flush() override {}
+    bool isTxFifoEmpty() override
+    {
+        return true;
+    }
 
-  int available() override { return 0; }
-  int read() override { return -1; }
-  size_t readMany(uint8_t*, size_t) override { return 0; }
-  int peek() override { return -1; }
+    int available() override
+    {
+        return 0;
+    }
+    int read() override
+    {
+        return -1;
+    }
+    size_t readMany(uint8_t*, size_t) override
+    {
+        return 0;
+    }
+    int peek() override
+    {
+        return -1;
+    }
 
-  void begin(const Hal::SerialDeviceConfig&) override {}
-  void updateBaudRate(int) override {}
+    void begin(const Hal::SerialDeviceConfig&) override {}
+    void updateBaudRate(int) override {}
 
-  const char* data() const { return _buf; }
-  size_t length() const { return _len; }
+    const char* data() const
+    {
+        return _buf;
+    }
+    size_t length() const
+    {
+        return _len;
+    }
 
 private:
-  char _buf[REPLY_MAX + 1];
-  size_t _len = 0;
+    char _buf[REPLY_MAX + 1];
+    size_t _len = 0;
 };
 
 WebServer* server = nullptr;
@@ -81,71 +106,65 @@ bool active = false;
 
 int hexVal(char c)
 {
-  if (c >= '0' && c <= '9') return c - '0';
-  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-  return -1;
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
 }
 
 void sendHex(int code, const char* text)
 {
-  server->send(code, "text/plain", text);
+    server->send(code, "text/plain", text);
 }
 
 // POST /msp, body is the request frame in hex, answer is the reply frame in hex
 void onMsp()
 {
-  const String& in = server->arg("plain");
-  const size_t n = in.length();
-  if (n == 0 || n > BODY_MAX * 2 || (n & 1))
-  {
-    sendHex(400, "ERR bad length");
-    return;
-  }
-
-  size_t bytes = 0;
-  for (size_t i = 0; i < n; i += 2)
-  {
-    const int hi = hexVal(in[i]);
-    const int lo = hexVal(in[i + 1]);
-    if (hi < 0 || lo < 0)
-    {
-      sendHex(400, "ERR bad hex");
-      return;
+    const String& in = server->arg("plain");
+    const size_t n = in.length();
+    if (n == 0 || n > BODY_MAX * 2 || (n & 1)) {
+        sendHex(400, "ERR bad length");
+        return;
     }
-    body[bytes++] = (uint8_t)((hi << 4) | lo);
-  }
 
-  sink.clear();
-  MspMessage msg;
-  bool replied = false;
-  for (size_t i = 0; i < bytes; i++)
-  {
-    if (!processor->parse((char)body[i], msg)) continue;
-    if (!msg.isReady() || !msg.isCmd()) continue;
-    MspResponse r;
-    processor->processCommand(msg, r, sink);
-    processor->sendResponse(r, sink);
-    replied = true;
-  }
+    size_t bytes = 0;
+    for (size_t i = 0; i < n; i += 2) {
+        const int hi = hexVal(in[i]);
+        const int lo = hexVal(in[i + 1]);
+        if (hi < 0 || lo < 0) {
+            sendHex(400, "ERR bad hex");
+            return;
+        }
+        body[bytes++] = (uint8_t)((hi << 4) | lo);
+    }
 
-  if (!replied)
-  {
-    sendHex(400, "ERR no complete frame");
-    return;
-  }
+    sink.clear();
+    MspMessage msg;
+    bool replied = false;
+    for (size_t i = 0; i < bytes; i++) {
+        if (!processor->parse((char)body[i], msg)) continue;
+        if (!msg.isReady() || !msg.isCmd()) continue;
+        MspResponse r;
+        processor->processCommand(msg, r, sink);
+        processor->sendResponse(r, sink);
+        replied = true;
+    }
 
-  static const char digits[] = "0123456789abcdef";
-  char out[REPLY_MAX * 2 + 1];
-  const size_t len = sink.length();
-  for (size_t i = 0; i < len; i++)
-  {
-    const uint8_t b = (uint8_t)sink.data()[i];
-    out[i * 2] = digits[b >> 4];
-    out[i * 2 + 1] = digits[b & 0x0F];
-  }
-  out[len * 2] = '\0';
-  sendHex(200, out);
+    if (!replied) {
+        sendHex(400, "ERR no complete frame");
+        return;
+    }
+
+    static const char digits[] = "0123456789abcdef";
+    char out[REPLY_MAX * 2 + 1];
+    const size_t len = sink.length();
+    for (size_t i = 0; i < len; i++) {
+        const uint8_t b = (uint8_t)sink.data()[i];
+        out[i * 2] = digits[b >> 4];
+        out[i * 2 + 1] = digits[b & 0x0F];
+    }
+    out[len * 2] = '\0';
+    sendHex(200, out);
 }
 
 // the whole ui lives in flash next to this file, no filesystem involved
@@ -406,80 +425,89 @@ ping().then(()=>{poll();loadOsd();loaded.osd=1;loadDev();loaded.dev=1;});
 class TextSink : public Stream::Writable
 {
 public:
-  size_t write(uint8_t c) override
-  {
-    _out += static_cast<char>(c);
-    return 1;
-  }
-  size_t write(const uint8_t* buffer, size_t size) override
-  {
-    _out.append(reinterpret_cast<const char*>(buffer), size);
-    return size;
-  }
-  int availableForWrite() override { return 512; }
-  void flush() override {}
-  bool isTxFifoEmpty() override { return true; }
-  const std::string& str() const { return _out; }
+    size_t write(uint8_t c) override
+    {
+        _out += static_cast<char>(c);
+        return 1;
+    }
+    size_t write(const uint8_t* buffer, size_t size) override
+    {
+        _out.append(reinterpret_cast<const char*>(buffer), size);
+        return size;
+    }
+    int availableForWrite() override
+    {
+        return 512;
+    }
+    void flush() override {}
+    bool isTxFifoEmpty() override
+    {
+        return true;
+    }
+    const std::string& str() const
+    {
+        return _out;
+    }
 
 private:
-  std::string _out;
+    std::string _out;
 };
 
 Model* g_cliModel = nullptr;
 
 void onCli()
 {
-  if (!g_cliModel)
-  {
-    sendHex(503, "ERR no model");
-    return;
-  }
-  // the body is a single line; the CLI needs '#' to enter cli mode and ctrl-d to leave
-  String line = server->arg("plain");
-  TextSink sink;
-  Stream::Printer printer(sink);
-  Cli shell(*g_cliModel);
-  CliCmd cmd;
-  shell.process('#', cmd, printer);
-  for (size_t i = 0; i < line.length(); i++) shell.process(line[i], cmd, printer);
-  shell.process('\n', cmd, printer);
-  shell.process(0x04, cmd, printer);
-  server->send(200, "text/plain", sink.str().c_str());
+    if (!g_cliModel) {
+        sendHex(503, "ERR no model");
+        return;
+    }
+    // the body is a single line; the CLI needs '#' to enter cli mode and ctrl-d to leave
+    String line = server->arg("plain");
+    TextSink sink;
+    Stream::Printer printer(sink);
+    Cli shell(*g_cliModel);
+    CliCmd cmd;
+    shell.process('#', cmd, printer);
+    for (size_t i = 0; i < line.length(); i++)
+        shell.process(line[i], cmd, printer);
+    shell.process('\n', cmd, printer);
+    shell.process(0x04, cmd, printer);
+    server->send(200, "text/plain", sink.str().c_str());
 }
 
 int WebConfig::start(Model& model)
 {
-  if (active) return 1;
-  if (server) return 0;
+    if (active) return 1;
+    if (server) return 0;
 
-  g_cliModel = &model;
-  processor = new MspProcessor(model); // kept alive, the parser holds partial state
+    g_cliModel = &model;
+    processor = new MspProcessor(model); // kept alive, the parser holds partial state
 
-  WiFi.mode(WIFI_AP);
-  WiFi.softAP("ESPFC-AIO-OTA");
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP("ESPFC-AIO-OTA");
 
-  server = new WebServer(81);
-  server->on("/", HTTP_GET, []() { server->send_P(200, "text/html", PAGE); });
-  server->on("/msp", HTTP_POST, onMsp);
-  server->on("/cli", HTTP_POST, onCli);
-  server->on("/favicon.ico", HTTP_GET, []() { server->send(204, "text/plain", ""); });
-  server->onNotFound([]() { sendHex(404, "ERR not found"); });
-  server->begin();
+    server = new WebServer(81);
+    server->on("/", HTTP_GET, []() { server->send_P(200, "text/html", PAGE); });
+    server->on("/msp", HTTP_POST, onMsp);
+    server->on("/cli", HTTP_POST, onCli);
+    server->on("/favicon.ico", HTTP_GET, []() { server->send(204, "text/plain", ""); });
+    server->onNotFound([]() { sendHex(404, "ERR not found"); });
+    server->begin();
 
-  active = true;
-  return 1;
+    active = true;
+    return 1;
 }
 
 bool WebConfig::isActive()
 {
-  return active;
+    return active;
 }
 
 int WebConfig::update()
 {
-  if (!active) return 0;
-  server->handleClient();
-  return 1;
+    if (!active) return 0;
+    server->handleClient();
+    return 1;
 }
 
 } // namespace Espfc::Connect

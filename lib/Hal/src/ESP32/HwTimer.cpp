@@ -1,7 +1,8 @@
 #if defined(ESP32)
 
 #include "Hal/HwTimer.hpp"
-#if defined(ESP32S31)
+#include "Hal/Esp32Caps.hpp"
+#if defined(ESPFC_ESP32_IDF6)
 #include <driver/gptimer.h>
 #else
 #include <driver/timer.h>
@@ -11,115 +12,133 @@
 
 namespace Hal {
 
-#if defined(ESP32S31)
-static constexpr uint8_t S31_HWTIMER_MAX = 4;
-struct S31HwTimerCtx { HwTimer::Callback cb; void* arg; };
-static gptimer_handle_t s_hwtimer[S31_HWTIMER_MAX] = {};
-static S31HwTimerCtx s_hwtimer_ctx[S31_HWTIMER_MAX] = {};
+#if defined(ESPFC_ESP32_IDF6)
+static constexpr uint8_t HWTIMER_MAX = 4;
 
-static bool IRAM_ATTR s31HwTimerCb(gptimer_handle_t, const gptimer_alarm_event_data_t*, void* arg)
+struct HwTimerContext
 {
-  auto* ctx = static_cast<S31HwTimerCtx*>(arg);
-  return ctx->cb(ctx->arg);
+    HwTimer::Callback callback;
+    void* arg;
+};
+
+static gptimer_handle_t s_hwtimer[HWTIMER_MAX] = {};
+static HwTimerContext s_hwtimerContext[HWTIMER_MAX] = {};
+
+static bool IRAM_ATTR hwTimerCallback(gptimer_handle_t, const gptimer_alarm_event_data_t*, void* arg)
+{
+    auto* context = static_cast<HwTimerContext*>(arg);
+    return context->callback(context->arg);
+}
+
+static bool hwTimerBegin(uint8_t id, uint32_t intervalUs, HwTimer::Callback callback, void* arg)
+{
+    gptimer_handle_t handle = nullptr;
+    gptimer_config_t config = {};
+    config.clk_src = GPTIMER_CLK_SRC_DEFAULT;
+    config.direction = GPTIMER_COUNT_UP;
+    config.resolution_hz = 1000000UL;
+    if (gptimer_new_timer(&config, &handle) != ESP_OK) return false;
+
+    s_hwtimerContext[id] = {callback, arg};
+    gptimer_event_callbacks_t callbacks = {};
+    callbacks.on_alarm = hwTimerCallback;
+    gptimer_register_event_callbacks(handle, &callbacks, &s_hwtimerContext[id]);
+    gptimer_enable(handle);
+
+    gptimer_alarm_config_t alarm = {};
+    alarm.alarm_count = intervalUs;
+    alarm.reload_count = 0;
+    alarm.flags.auto_reload_on_alarm = 1;
+    if (gptimer_set_alarm_action(handle, &alarm) != ESP_OK || gptimer_start(handle) != ESP_OK) {
+        gptimer_disable(handle);
+        gptimer_del_timer(handle);
+        return false;
+    }
+
+    s_hwtimer[id] = handle;
+    return true;
+}
+
+static void hwTimerEnd(uint8_t id)
+{
+    gptimer_handle_t handle = s_hwtimer[id];
+    if (!handle) return;
+
+    gptimer_stop(handle);
+    gptimer_disable(handle);
+    gptimer_del_timer(handle);
+    s_hwtimer[id] = nullptr;
 }
 #endif
 
-#if !defined(ESP32S31)
+#if !defined(ESPFC_ESP32_IDF6)
 static inline timer_group_t timerGroup(uint8_t id)
 {
-  return static_cast<timer_group_t>(id / SOC_TIMER_GROUP_TIMERS_PER_GROUP);
+    return static_cast<timer_group_t>(id / SOC_TIMER_GROUP_TIMERS_PER_GROUP);
 }
 
 static inline timer_idx_t timerIdx(uint8_t id)
 {
-  return static_cast<timer_idx_t>(id % SOC_TIMER_GROUP_TIMERS_PER_GROUP);
+    return static_cast<timer_idx_t>(id % SOC_TIMER_GROUP_TIMERS_PER_GROUP);
 }
 #endif
 
 bool HwTimer::begin(uint32_t intervalUs, Callback callback, void* arg)
 {
-  if (_running || !callback || !intervalUs) return false;
-#if defined(ESP32S31)
-  if (_id >= S31_HWTIMER_MAX) return false;
+    if (_running || !callback || !intervalUs) return false;
+#if defined(ESPFC_ESP32_IDF6)
+    if (_id >= HWTIMER_MAX) return false;
 #else
-  if (_id >= SOC_TIMER_GROUP_TOTAL_TIMERS) return false;
+    if (_id >= SOC_TIMER_GROUP_TOTAL_TIMERS) return false;
 #endif
 
-  _callback = callback;
-  _arg = arg;
-  _interval = intervalUs;
+    _callback = callback;
+    _arg = arg;
+    _interval = intervalUs;
 
-#if defined(ESP32S31)
-  gptimer_handle_t h = nullptr;
-  gptimer_config_t config = {};
-  config.clk_src = GPTIMER_CLK_SRC_DEFAULT;
-  config.direction = GPTIMER_COUNT_UP;
-  config.resolution_hz = 1000000UL;
-  if (gptimer_new_timer(&config, &h) != ESP_OK) return false;
-  gptimer_event_callbacks_t cbs = {};
-  cbs.on_alarm = s31HwTimerCb;
-  s_hwtimer_ctx[_id] = { callback, arg };
-  gptimer_register_event_callbacks(h, &cbs, &s_hwtimer_ctx[_id]);
-  gptimer_enable(h);
-  gptimer_alarm_config_t alarm = {};
-  alarm.alarm_count = intervalUs;
-  alarm.reload_count = 0;
-  alarm.flags.auto_reload_on_alarm = 1;
-  if (gptimer_set_alarm_action(h, &alarm) != ESP_OK || gptimer_start(h) != ESP_OK)
-  {
-    gptimer_disable(h);
-    gptimer_del_timer(h);
-    return false;
-  }
-  s_hwtimer[_id] = h;
+#if defined(ESPFC_ESP32_IDF6)
+    if (!hwTimerBegin(_id, intervalUs, callback, arg)) return false;
 #else
-  const timer_group_t group = timerGroup(_id);
-  const timer_idx_t idx = timerIdx(_id);
+    const timer_group_t group = timerGroup(_id);
+    const timer_idx_t idx = timerIdx(_id);
 
-  timer_config_t config = {
-      .alarm_en = TIMER_ALARM_EN,
-      .counter_en = TIMER_PAUSE,
-      .intr_type = TIMER_INTR_LEVEL,
-      .counter_dir = TIMER_COUNT_UP,
-      .auto_reload = TIMER_AUTORELOAD_EN,
-      .divider = 80, // 1MHz tick from 80MHz APB clock
-  };
-  if (timer_init(group, idx, &config) != ESP_OK) return false;
-  timer_set_counter_value(group, idx, 0);
-  timer_set_alarm_value(group, idx, _interval);
-  timer_isr_callback_add(group, idx, _callback, _arg, ESP_INTR_FLAG_IRAM);
-  timer_enable_intr(group, idx);
-  timer_start(group, idx);
+    timer_config_t config = {
+        .alarm_en = TIMER_ALARM_EN,
+        .counter_en = TIMER_PAUSE,
+        .intr_type = TIMER_INTR_LEVEL,
+        .counter_dir = TIMER_COUNT_UP,
+        .auto_reload = TIMER_AUTORELOAD_EN,
+        .divider = 80, // 1MHz tick from 80MHz APB clock
+    };
+    if (timer_init(group, idx, &config) != ESP_OK) return false;
+    timer_set_counter_value(group, idx, 0);
+    timer_set_alarm_value(group, idx, _interval);
+    timer_isr_callback_add(group, idx, _callback, _arg, ESP_INTR_FLAG_IRAM);
+    timer_enable_intr(group, idx);
+    timer_start(group, idx);
 #endif
 
-  _running = true;
-  return true;
+    _running = true;
+    return true;
 }
 
 void HwTimer::end()
 {
-  if (!_running) return;
+    if (!_running) return;
 
-#if defined(ESP32S31)
-  gptimer_handle_t h = s_hwtimer[_id];
-  if (h)
-  {
-    gptimer_stop(h);
-    gptimer_disable(h);
-    gptimer_del_timer(h);
-    s_hwtimer[_id] = nullptr;
-  }
+#if defined(ESPFC_ESP32_IDF6)
+    hwTimerEnd(_id);
 #else
-  const timer_group_t group = timerGroup(_id);
-  const timer_idx_t idx = timerIdx(_id);
+    const timer_group_t group = timerGroup(_id);
+    const timer_idx_t idx = timerIdx(_id);
 
-  timer_pause(group, idx);
-  timer_disable_intr(group, idx);
-  timer_isr_callback_remove(group, idx);
-  timer_deinit(group, idx);
+    timer_pause(group, idx);
+    timer_disable_intr(group, idx);
+    timer_isr_callback_remove(group, idx);
+    timer_deinit(group, idx);
 #endif
 
-  _running = false;
+    _running = false;
 }
 
 } // namespace Hal

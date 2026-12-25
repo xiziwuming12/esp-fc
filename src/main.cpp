@@ -23,36 +23,34 @@ Task::Handle gyroTaskHandle = nullptr;
 
 bool ISR_CODE_ATTR gyroTimerIsr(void* args)
 {
-  return Task::notifyFromIsr(gyroTaskHandle);
+    return Task::notifyFromIsr(gyroTaskHandle);
 }
 
 void gyroTask(void* pvParameters)
 {
-  gyroTaskHandle = Task::currentHandle();
-  espfc.begin();
-  espfc.beginGyroTimer(gyroTimerIsr);
-  while (true)
-  {
-    Task::waitNotify(); // wait for timer isr notification
-    espfc.update(true);
-  }
+    gyroTaskHandle = Task::currentHandle();
+    espfc.begin();
+    espfc.beginGyroTimer(gyroTimerIsr);
+    while (true) {
+        Task::waitNotify(); // wait for timer isr notification
+        espfc.update(true);
+    }
 }
 
 void pidTask(void* pvParameters)
 {
-  while (true)
-  {
-    espfc.updateOther();
-  }
+    while (true) {
+        espfc.updateOther();
+    }
 }
 
 void setup()
 {
-  Task::disableIdleWatchdog();
-  espfc.load();
-  Task::create(gyroTask, "gyroTask", 8192, nullptr, Task::Priority::High, 1);
-  Task::create(pidTask, "pidTask", 8192, nullptr, Task::Priority::Low, 0);
-  Task::exitCurrent(); // delete arduino loop task
+    Task::disableIdleWatchdog();
+    espfc.load();
+    Task::create(gyroTask, "gyroTask", 8192, nullptr, Task::Priority::High, 1);
+    Task::create(pidTask, "pidTask", 8192, nullptr, Task::Priority::Low, 0);
+    Task::exitCurrent(); // delete arduino loop task
 }
 
 void loop() {}
@@ -66,25 +64,25 @@ volatile bool setup_done = false;
 // TODO: https://emalliab.wordpress.com/2021/04/18/raspberry-pi-pico-arduino-core-and-timers/
 void setup()
 {
-  espfc.load();
-  espfc.begin();
-  setup_done = true;
+    espfc.load();
+    espfc.begin();
+    setup_done = true;
 }
 
 void loop()
 {
-  espfc.update();
+    espfc.update();
 }
 
 void setup1()
 {
-  while (!setup_done)
-    ;
+    while (!setup_done)
+        ;
 }
 
 void loop1()
 {
-  espfc.updateOther();
+    espfc.updateOther();
 }
 
 #else
@@ -96,14 +94,14 @@ void loop1()
 // single core
 void setup()
 {
-  espfc.load();
-  espfc.begin();
+    espfc.load();
+    espfc.begin();
 }
 
 void loop()
 {
-  espfc.update();
-  espfc.updateOther();
+    espfc.update();
+    espfc.updateOther();
 }
 
 #endif

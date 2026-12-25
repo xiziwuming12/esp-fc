@@ -1,6 +1,8 @@
 #pragma once
 
-#if defined(ESP32C3) || defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
+#include "Hal/Esp32Caps.hpp"
+
+#if defined(ESPFC_ESP32_RISCV)
 
 #include "Hal/EscDriver.hpp"
 #include <cstddef>
@@ -10,92 +12,92 @@ namespace Hal::Detail {
 
 enum EscDriverTimer
 {
-  ESC_DRIVER_TIMER0,
-  ESC_DRIVER_TIMER1,
+    ESC_DRIVER_TIMER0,
+    ESC_DRIVER_TIMER1,
 };
 
 class EscDriverImpl
 {
 public:
-  class Slot
-  {
-  public:
-    Slot(): pin(-1), pulse(0) {}
-    int pin;
-    int pulse;
-    bool operator<(const Slot& rhs) const
+    class Slot
     {
-      if (!active())
-        return false;
-      else if (!rhs.active())
-        return true;
-      return this->pulse < rhs.pulse;
-    }
-    inline bool active() const
+    public:
+        Slot(): pin(-1), pulse(0) {}
+        int pin;
+        int pulse;
+        bool operator<(const Slot& rhs) const
+        {
+            if (!active())
+                return false;
+            else if (!rhs.active())
+                return true;
+            return this->pulse < rhs.pulse;
+        }
+        inline bool active() const
+        {
+            return pin != -1;
+        }
+    };
+
+    class Item
     {
-      return pin != -1;
-    }
-  };
+    public:
+        Item(): set_mask(0), clr_mask(0), ticks(0), last(0) {}
+        uint32_t set_mask; // pin set mask
+        uint32_t clr_mask; // pin clear mask
+        int32_t ticks;     // delay to next cycle
+        uint32_t last;
+        void reset()
+        {
+            *this = Item();
+        }
+    };
 
-  class Item
-  {
-  public:
-    Item(): set_mask(0), clr_mask(0), ticks(0), last(0) {}
-    uint32_t set_mask; // pin set mask
-    uint32_t clr_mask; // pin clear mask
-    int32_t ticks;     // delay to next cycle
-    uint32_t last;
-    void reset()
-    {
-      *this = Item();
-    }
-  };
+    using mask_t = uint32_t;
 
-  using mask_t = uint32_t;
+    EscDriverImpl();
 
-  EscDriverImpl();
-
-  bool begin(const EscConfig& conf);
-  void end();
-  bool attach(size_t channel, int pin, int pulse);
-  void write(size_t channel, int pulse);
-  void apply();
-  int pin(size_t channel) const;
-  uint32_t telemetry(size_t channel) const;
-  static bool handle(void* p);
+    bool begin(const EscConfig& conf);
+    void end();
+    bool attach(size_t channel, int pin, int pulse);
+    void write(size_t channel, int pulse);
+    void apply();
+    int pin(size_t channel) const;
+    uint32_t telemetry(size_t channel) const;
+    static bool handle(void* p);
 
 private:
-  void commit();
-  uint32_t usToTicks(uint32_t us);
-  uint32_t usToTicksReal(EscDriverTimer timer, uint32_t us);
-  int32_t minTicks(EscDriverTimer timer);
-  void dshotWrite();
+    void commit();
+    uint32_t usToTicks(uint32_t us);
+    uint32_t usToTicksReal(EscDriverTimer timer, uint32_t us);
+    int32_t minTicks(EscDriverTimer timer);
+    void dshotWrite();
 
-  static void _isr_init(EscDriverTimer timer, void* driver);
-  static bool _isr_wait(EscDriverTimer timer, const uint32_t ticks);
-  static void _isr_start(EscDriverTimer timer);
-  static void _isr_end(EscDriverTimer timer, void* p);
+    static void _isr_init(EscDriverTimer timer, void* driver);
+    static bool _isr_wait(EscDriverTimer timer, const uint32_t ticks);
+    static void _isr_start(EscDriverTimer timer);
+    static void _isr_end(EscDriverTimer timer, void* p);
 
-  volatile bool _busy;
-  bool _async;
-  EscProtocol _protocol;
-  int _rate;
-  EscDriverTimer _timer;
-  int32_t _interval;
-  int32_t _intervalMin; // for brushed
-  int32_t _intervalMax; // for brushed
+    volatile bool _busy;
+    bool _async;
+    EscProtocol _protocol;
+    int _rate;
+    EscDriverTimer _timer;
+    int32_t _interval;
+    int32_t _intervalMin; // for brushed
+    int32_t _intervalMax; // for brushed
 
-  int _dh;
-  int _dl;
+    int _dh;
+    int _dl;
 
-  Slot _slots[EscDriver::CHANNEL_COUNT];
-  Item _items[EscDriver::CHANNEL_COUNT * 2];
+    Slot _slots[EscDriver::CHANNEL_COUNT];
+    Item _items[EscDriver::CHANNEL_COUNT * 2];
 
-  volatile Item* _it;
-  const Item* _end;
+    volatile Item* _it;
+    const Item* _end;
 
-  mask_t dshotSetMask[EscDriver::DSHOT_BIT_COUNT];
-  mask_t dshotClrMask[EscDriver::DSHOT_BIT_COUNT * 2];
+    mask_t dshotSetMask[EscDriver::DSHOT_BIT_COUNT];
+    mask_t dshotClrMask[EscDriver::DSHOT_BIT_COUNT * 2];
 };
 
 } // namespace Hal::Detail

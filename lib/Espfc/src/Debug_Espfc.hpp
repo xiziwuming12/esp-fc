@@ -24,16 +24,16 @@ extern Stream::Printer _debugStream;
 template<typename T>
 void D(T t)
 {
-  _debugStream.println(t);
+    _debugStream.println(t);
 }
 
 // recursive variadic function
 template<typename T, typename... Args>
 void D(T t, Args... args)
 {
-  _debugStream.print(t);
-  _debugStream.print(' ');
-  D(args...);
+    _debugStream.print(t);
+    _debugStream.print(' ');
+    D(args...);
 }
 
 #else

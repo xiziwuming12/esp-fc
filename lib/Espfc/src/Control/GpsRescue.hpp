@@ -11,23 +11,23 @@ namespace Espfc::Control {
 class GpsRescue
 {
 public:
-  GpsRescue(Model& model): _model(model) {}
+    GpsRescue(Model& model): _model(model) {}
 
-  int begin();
-  int update();
+    int begin();
+    int update();
 
-  bool isActive() const
-  {
-    return _active;
-  }
+    bool isActive() const
+    {
+        return _active;
+    }
 
 private:
-  float throttleFromPercent(uint8_t percent) const;
-  void overrideInputs(float thrust, float pitch, float yaw);
+    float throttleFromPercent(uint8_t percent) const;
+    void overrideInputs(float thrust, float pitch, float yaw);
 
-  Model& _model;
-  bool _active = false;
-  uint32_t _startTime = 0;
+    Model& _model;
+    bool _active = false;
+    uint32_t _startTime = 0;
 };
 
 } // namespace Espfc::Control

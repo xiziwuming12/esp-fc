@@ -38,8 +38,8 @@
 #define LSM6DSO_VAL_CTRL2_G_ODR3332 0x09  // gyro 3332hz output data rate
 #define LSM6DSO_VAL_CTRL2_G_2000DPS 0x03  // gyro 2000dps scale
 #define LSM6DSO_VAL_CTRL3_C_BDU                                                                                        \
-  0x40 // (bit 6) output registers are not updated until MSB and LSB have been read (prevents MSB from being updated
-       // while burst reading LSB/MSB)
+    0x40 // (bit 6) output registers are not updated until MSB and LSB have been read (prevents MSB from being updated
+         // while burst reading LSB/MSB)
 #define LSM6DSO_VAL_CTRL3_C_H_LACTIVE 0x00    // (bit 5) interrupt pins active high
 #define LSM6DSO_VAL_CTRL3_C_PP_OD 0x00        // (bit 4) interrupt pins push/pull
 #define LSM6DSO_VAL_CTRL3_C_SIM 0x00          // (bit 3) SPI 4-wire interface mode
@@ -64,94 +64,95 @@ namespace Espfc::Device::Gyro {
 
 int GyroLSM6DSO::begin(Hal::BusDevice* bus)
 {
-  return begin(bus, LSM6DSOX_ADDRESS_FIRST) ? 1 : begin(bus, LSM6DSOX_ADDRESS_SECOND) ? 1 : 0;
+    return begin(bus, LSM6DSOX_ADDRESS_FIRST) ? 1 : begin(bus, LSM6DSOX_ADDRESS_SECOND) ? 1 : 0;
 }
 
 int GyroLSM6DSO::begin(Hal::BusDevice* bus, uint8_t addr)
 {
-  setBus(bus, addr);
+    setBus(bus, addr);
 
-  if (!testConnection()) return 0;
+    if (!testConnection()) return 0;
 
-  // reset device
-  _bus->writeMask(_addr, LSM6DSO_REG_CTRL3_C, LSM6DSO_MASK_CTRL3_C_RESET, 1);
-  delay(100);
+    // reset device
+    _bus->writeMask(_addr, LSM6DSO_REG_CTRL3_C, LSM6DSO_MASK_CTRL3_C_RESET, 1);
+    delay(100);
 
-  // Accel, 833hz ODR, 16G scale, use LPF1 output
-  _bus->writeByte(_addr, LSM6DSO_REG_CTRL1_XL,
-                  (LSM6DSO_VAL_CTRL1_XL_ODR833 << 4) | (LSM6DSO_VAL_CTRL1_XL_16G << 2) |
-                      (LSM6DSO_VAL_CTRL1_XL_LPF1 << 1));
-  delay(1);
+    // Accel, 833hz ODR, 16G scale, use LPF1 output
+    _bus->writeByte(_addr, LSM6DSO_REG_CTRL1_XL,
+                    (LSM6DSO_VAL_CTRL1_XL_ODR833 << 4) | (LSM6DSO_VAL_CTRL1_XL_16G << 2) |
+                        (LSM6DSO_VAL_CTRL1_XL_LPF1 << 1));
+    delay(1);
 
-  // Gyro, 6664hz ODR, 2000dps scale
-  _bus->writeByte(_addr, LSM6DSO_REG_CTRL2_G, (LSM6DSO_VAL_CTRL2_G_ODR6664 << 4) | (LSM6DSO_VAL_CTRL2_G_2000DPS << 2));
-  delay(1);
+    // Gyro, 6664hz ODR, 2000dps scale
+    _bus->writeByte(_addr, LSM6DSO_REG_CTRL2_G,
+                    (LSM6DSO_VAL_CTRL2_G_ODR6664 << 4) | (LSM6DSO_VAL_CTRL2_G_2000DPS << 2));
+    delay(1);
 
-  // latch LSB/MSB during reads; set interrupt pins active high; set interrupt pins push/pull; set 4-wire SPI; enable
-  // auto-increment burst reads
-  _bus->writeMask(_addr, LSM6DSO_REG_CTRL3_C, LSM6DSO_MASK_CTRL3_C,
-                  (LSM6DSO_VAL_CTRL3_C_BDU | LSM6DSO_VAL_CTRL3_C_H_LACTIVE | LSM6DSO_VAL_CTRL3_C_PP_OD |
-                   LSM6DSO_VAL_CTRL3_C_SIM | LSM6DSO_VAL_CTRL3_C_IF_INC));
+    // latch LSB/MSB during reads; set interrupt pins active high; set interrupt pins push/pull; set 4-wire SPI; enable
+    // auto-increment burst reads
+    _bus->writeMask(_addr, LSM6DSO_REG_CTRL3_C, LSM6DSO_MASK_CTRL3_C,
+                    (LSM6DSO_VAL_CTRL3_C_BDU | LSM6DSO_VAL_CTRL3_C_H_LACTIVE | LSM6DSO_VAL_CTRL3_C_PP_OD |
+                     LSM6DSO_VAL_CTRL3_C_SIM | LSM6DSO_VAL_CTRL3_C_IF_INC));
 
-  // enable accelerometer high performane mode; set gyro LPF1 cutoff to 335.5hz
-  _bus->writeMask(_addr, LSM6DSO_REG_CTRL4_C, LSM6DSO_MASK_CTRL4_C, (LSM6DSO_VAL_CTRL4_C_LPF1_SEL_G));
+    // enable accelerometer high performane mode; set gyro LPF1 cutoff to 335.5hz
+    _bus->writeMask(_addr, LSM6DSO_REG_CTRL4_C, LSM6DSO_MASK_CTRL4_C, (LSM6DSO_VAL_CTRL4_C_LPF1_SEL_G));
 
-  // enable gyro LPF1
-  _bus->writeMask(_addr, LSM6DSO_REG_CTRL6_C, LSM6DSO_MASK_CTRL6_C,
-                  (LSM6DSO_VAL_CTRL6_C_XL_HM_MODE | LSM6DSO_VAL_CTRL6_C_FTYPE_335HZ));
+    // enable gyro LPF1
+    _bus->writeMask(_addr, LSM6DSO_REG_CTRL6_C, LSM6DSO_MASK_CTRL6_C,
+                    (LSM6DSO_VAL_CTRL6_C_XL_HM_MODE | LSM6DSO_VAL_CTRL6_C_FTYPE_335HZ));
 
-  // disable I3C interface
-  _bus->writeMask(_addr, LSM6DSO_REG_CTRL9_XL, LSM6DSO_MASK_CTRL9_XL, LSM6DSO_VAL_CTRL9_XL_I3C_DISABLE);
+    // disable I3C interface
+    _bus->writeMask(_addr, LSM6DSO_REG_CTRL9_XL, LSM6DSO_MASK_CTRL9_XL, LSM6DSO_VAL_CTRL9_XL_I3C_DISABLE);
 
-  return 1;
+    return 1;
 }
 
 GyroDeviceType GyroLSM6DSO::getType() const
 {
-  return GYRO_LSM6DSO;
+    return GYRO_LSM6DSO;
 }
 
 int FAST_CODE_ATTR GyroLSM6DSO::readGyro(VectorInt16& v)
 {
-  int16_t buffer[3] = {};
+    int16_t buffer[3] = {};
 
-  if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_G, 6, (uint8_t*)buffer) != 6) return 0;
+    if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_G, 6, (uint8_t*)buffer) != 6) return 0;
 
-  v.x = buffer[0];
-  v.y = buffer[1];
-  v.z = buffer[2];
+    v.x = buffer[0];
+    v.y = buffer[1];
+    v.z = buffer[2];
 
-  return 1;
+    return 1;
 }
 
 int GyroLSM6DSO::readAccel(VectorInt16& v)
 {
-  int16_t buffer[3] = {};
+    int16_t buffer[3] = {};
 
-  if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_XL, 6, (uint8_t*)buffer) != 6) return 0;
+    if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_XL, 6, (uint8_t*)buffer) != 6) return 0;
 
-  v.x = buffer[0];
-  v.y = buffer[1];
-  v.z = buffer[2];
+    v.x = buffer[0];
+    v.y = buffer[1];
+    v.z = buffer[2];
 
-  return 1;
+    return 1;
 }
 
 void GyroLSM6DSO::setDLPFMode(uint8_t mode) {}
 
 int GyroLSM6DSO::getRate() const
 {
-  return 6664;
+    return 6664;
 }
 
 void GyroLSM6DSO::setRate(int rate) {}
 
 bool GyroLSM6DSO::testConnection()
 {
-  uint8_t whoami = 0;
-  if (_bus->readByte(_addr, LSM6DSO_REG_WHO_AM_I, &whoami) != 1) return false;
-  setChipId(whoami);
-  return whoami == 0x6C || whoami == 0x69;
+    uint8_t whoami = 0;
+    if (_bus->readByte(_addr, LSM6DSO_REG_WHO_AM_I, &whoami) != 1) return false;
+    setChipId(whoami);
+    return whoami == 0x6C || whoami == 0x69;
 }
 
 } // namespace Espfc::Device::Gyro

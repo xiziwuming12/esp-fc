@@ -29,61 +29,61 @@
 class EspTwoWire
 {
 public:
-  void begin(int sda, int scl, uint32_t frequency = 0);
-  void setClock(uint32_t);
-  void setClockStretchLimit(uint32_t);
-  void beginTransmission(uint8_t);
-  void beginTransmission(int);
-  uint8_t endTransmission(void);
-  uint8_t endTransmission(uint8_t);
-  size_t requestFrom(uint8_t address, size_t size, bool sendStop);
-  uint8_t status();
+    void begin(int sda, int scl, uint32_t frequency = 0);
+    void setClock(uint32_t);
+    void setClockStretchLimit(uint32_t);
+    void beginTransmission(uint8_t);
+    void beginTransmission(int);
+    uint8_t endTransmission(void);
+    uint8_t endTransmission(uint8_t);
+    size_t requestFrom(uint8_t address, size_t size, bool sendStop);
+    uint8_t status();
 
-  uint8_t requestFrom(uint8_t, uint8_t);
-  uint8_t requestFrom(uint8_t, uint8_t, uint8_t);
-  uint8_t requestFrom(int, int);
-  uint8_t requestFrom(int, int, int);
+    uint8_t requestFrom(uint8_t, uint8_t);
+    uint8_t requestFrom(uint8_t, uint8_t, uint8_t);
+    uint8_t requestFrom(int, int);
+    uint8_t requestFrom(int, int, int);
 
-  size_t write(uint8_t);
-  size_t write(const uint8_t*, size_t);
-  int available(void);
-  int read(void);
-  int peek(void);
-  void flush();
+    size_t write(uint8_t);
+    size_t write(const uint8_t*, size_t);
+    int available(void);
+    int read(void);
+    int peek(void);
+    void flush();
 
-  inline size_t write(unsigned long n)
-  {
-    return write((uint8_t)n);
-  }
+    inline size_t write(unsigned long n)
+    {
+        return write((uint8_t)n);
+    }
 
-  inline size_t write(long n)
-  {
-    return write((uint8_t)n);
-  }
+    inline size_t write(long n)
+    {
+        return write((uint8_t)n);
+    }
 
-  inline size_t write(unsigned int n)
-  {
-    return write((uint8_t)n);
-  }
+    inline size_t write(unsigned int n)
+    {
+        return write((uint8_t)n);
+    }
 
-  inline size_t write(int n)
-  {
-    return write((uint8_t)n);
-  }
+    inline size_t write(int n)
+    {
+        return write((uint8_t)n);
+    }
 
 private:
-  static constexpr size_t ESPWIRE_BUFFER_LENGTH = 64;
+    static constexpr size_t ESPWIRE_BUFFER_LENGTH = 64;
 
-  uint8_t rxBuffer[ESPWIRE_BUFFER_LENGTH]{};
-  size_t rxBufferIndex = 0;
-  size_t rxBufferLength = 0;
+    uint8_t rxBuffer[ESPWIRE_BUFFER_LENGTH]{};
+    size_t rxBufferIndex = 0;
+    size_t rxBufferLength = 0;
 
-  uint8_t txAddress = 0;
-  uint8_t txBuffer[ESPWIRE_BUFFER_LENGTH]{};
-  size_t txBufferIndex = 0;
-  size_t txBufferLength = 0;
+    uint8_t txAddress = 0;
+    uint8_t txBuffer[ESPWIRE_BUFFER_LENGTH]{};
+    size_t txBufferIndex = 0;
+    size_t txBufferLength = 0;
 
-  uint8_t transmitting = 0;
+    uint8_t transmitting = 0;
 };
 
 #if !defined(NO_GLOBAL_INSTANCES) && !defined(NO_GLOBAL_TWOWIRE)

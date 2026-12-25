@@ -7,11 +7,11 @@ namespace Espfc::Device::Gyro {
 class GyroMPU9250 : public GyroMPU6050
 {
 public:
-  GyroDeviceType getType() const override;
+    GyroDeviceType getType() const override;
 
-  void setDLPFMode(uint8_t mode) override;
+    void setDLPFMode(uint8_t mode) override;
 
-  bool testConnection() override;
+    bool testConnection() override;
 };
 
 } // namespace Espfc::Device::Gyro

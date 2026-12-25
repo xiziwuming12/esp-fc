@@ -2,10 +2,10 @@
 
 #include "Blackbox/Blackbox.hpp"
 #include "Connect/Buzzer.hpp"
+#include "Connect/OtaServer.hpp"
 #include "Control/Actuator.hpp"
 #include "Control/Controller.hpp"
 #include "Control/GpsRescue.hpp"
-#include "Connect/OtaServer.hpp"
 #include "Hardware.hpp"
 #include "Input.hpp"
 #include "Model.hpp"
@@ -19,37 +19,37 @@ namespace Espfc {
 class Espfc
 {
 public:
-  Espfc();
+    Espfc();
 
-  int load();
-  int begin();
-  int update(bool externalTrigger = false);
-  int updateOther();
+    int load();
+    int begin();
+    int update(bool externalTrigger = false);
+    int updateOther();
 
-  int getGyroInterval() const
-  {
-    return _model.state.gyro.timer.interval;
-  }
+    int getGyroInterval() const
+    {
+        return _model.state.gyro.timer.interval;
+    }
 
-  bool beginGyroTimer(Hal::HwTimer::Callback callback)
-  {
-    return _model.state.gyro.hwTimer.begin(getGyroInterval(), callback);
-  }
+    bool beginGyroTimer(Hal::HwTimer::Callback callback)
+    {
+        return _model.state.gyro.hwTimer.begin(getGyroInterval(), callback);
+    }
 
 private:
-  Model _model;
-  Hardware _hardware;
-  Control::Controller _controller;
-  TelemetryManager _telemetry;
-  Input _input;
-  Control::Actuator _actuator;
-  Control::GpsRescue _rescue;
-  SensorManager _sensor;
-  Output::Mixer _mixer;
-  Blackbox::Blackbox _blackbox;
-  Connect::Buzzer _buzzer;
-  SerialManager _serial;
-  uint32_t _loop_next;
+    Model _model;
+    Hardware _hardware;
+    Control::Controller _controller;
+    TelemetryManager _telemetry;
+    Input _input;
+    Control::Actuator _actuator;
+    Control::GpsRescue _rescue;
+    SensorManager _sensor;
+    Output::Mixer _mixer;
+    Blackbox::Blackbox _blackbox;
+    Connect::Buzzer _buzzer;
+    SerialManager _serial;
+    uint32_t _loop_next;
 };
 
 } // namespace Espfc

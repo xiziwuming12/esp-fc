@@ -26,32 +26,30 @@ static Hal::SerialUart uart1(1);
 
 static inline HardwareSerial& getPort(int index)
 {
-  switch (index)
-  {
-    case 1:
-      return Serial1;
-  }
-  return Serial;
+    switch (index) {
+        case 1:
+            return Serial1;
+    }
+    return Serial;
 }
 
 namespace Hal {
 
 SerialUart* getSerialUart(int index)
 {
-  switch (index)
-  {
-    case 0:
-      return &uart0;
-    case 1:
-      return &uart1;
-  }
-  return nullptr;
+    switch (index) {
+        case 0:
+            return &uart0;
+        case 1:
+            return &uart1;
+    }
+    return nullptr;
 }
 
 static inline uint32_t targetSerialConfigFlags(const SerialDeviceConfig& conf)
 {
-  uint32_t sc = 0;
-  // clang-format off
+    uint32_t sc = 0;
+    // clang-format off
   switch(conf.data_bits)
   {
     case 8: sc |= UART_NB_BIT_8; break;
@@ -73,124 +71,124 @@ static inline uint32_t targetSerialConfigFlags(const SerialDeviceConfig& conf)
     case SDC_SERIAL_STOP_BITS_1:  sc |= UART_NB_STOP_BIT_1;  break;
     default: break;
   }
-  // clang-format on
-  return sc;
+    // clang-format on
+    return sc;
 }
 
 void SerialUart::begin(const SerialDeviceConfig& conf)
 {
-  uint32_t sc = targetSerialConfigFlags(conf);
-  const bool isUart0 = _index == 0;
-  getPort(_index).begin(conf.baud, (SerialConfig)sc, isUart0 ? SERIAL_FULL : SERIAL_TX_ONLY, isUart0 ? 1 : 2,
-                        conf.inverted);
+    uint32_t sc = targetSerialConfigFlags(conf);
+    const bool isUart0 = _index == 0;
+    getPort(_index).begin(conf.baud, (SerialConfig)sc, isUart0 ? SERIAL_FULL : SERIAL_TX_ONLY, isUart0 ? 1 : 2,
+                          conf.inverted);
 }
 
 void SerialUart::updateBaudRate(int baud)
 {
-  getPort(_index).updateBaudRate(baud);
+    getPort(_index).updateBaudRate(baud);
 }
 
 int SerialUart::available()
 {
-  return getPort(_index).available();
+    return getPort(_index).available();
 }
 
 int SerialUart::read()
 {
-  return getPort(_index).read();
+    return getPort(_index).read();
 }
 
 size_t SerialUart::readMany(uint8_t* c, size_t l)
 {
-  return getPort(_index).read((char*)c, l);
+    return getPort(_index).read((char*)c, l);
 }
 
 int SerialUart::peek()
 {
-  return getPort(_index).peek();
+    return getPort(_index).peek();
 }
 
 void SerialUart::flush() {}
 
 size_t SerialUart::write(uint8_t c)
 {
-  return getPort(_index).write(c);
+    return getPort(_index).write(c);
 }
 
 size_t SerialUart::write(const uint8_t* c, size_t l)
 {
-  return getPort(_index).write(c, l);
+    return getPort(_index).write(c, l);
 }
 
 int SerialUart::availableForWrite()
 {
-  return getPort(_index).availableForWrite();
+    return getPort(_index).availableForWrite();
 }
 
 bool SerialUart::isTxFifoEmpty()
 {
-  return getPort(_index).availableForWrite() >= 0xff;
+    return getPort(_index).availableForWrite() >= 0xff;
 }
 
 #if defined(ESPFC_HAL_USB_CDC)
 
 SerialUsb* getSerialUsb()
 {
-  return &usb;
+    return &usb;
 }
 
 void SerialUsb::begin(const SerialDeviceConfig& conf)
 {
-  Serial.begin(conf.baud);
+    Serial.begin(conf.baud);
 }
 
 void SerialUsb::reenumerate() {}
 
 void SerialUsb::updateBaudRate(int baud)
 {
-  // noop
+    // noop
 }
 
 int SerialUsb::available()
 {
-  return Serial.available();
+    return Serial.available();
 }
 
 int SerialUsb::read()
 {
-  return Serial.read();
+    return Serial.read();
 }
 
 size_t SerialUsb::readMany(uint8_t* c, size_t l)
 {
-  return Serial.read((char*)c, l);
+    return Serial.read((char*)c, l);
 }
 
 int SerialUsb::peek()
 {
-  return Serial.peek();
+    return Serial.peek();
 }
 
 void SerialUsb::flush() {}
 
 size_t SerialUsb::write(uint8_t c)
 {
-  return Serial.write(c);
+    return Serial.write(c);
 }
 
 size_t SerialUsb::write(const uint8_t* c, size_t l)
 {
-  return Serial.write(c, l);
+    return Serial.write(c, l);
 }
 
 int SerialUsb::availableForWrite()
 {
-  return Serial.availableForWrite();
+    return Serial.availableForWrite();
 }
 
 bool SerialUsb::isTxFifoEmpty()
 {
-  return true;
+    return true;
 }
 
 #endif // defined(ESPFC_HAL_USB_CDC)

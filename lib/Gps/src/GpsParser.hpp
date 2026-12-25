@@ -8,13 +8,13 @@ namespace Gps {
 class UbxParser
 {
 public:
-  void parse(uint8_t c, UbxMessage& m);
+    void parse(uint8_t c, UbxMessage& m);
 };
 
 class NmeaParser
 {
 public:
-  void parse(uint8_t c, NmeaMessage& m);
+    void parse(uint8_t c, NmeaMessage& m);
 };
 
 } // namespace Gps

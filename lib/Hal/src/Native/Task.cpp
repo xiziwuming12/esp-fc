@@ -6,17 +6,17 @@ namespace Hal {
 
 bool Task::create(Function function, const char* name, size_t stackSize, void* arg, Priority priority, uint8_t core)
 {
-  return false;
+    return false;
 }
 
 Task::Handle Task::currentHandle()
 {
-  return nullptr;
+    return nullptr;
 }
 
 bool Task::notifyFromIsr(Handle handle)
 {
-  return false;
+    return false;
 }
 
 void Task::waitNotify() {}

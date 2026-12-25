@@ -11,27 +11,27 @@ static_assert(alignof(queue_t) <= QueuePicoSdkBase::STORAGE_ALIGN, "opaque stora
 
 static inline queue_t* handle(uint8_t* storage)
 {
-  return reinterpret_cast<queue_t*>(storage);
+    return reinterpret_cast<queue_t*>(storage);
 }
 
 void QueuePicoSdkBase::beginImpl()
 {
-  queue_init(handle(_storage), _elemSize, _count);
+    queue_init(handle(_storage), _elemSize, _count);
 }
 
 bool FAST_CODE_ATTR QueuePicoSdkBase::pushBytes(const void* src)
 {
-  return queue_try_add(handle(_storage), src);
+    return queue_try_add(handle(_storage), src);
 }
 
 bool FAST_CODE_ATTR QueuePicoSdkBase::popBytes(void* dst)
 {
-  return queue_try_remove(handle(_storage), dst);
+    return queue_try_remove(handle(_storage), dst);
 }
 
 size_t FAST_CODE_ATTR QueuePicoSdkBase::sizeImpl() const
 {
-  return queue_get_level(handle(const_cast<uint8_t*>(_storage)));
+    return queue_get_level(handle(const_cast<uint8_t*>(_storage)));
 }
 
 } // namespace Hal::Detail

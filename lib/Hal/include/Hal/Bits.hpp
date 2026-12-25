@@ -6,27 +6,27 @@ namespace Hal {
 
 inline bool getBit(uint8_t data, uint8_t bitNum)
 {
-  return data & (1 << bitNum);
+    return data & (1 << bitNum);
 }
 
 inline uint8_t setBit(uint8_t data, uint8_t bitNum, bool bitVal)
 {
-  data = (bitVal != 0) ? (data | (1 << bitNum)) : (data & ~(1 << bitNum));
-  return data;
+    data = (bitVal != 0) ? (data | (1 << bitNum)) : (data & ~(1 << bitNum));
+    return data;
 }
 
 inline uint8_t getMaskMsb(uint8_t bitStart, uint8_t bitLen)
 {
-  uint8_t mask = ((1 << bitLen) - 1) << (bitStart - bitLen + 1);
-  return mask;
+    uint8_t mask = ((1 << bitLen) - 1) << (bitStart - bitLen + 1);
+    return mask;
 }
 
 inline uint8_t setMasked(uint8_t data, uint8_t mask, uint8_t newData)
 {
-  newData &= mask; // zero all non-important bits in data
-  data &= ~(mask); // zero all important bits in existing byte
-  data |= newData; // combine data with existing byte
-  return data;
+    newData &= mask; // zero all non-important bits in data
+    data &= ~(mask); // zero all important bits in existing byte
+    data |= newData; // combine data with existing byte
+    return data;
 }
 
 /**
@@ -37,31 +37,31 @@ inline uint8_t setMasked(uint8_t data, uint8_t mask, uint8_t newData)
  */
 inline uint8_t getBitsMsb(uint8_t data, uint8_t bitStart, uint8_t bitLen)
 {
-  // 01101001 read byte
-  // 76543210 bit numbers
-  //    xxx   args: bitStart=4, length=3
-  //    010   masked
-  //   -> 010 shifted
-  uint8_t mask = ((1 << bitLen) - 1) << (bitStart - bitLen + 1);
-  data &= mask;
-  data >>= (bitStart - bitLen + 1);
-  return data;
+    // 01101001 read byte
+    // 76543210 bit numbers
+    //    xxx   args: bitStart=4, length=3
+    //    010   masked
+    //   -> 010 shifted
+    uint8_t mask = ((1 << bitLen) - 1) << (bitStart - bitLen + 1);
+    data &= mask;
+    data >>= (bitStart - bitLen + 1);
+    return data;
 }
 
 inline uint8_t setBitsMsb(uint8_t data, uint8_t bitStart, uint8_t bitLen, uint8_t bitVal)
 {
-  uint8_t mask = ((1 << bitLen) - 1) << (bitStart - bitLen + 1);
-  bitVal <<= (bitStart - bitLen + 1); // shift data into correct position
-  bitVal &= mask;                     // zero all non-important bits in data
-  data &= ~(mask);                    // zero all important bits in existing byte
-  data |= bitVal;                     // combine data with existing byte
-  return data;
+    uint8_t mask = ((1 << bitLen) - 1) << (bitStart - bitLen + 1);
+    bitVal <<= (bitStart - bitLen + 1); // shift data into correct position
+    bitVal &= mask;                     // zero all non-important bits in data
+    data &= ~(mask);                    // zero all important bits in existing byte
+    data |= bitVal;                     // combine data with existing byte
+    return data;
 }
 
 inline uint8_t getMaskLsb(uint8_t bitStart, uint8_t bitLen)
 {
-  uint8_t mask = ((1 << bitLen) - 1) << bitStart;
-  return mask;
+    uint8_t mask = ((1 << bitLen) - 1) << bitStart;
+    return mask;
 }
 
 /**
@@ -71,25 +71,25 @@ inline uint8_t getMaskLsb(uint8_t bitStart, uint8_t bitLen)
  */
 inline uint8_t getBitsLsb(uint8_t data, uint8_t bitStart, uint8_t bitLen)
 {
-  // 01101001 read byte
-  // 76543210 bit numbers
-  //   xxx   args: bitStart=4, length=3
-  //   101    masked
-  //   -> 101 shifted
-  uint8_t mask = ((1 << bitLen) - 1);
-  data >>= bitStart;
-  data &= mask;
-  return data;
+    // 01101001 read byte
+    // 76543210 bit numbers
+    //   xxx   args: bitStart=4, length=3
+    //   101    masked
+    //   -> 101 shifted
+    uint8_t mask = ((1 << bitLen) - 1);
+    data >>= bitStart;
+    data &= mask;
+    return data;
 }
 
 inline uint8_t setBitsLsb(uint8_t data, uint8_t bitStart, uint8_t bitLen, uint8_t bitVal)
 {
-  uint8_t mask = ((1 << bitLen) - 1) << bitStart;
-  bitVal <<= bitStart; // shift data into correct position
-  bitVal &= mask;      // zero all non-important bits in data
-  data &= ~(mask);     // zero all important bits in existing byte
-  data |= bitVal;      // combine data with existing byte
-  return data;
+    uint8_t mask = ((1 << bitLen) - 1) << bitStart;
+    bitVal <<= bitStart; // shift data into correct position
+    bitVal &= mask;      // zero all non-important bits in data
+    data &= ~(mask);     // zero all important bits in existing byte
+    data |= bitVal;      // combine data with existing byte
+    return data;
 }
 
 } // namespace Hal

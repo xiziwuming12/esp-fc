@@ -8,23 +8,23 @@
 class Rtqf
 {
 public:
-  Rtqf();
+    Rtqf();
 
-  void begin(float sampleFrequency);
-  void setKp(float kp);
+    void begin(float sampleFrequency);
+    void setKp(float kp);
 
-  void update(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz);
-  void update(float gx, float gy, float gz, float ax, float ay, float az);
+    void update(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz);
+    void update(float gx, float gy, float gz, float ax, float ay, float az);
 
-  const Quaternion& getQuaternion() const;
+    const Quaternion& getQuaternion() const;
 
 private:
-  void updatePoseFromAccelMag(float ax, float ay, float az, float mx, float my, float mz);
-  void applyRtqf(float gx, float gy, float gz);
+    void updatePoseFromAccelMag(float ax, float ay, float az, float mx, float my, float mz);
+    void applyRtqf(float gx, float gy, float gz);
 
-  Quaternion _quaternion{};
-  Quaternion _poseQ{};
-  float _dt;
-  float _slerpPower;
-  bool _first;
+    Quaternion _quaternion{};
+    Quaternion _poseQ{};
+    float _dt;
+    float _slerpPower;
+    bool _first;
 };

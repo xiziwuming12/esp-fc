@@ -8,21 +8,21 @@ namespace Espfc::Device::Gyro {
 
 GyroDeviceType GyroICM20602::getType() const
 {
-  return GYRO_ICM20602;
+    return GYRO_ICM20602;
 }
 
 void GyroICM20602::setDLPFMode(uint8_t mode)
 {
-  GyroMPU6050::setDLPFMode(mode);
-  _bus->writeByte(_addr, ICM20602_RA_ACCEL2_CONFIG, mode);
+    GyroMPU6050::setDLPFMode(mode);
+    _bus->writeByte(_addr, ICM20602_RA_ACCEL2_CONFIG, mode);
 }
 
 bool GyroICM20602::testConnection()
 {
-  uint8_t whoami = 0;
-  if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) return false;
-  setChipId(whoami);
-  return whoami == ICM20602_WHOAMI_DEFAULT_VALUE;
+    uint8_t whoami = 0;
+    if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) return false;
+    setChipId(whoami);
+    return whoami == ICM20602_WHOAMI_DEFAULT_VALUE;
 }
 
 } // namespace Espfc::Device::Gyro

@@ -67,99 +67,98 @@ namespace Espfc::Device::Mag {
 
 int MagHMC5883L::begin(Hal::BusDevice* bus)
 {
-  return begin(bus, HMC5883L_DEFAULT_ADDRESS);
+    return begin(bus, HMC5883L_DEFAULT_ADDRESS);
 }
 
 int MagHMC5883L::begin(Hal::BusDevice* bus, uint8_t addr)
 {
-  setBus(bus, addr);
+    setBus(bus, addr);
 
-  if (!testConnection()) return 0;
+    if (!testConnection()) return 0;
 
-  setMode(HMC5883L_MODE_CONTINUOUS);
-  setSampleAveraging(HMC5883L_AVERAGING_1);
-  setSampleRate(HMC5883L_RATE_75);
-  setGain(HMC5883L_GAIN_1090);
+    setMode(HMC5883L_MODE_CONTINUOUS);
+    setSampleAveraging(HMC5883L_AVERAGING_1);
+    setSampleRate(HMC5883L_RATE_75);
+    setGain(HMC5883L_GAIN_1090);
 
-  uint8_t buffer[6];
-  _bus->read(_addr, HMC5883L_RA_DATAX_H, 6, buffer);
+    uint8_t buffer[6];
+    _bus->read(_addr, HMC5883L_RA_DATAX_H, 6, buffer);
 
-  return 1;
+    return 1;
 }
 
 int MagHMC5883L::readMag(VectorInt16& v)
 {
-  uint8_t buffer[6] = {};
-  auto result = _bus->readFast(_addr, HMC5883L_RA_DATAX_H, 6, buffer);
-  if (_mode == HMC5883L_MODE_SINGLE)
-  {
-    _bus->writeByte(_addr, HMC5883L_RA_MODE,
-                    HMC5883L_MODE_SINGLE << (HMC5883L_MODEREG_BIT - HMC5883L_MODEREG_LENGTH + 1));
-  }
+    uint8_t buffer[6] = {};
+    auto result = _bus->readFast(_addr, HMC5883L_RA_DATAX_H, 6, buffer);
+    if (_mode == HMC5883L_MODE_SINGLE) {
+        _bus->writeByte(_addr, HMC5883L_RA_MODE,
+                        HMC5883L_MODE_SINGLE << (HMC5883L_MODEREG_BIT - HMC5883L_MODEREG_LENGTH + 1));
+    }
 
-  if (result == 6)
-  {
-    v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
-    v.z = (((int16_t)buffer[2]) << 8) | buffer[3];
-    v.y = (((int16_t)buffer[4]) << 8) | buffer[5];
-  }
+    if (result == 6) {
+        v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
+        v.z = (((int16_t)buffer[2]) << 8) | buffer[3];
+        v.y = (((int16_t)buffer[4]) << 8) | buffer[5];
+    }
 
-  return result == 6 ? 1 : 0;
+    return result == 6 ? 1 : 0;
 }
 
 const VectorFloat MagHMC5883L::convert(const VectorInt16& v) const
 {
-  const float scale = 1.f / 1090.f;
-  return VectorFloat{v} * scale;
+    const float scale = 1.f / 1090.f;
+    return VectorFloat{v} * scale;
 }
 
 int MagHMC5883L::getRate() const
 {
-  return 75;
+    return 75;
 }
 
 MagDeviceType MagHMC5883L::getType() const
 {
-  return MAG_HMC5883L;
+    return MAG_HMC5883L;
 }
 
 void MagHMC5883L::setSampleAveraging(uint8_t averaging)
 {
-  uint8_t res =
-      _bus->writeBits(_addr, HMC5883L_RA_CONFIG_A, HMC5883L_CRA_AVERAGE_BIT, HMC5883L_CRA_AVERAGE_LENGTH, averaging);
-  // D("hmc5883l:avg", averaging, res);
-  (void)res;
+    uint8_t res =
+        _bus->writeBits(_addr, HMC5883L_RA_CONFIG_A, HMC5883L_CRA_AVERAGE_BIT, HMC5883L_CRA_AVERAGE_LENGTH, averaging);
+    // D("hmc5883l:avg", averaging, res);
+    (void)res;
 }
 
 void MagHMC5883L::setSampleRate(uint8_t rate)
 {
-  uint8_t res = _bus->writeBits(_addr, HMC5883L_RA_CONFIG_A, HMC5883L_CRA_RATE_BIT, HMC5883L_CRA_RATE_LENGTH, rate);
-  // D("hmc5883l:rate", rate, res);
-  (void)res;
+    uint8_t res = _bus->writeBits(_addr, HMC5883L_RA_CONFIG_A, HMC5883L_CRA_RATE_BIT, HMC5883L_CRA_RATE_LENGTH, rate);
+    // D("hmc5883l:rate", rate, res);
+    (void)res;
 }
 
 void MagHMC5883L::setMode(uint8_t mode)
 {
-  _mode = mode; // track to tell if we have to clear bit 7 after a read
-  uint8_t res = _bus->writeByte(_addr, HMC5883L_RA_MODE, mode << (HMC5883L_MODEREG_BIT - HMC5883L_MODEREG_LENGTH + 1));
-  // D("hmc5883l:mode", mode, res);
-  (void)res;
+    _mode = mode; // track to tell if we have to clear bit 7 after a read
+    uint8_t res =
+        _bus->writeByte(_addr, HMC5883L_RA_MODE, mode << (HMC5883L_MODEREG_BIT - HMC5883L_MODEREG_LENGTH + 1));
+    // D("hmc5883l:mode", mode, res);
+    (void)res;
 }
 
 void MagHMC5883L::setGain(uint8_t gain)
 {
-  uint8_t res =
-      _bus->writeByte(_addr, HMC5883L_RA_CONFIG_B, gain << (HMC5883L_CRB_GAIN_BIT - HMC5883L_CRB_GAIN_LENGTH + 1));
-  // D("hmc5883l:gain", gain, res);
-  (void)res;
+    uint8_t res =
+        _bus->writeByte(_addr, HMC5883L_RA_CONFIG_B, gain << (HMC5883L_CRB_GAIN_BIT - HMC5883L_CRB_GAIN_LENGTH + 1));
+    // D("hmc5883l:gain", gain, res);
+    (void)res;
 }
 
 bool MagHMC5883L::testConnection()
 {
-  uint8_t buffer[3] = {};
-  if (_bus->read(_addr, HMC5883L_RA_ID_A, 3, buffer) != 3) return false;
-  setChipId(buffer[0]);
-  return buffer[0] == 'H' && buffer[1] == '4' && buffer[2] == '3';
+    uint8_t buffer[3] = {};
+    if (_bus->read(_addr, HMC5883L_RA_ID_A, 3, buffer) != 3) return false;
+    setChipId(buffer[0]);
+    return buffer[0] == 'H' && buffer[1] == '4' && buffer[2] == '3';
 }
 
 } // namespace Espfc::Device::Mag

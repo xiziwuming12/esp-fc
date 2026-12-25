@@ -10,15 +10,15 @@ namespace Espfc::Stream {
 class Writable
 {
 public:
-  virtual size_t write(uint8_t c) = 0;
-  virtual size_t write(const uint8_t* data, size_t len) = 0;
-  virtual int availableForWrite() = 0;
-  virtual void flush() = 0;
-  virtual bool isTxFifoEmpty() = 0;
+    virtual size_t write(uint8_t c) = 0;
+    virtual size_t write(const uint8_t* data, size_t len) = 0;
+    virtual int availableForWrite() = 0;
+    virtual void flush() = 0;
+    virtual bool isTxFifoEmpty() = 0;
 
 protected:
-  // Non virtual and protected on purpose: no vtable slot, no delete through base pointer.
-  ~Writable() = default;
+    // Non virtual and protected on purpose: no vtable slot, no delete through base pointer.
+    ~Writable() = default;
 };
 
 } // namespace Espfc::Stream

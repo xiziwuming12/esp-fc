@@ -11,23 +11,23 @@ namespace Hal::Detail {
 class PlainIndex
 {
 public:
-  uint32_t load() const
-  {
-    return _v;
-  }
+    uint32_t load() const
+    {
+        return _v;
+    }
 
-  uint32_t loadRelaxed() const
-  {
-    return _v;
-  }
+    uint32_t loadRelaxed() const
+    {
+        return _v;
+    }
 
-  void store(uint32_t v)
-  {
-    _v = v;
-  }
+    void store(uint32_t v)
+    {
+        _v = v;
+    }
 
 private:
-  uint32_t _v{0};
+    uint32_t _v{0};
 };
 
 #if defined(__ARM_ARCH_6M__)
@@ -38,26 +38,26 @@ private:
 class BarrierIndex
 {
 public:
-  uint32_t load() const
-  {
-    const uint32_t v = *static_cast<const volatile uint32_t*>(&_v);
-    __asm volatile("dmb" ::: "memory");
-    return v;
-  }
+    uint32_t load() const
+    {
+        const uint32_t v = *static_cast<const volatile uint32_t*>(&_v);
+        __asm volatile("dmb" ::: "memory");
+        return v;
+    }
 
-  uint32_t loadRelaxed() const
-  {
-    return *static_cast<const volatile uint32_t*>(&_v);
-  }
+    uint32_t loadRelaxed() const
+    {
+        return *static_cast<const volatile uint32_t*>(&_v);
+    }
 
-  void store(uint32_t v)
-  {
-    __asm volatile("dmb" ::: "memory");
-    *static_cast<volatile uint32_t*>(&_v) = v;
-  }
+    void store(uint32_t v)
+    {
+        __asm volatile("dmb" ::: "memory");
+        *static_cast<volatile uint32_t*>(&_v) = v;
+    }
 
 private:
-  alignas(4) uint32_t _v{0};
+    alignas(4) uint32_t _v{0};
 };
 
 using DefaultIndex = BarrierIndex;
@@ -67,26 +67,26 @@ using DefaultIndex = BarrierIndex;
 // Index based on lock free atomics, for targets with full atomic support.
 class AtomicIndex
 {
-  static_assert(std::atomic<uint32_t>::is_always_lock_free, "lock free atomics required");
+    static_assert(std::atomic<uint32_t>::is_always_lock_free, "lock free atomics required");
 
 public:
-  uint32_t load() const
-  {
-    return _v.load(std::memory_order_acquire);
-  }
+    uint32_t load() const
+    {
+        return _v.load(std::memory_order_acquire);
+    }
 
-  uint32_t loadRelaxed() const
-  {
-    return _v.load(std::memory_order_relaxed);
-  }
+    uint32_t loadRelaxed() const
+    {
+        return _v.load(std::memory_order_relaxed);
+    }
 
-  void store(uint32_t v)
-  {
-    _v.store(v, std::memory_order_release);
-  }
+    void store(uint32_t v)
+    {
+        _v.store(v, std::memory_order_release);
+    }
 
 private:
-  std::atomic<uint32_t> _v{0};
+    std::atomic<uint32_t> _v{0};
 };
 
 using DefaultIndex = std::conditional_t<MULTI_CORE, AtomicIndex, PlainIndex>;

@@ -1,10 +1,14 @@
 #if defined(ESP32)
 
 #include "Hal/RgbLed.hpp"
-#if defined(ESP32S31)
-// TODO: port to the new i2s driver on s31; the compile-trial target leaves the RGB led off
+#include "Hal/Esp32Caps.hpp"
+#if defined(ESPFC_ESP32_IDF6)
+// TODO: port to the new I2S driver; the RGB LED is disabled on this target for now.
 namespace Hal {
-void RgbLed::begin(int8_t pin) { _pin = pin; }
+void RgbLed::begin(int8_t pin)
+{
+    _pin = pin;
+}
 void RgbLed::write(const RgbColor&) {}
 } // namespace Hal
 #else
@@ -37,8 +41,8 @@ i2s_config_t i2s_config = {
     .use_apll = false,
     .tx_desc_auto_clear = false,
     .fixed_mclk = 0,
-    #if defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
-    // C6/C5/S31 的 IDF5+ i2s 头文件不再提供 I2S_MCLK_MULTIPLE_DEFAULT，384 是它原本的默认倍数
+#if defined(ESPFC_ESP32_GPIO_V2)
+    // Newer I2S headers dropped I2S_MCLK_MULTIPLE_DEFAULT; 384 was the old default.
     .mclk_multiple = I2S_MCLK_MULTIPLE_384,
 #else
     .mclk_multiple = I2S_MCLK_MULTIPLE_DEFAULT,
@@ -54,60 +58,59 @@ const uint16_t bitpatterns[4] = {0x88, 0x8e, 0xe8, 0xee};
 
 void ws2812_init(int8_t pin)
 {
-  pin_config.data_out_num = pin;
-  i2s_driver_install(I2S_NUM, &i2s_config, 0, nullptr);
-  i2s_set_pin(I2S_NUM, &pin_config);
-  i2s_zero_dma_buffer(I2S_NUM);
-  std::fill_n(out_buffer, SIZE_BUFFER, 0);
+    pin_config.data_out_num = pin;
+    i2s_driver_install(I2S_NUM, &i2s_config, 0, nullptr);
+    i2s_set_pin(I2S_NUM, &pin_config);
+    i2s_zero_dma_buffer(I2S_NUM);
+    std::fill_n(out_buffer, SIZE_BUFFER, 0);
 }
 
 void ws2812_write_pixel(uint8_t* buffer, const RgbColor& pixel)
 {
-  *buffer++ = bitpatterns[pixel.g >> 6 & 0x03];
-  *buffer++ = bitpatterns[pixel.g >> 4 & 0x03];
-  *buffer++ = bitpatterns[pixel.g >> 2 & 0x03];
-  *buffer++ = bitpatterns[pixel.g >> 0 & 0x03];
+    *buffer++ = bitpatterns[pixel.g >> 6 & 0x03];
+    *buffer++ = bitpatterns[pixel.g >> 4 & 0x03];
+    *buffer++ = bitpatterns[pixel.g >> 2 & 0x03];
+    *buffer++ = bitpatterns[pixel.g >> 0 & 0x03];
 
-  *buffer++ = bitpatterns[pixel.r >> 6 & 0x03];
-  *buffer++ = bitpatterns[pixel.r >> 4 & 0x03];
-  *buffer++ = bitpatterns[pixel.r >> 2 & 0x03];
-  *buffer++ = bitpatterns[pixel.r >> 0 & 0x03];
+    *buffer++ = bitpatterns[pixel.r >> 6 & 0x03];
+    *buffer++ = bitpatterns[pixel.r >> 4 & 0x03];
+    *buffer++ = bitpatterns[pixel.r >> 2 & 0x03];
+    *buffer++ = bitpatterns[pixel.r >> 0 & 0x03];
 
-  *buffer++ = bitpatterns[pixel.b >> 6 & 0x03];
-  *buffer++ = bitpatterns[pixel.b >> 4 & 0x03];
-  *buffer++ = bitpatterns[pixel.b >> 2 & 0x03];
-  *buffer++ = bitpatterns[pixel.b >> 0 & 0x03];
+    *buffer++ = bitpatterns[pixel.b >> 6 & 0x03];
+    *buffer++ = bitpatterns[pixel.b >> 4 & 0x03];
+    *buffer++ = bitpatterns[pixel.b >> 2 & 0x03];
+    *buffer++ = bitpatterns[pixel.b >> 0 & 0x03];
 }
 
 void ws2812_update(const RgbColor& color)
 {
-  size_t bytes_written = 0;
-  for (size_t i = 0; i < LED_NUMBER; i++)
-  {
-    ws2812_write_pixel(out_buffer + i * PIXEL_SIZE, color);
-  }
-  i2s_zero_dma_buffer(I2S_NUM);
-  i2s_write(I2S_NUM, out_buffer, SIZE_BUFFER, &bytes_written, portMAX_DELAY);
+    size_t bytes_written = 0;
+    for (size_t i = 0; i < LED_NUMBER; i++) {
+        ws2812_write_pixel(out_buffer + i * PIXEL_SIZE, color);
+    }
+    i2s_zero_dma_buffer(I2S_NUM);
+    i2s_write(I2S_NUM, out_buffer, SIZE_BUFFER, &bytes_written, portMAX_DELAY);
 }
 
 } // namespace
 
 void RgbLed::begin(int8_t pin)
 {
-  if (pin == -1) return;
+    if (pin == -1) return;
 
-  _pin = pin;
-  ws2812_init(_pin);
+    _pin = pin;
+    ws2812_init(_pin);
 }
 
 void RgbLed::write(const RgbColor& color)
 {
-  if (_pin == -1) return;
+    if (_pin == -1) return;
 
-  ws2812_update(color);
+    ws2812_update(color);
 }
 
 } // namespace Hal
-#endif // ESP32S31
+#endif // ESPFC_ESP32_IDF6
 
 #endif

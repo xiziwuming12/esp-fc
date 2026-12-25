@@ -1,6 +1,7 @@
 #if defined(ESP32)
 
 #include "Hal/Serial.hpp"
+#include "Hal/Esp32Caps.hpp"
 #include "Hal/FastCode.hpp"
 #include <Arduino.h>
 #include <soc/soc_caps.h>
@@ -54,21 +55,20 @@ static Hal::SerialUart uart2(2);
 
 static inline HardwareSerial& getPort(int index)
 {
-  switch (index)
-  {
+    switch (index) {
 #if SOC_UART_NUM > 1
-    case 1:
-      return Serial1;
+        case 1:
+            return Serial1;
 #endif
 #if SOC_UART_NUM > 2
-    case 2:
-      return Serial2;
+        case 2:
+            return Serial2;
 #endif
-  }
+    }
 #if defined(ESPFC_HAL_USB_CDC) // Serial used for USB CDC
-  return Serial0;
+    return Serial0;
 #else
-  return Serial;
+    return Serial;
 #endif
 }
 
@@ -78,26 +78,25 @@ static_assert(SERIAL_TX_BUF_LEN == SOC_UART_FIFO_LEN * 4);
 
 SerialUart* getSerialUart(int index)
 {
-  switch (index)
-  {
-    case 0:
-      return &uart0;
+    switch (index) {
+        case 0:
+            return &uart0;
 #if SOC_UART_NUM > 1
-    case 1:
-      return &uart1;
+        case 1:
+            return &uart1;
 #endif
 #if SOC_UART_NUM > 2
-    case 2:
-      return &uart2;
+        case 2:
+            return &uart2;
 #endif
-  }
-  return nullptr;
+    }
+    return nullptr;
 }
 
 static inline uint32_t targetSerialConfigFlags(const Hal::SerialDeviceConfig& conf)
 {
-  uint32_t sc = 0x8000000;
-  // clang-format off
+    uint32_t sc = 0x8000000;
+    // clang-format off
   switch(conf.data_bits)
   {
     case 8: sc |= SERIAL_UART_NB_BIT_8; break;
@@ -119,149 +118,149 @@ static inline uint32_t targetSerialConfigFlags(const Hal::SerialDeviceConfig& co
     case SDC_SERIAL_STOP_BITS_1:  sc |= SERIAL_UART_NB_STOP_BIT_1;  break;
     default: break;
   }
-  // clang-format on
-  return sc;
+    // clang-format on
+    return sc;
 }
 
 void SerialUart::begin(const SerialDeviceConfig& conf)
 {
-  uint32_t sc = targetSerialConfigFlags(conf);
-  getPort(_index).end();
-  getPort(_index).setTxBufferSize(SERIAL_TX_BUF_LEN);
-  getPort(_index).begin(conf.baud, sc, conf.rx_pin, conf.tx_pin, conf.inverted);
+    uint32_t sc = targetSerialConfigFlags(conf);
+    getPort(_index).end();
+    getPort(_index).setTxBufferSize(SERIAL_TX_BUF_LEN);
+    getPort(_index).begin(conf.baud, sc, conf.rx_pin, conf.tx_pin, conf.inverted);
 }
 
 void SerialUart::updateBaudRate(int baud)
 {
-  getPort(_index).updateBaudRate(baud);
+    getPort(_index).updateBaudRate(baud);
 }
 
 int FAST_CODE_ATTR SerialUart::available()
 {
-  return getPort(_index).available();
+    return getPort(_index).available();
 }
 
 int FAST_CODE_ATTR SerialUart::read()
 {
-  return getPort(_index).read();
+    return getPort(_index).read();
 }
 
 size_t FAST_CODE_ATTR SerialUart::readMany(uint8_t* c, size_t l)
 {
-  return getPort(_index).read((char*)c, l);
+    return getPort(_index).read((char*)c, l);
 }
 
 int FAST_CODE_ATTR SerialUart::peek()
 {
-  return getPort(_index).peek();
+    return getPort(_index).peek();
 }
 
 void SerialUart::flush() {}
 
 size_t FAST_CODE_ATTR SerialUart::write(uint8_t c)
 {
-  return getPort(_index).write(c);
+    return getPort(_index).write(c);
 }
 
 size_t FAST_CODE_ATTR SerialUart::write(const uint8_t* c, size_t l)
 {
-  return getPort(_index).write(c, l);
+    return getPort(_index).write(c, l);
 }
 
 int FAST_CODE_ATTR SerialUart::availableForWrite()
 {
-  return getPort(_index).availableForWrite();
+    return getPort(_index).availableForWrite();
 }
 
 bool FAST_CODE_ATTR SerialUart::isTxFifoEmpty()
 {
-  return getPort(_index).availableForWrite() >= 0xff;
+    return getPort(_index).availableForWrite() >= 0xff;
 }
 
 #if defined(ESPFC_HAL_USB_CDC)
 
 SerialUsb* getSerialUsb()
 {
-  return &usb;
+    return &usb;
 }
 
 void SerialUsb::begin(const SerialDeviceConfig& conf)
 {
 #if defined(ARDUINO_USB_MODE) && ARDUINO_USB_MODE
-  Serial.setTxBufferSize(SERIAL_TX_BUF_LEN);
+    Serial.setTxBufferSize(SERIAL_TX_BUF_LEN);
 #endif
-  Serial.begin(conf.baud);
+    Serial.begin(conf.baud);
 }
 
 void SerialUsb::reenumerate()
 {
 #if defined(SOC_USB_SERIAL_JTAG_SUPPORTED) && SOC_USB_SERIAL_JTAG_SUPPORTED
-#if defined(ESP32C6) || defined(ESP32C5) || defined(ESP32S31)
-  // C6/C5/S31 内部 USB PHY 的 D+ 就是 GPIO13，IDF5 的 C6 头文件里只留下这个专用名字
-  constexpr uint8_t usbDpPin = USB_INT_PHY0_DP_GPIO_NUM;
+#if defined(ESPFC_ESP32_GPIO_V2)
+    // Internal USB PHY D+ is GPIO13; newer IDF headers only expose this alias.
+    constexpr uint8_t usbDpPin = USB_INT_PHY0_DP_GPIO_NUM;
 #else
-  constexpr uint8_t usbDpPin = USB_DP_GPIO_NUM;
+    constexpr uint8_t usbDpPin = USB_DP_GPIO_NUM;
 #endif
-  CLEAR_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
-  Gpio::pinMode(usbDpPin, Gpio::Output);
-  Gpio::digitalWrite(usbDpPin, Gpio::Low);
+    CLEAR_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
+    Gpio::pinMode(usbDpPin, Gpio::Output);
+    Gpio::digitalWrite(usbDpPin, Gpio::Low);
 
-  delay(200);
+    delay(200);
 
-  Gpio::digitalWrite(usbDpPin, Gpio::High);
-  Gpio::pinMode(usbDpPin, Gpio::Input);
-  SET_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
+    Gpio::digitalWrite(usbDpPin, Gpio::High);
+    Gpio::pinMode(usbDpPin, Gpio::Input);
+    SET_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
 #endif
 }
 
 void SerialUsb::updateBaudRate(int baud)
 {
-  // noop
+    // noop
 }
 
 int FAST_CODE_ATTR SerialUsb::available()
 {
-  return Serial.available();
+    return Serial.available();
 }
 
 int FAST_CODE_ATTR SerialUsb::read()
 {
-  return Serial.read();
+    return Serial.read();
 }
 
 size_t FAST_CODE_ATTR SerialUsb::readMany(uint8_t* c, size_t l)
 {
-  return Serial.read((char*)c, l);
+    return Serial.read((char*)c, l);
 }
 
 int FAST_CODE_ATTR SerialUsb::peek()
 {
-  return Serial.peek();
+    return Serial.peek();
 }
 
 void SerialUsb::flush() {}
 
 size_t FAST_CODE_ATTR SerialUsb::write(uint8_t c)
 {
-  return write(&c, 1);
+    return write(&c, 1);
 }
 
 size_t FAST_CODE_ATTR SerialUsb::write(const uint8_t* c, size_t l)
 {
 #ifdef ESPFC_SERIAL_HWCDC
-  usbTxPending = true;
+    usbTxPending = true;
 #endif
-  return Serial.write(c, l);
+    return Serial.write(c, l);
 }
 
 int FAST_CODE_ATTR SerialUsb::availableForWrite()
 {
-  return Serial.availableForWrite();
+    return Serial.availableForWrite();
 }
 
 bool FAST_CODE_ATTR SerialUsb::isTxFifoEmpty()
 {
-  return true;
+    return true;
 }
 
 // Workarounds for HWCDC TX stalls, both released only by the next write:
@@ -270,16 +269,15 @@ bool FAST_CODE_ATTR SerialUsb::isTxFifoEmpty()
 void FAST_CODE_ATTR SerialUsb::completeTx()
 {
 #ifdef ESPFC_SERIAL_HWCDC
-  if (!usbTxPending || !Serial.isPlugged()) return;
-  if (Serial.availableForWrite() < HWCDC_TX_BUFFER_SIZE)
-  {
+    if (!usbTxPending || !Serial.isPlugged()) return;
+    if (Serial.availableForWrite() < HWCDC_TX_BUFFER_SIZE) {
+        usb_serial_jtag_ll_txfifo_flush();
+        usb_serial_jtag_ll_ena_intr_mask(USB_SERIAL_JTAG_INTR_SERIAL_IN_EMPTY);
+        return;
+    }
+    if (!usb_serial_jtag_ll_txfifo_writable()) return;
     usb_serial_jtag_ll_txfifo_flush();
-    usb_serial_jtag_ll_ena_intr_mask(USB_SERIAL_JTAG_INTR_SERIAL_IN_EMPTY);
-    return;
-  }
-  if (!usb_serial_jtag_ll_txfifo_writable()) return;
-  usb_serial_jtag_ll_txfifo_flush();
-  usbTxPending = false;
+    usbTxPending = false;
 #endif
 }
 

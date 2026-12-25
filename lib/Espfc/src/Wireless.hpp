@@ -14,39 +14,42 @@ namespace Espfc {
 
 class Wireless : public Hal::WifiListener
 {
-  enum Status
-  {
-    STOPPED,
-    STARTED,
-  };
+    enum Status
+    {
+        STOPPED,
+        STARTED,
+    };
 
 public:
-  Wireless(Model& model);
+    Wireless(Model& model);
 
-  int begin();
-  int update();
+    int begin();
+    int update();
 
-  void startAp();
-  int connect();
+    void startAp();
+    int connect();
 
-  // stream the MSP port talks to: mux of whichever transports are up
-  Stream::ReadWritable* stream() { return &_mux; }
+    // stream the MSP port talks to: mux of whichever transports are up
+    Stream::ReadWritable* stream()
+    {
+        return &_mux;
+    }
 
-  void onStaConnected(const char* ssid, int channel) override;
-  void onStaGotIp(const char* ip) override;
-  void onStaDisconnected() override;
-  void onApStaConnected(const uint8_t* mac) override;
+    void onStaConnected(const char* ssid, int channel) override;
+    void onStaGotIp(const char* ip) override;
+    void onStaDisconnected() override;
+    void onApStaConnected(const uint8_t* mac) override;
 
 private:
-  Model& _model;
-  Status _status;
-  Device::SerialDeviceAdapter<Hal::WifiClient> _adapter;
+    Model& _model;
+    Status _status;
+    Device::SerialDeviceAdapter<Hal::WifiClient> _adapter;
 #ifdef ESPFC_BT
-  Device::SerialDeviceAdapter<Hal::BtClient> _btAdapter;
+    Device::SerialDeviceAdapter<Hal::BtClient> _btAdapter;
 #endif
-  Device::SerialMux _mux;
-  bool _btSuppressed = false;
-  uint32_t _btResume = 0;
+    Device::SerialMux _mux;
+    bool _btSuppressed = false;
+    uint32_t _btResume = 0;
 };
 
 } // namespace Espfc

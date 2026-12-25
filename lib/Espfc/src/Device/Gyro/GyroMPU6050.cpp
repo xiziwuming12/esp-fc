@@ -96,144 +96,139 @@ namespace Espfc::Device::Gyro {
 
 int GyroMPU6050::begin(Hal::BusDevice* bus)
 {
-  return begin(bus, MPU6050_ADDRESS_FIRST) ? 1 : begin(bus, MPU6050_ADDRESS_SECOND);
+    return begin(bus, MPU6050_ADDRESS_FIRST) ? 1 : begin(bus, MPU6050_ADDRESS_SECOND);
 }
 
 int GyroMPU6050::begin(Hal::BusDevice* bus, uint8_t addr)
 {
-  setBus(bus, addr);
+    setBus(bus, addr);
 
-  if (!testConnection()) return 0;
+    if (!testConnection()) return 0;
 
-  uint8_t res = 0;
+    uint8_t res = 0;
 
-  res = _bus->writeByte(_addr, MPU6050_RA_PWR_MGMT_1, MPU6050_RESET);
-  delay(100);
+    res = _bus->writeByte(_addr, MPU6050_RA_PWR_MGMT_1, MPU6050_RESET);
+    delay(100);
 
-  // disable sleep mode and set clock source
-  res = _bus->writeByte(_addr, MPU6050_RA_PWR_MGMT_1, MPU6050_CLOCK_PLL_XGYRO);
-  delay(15);
+    // disable sleep mode and set clock source
+    res = _bus->writeByte(_addr, MPU6050_RA_PWR_MGMT_1, MPU6050_CLOCK_PLL_XGYRO);
+    delay(15);
 
-  // reset I2C master and sensors signal path
-  res = _bus->writeByte(_addr, MPU6050_USER_CTRL, MPU6050_I2C_MST_RESET | MPU6050_SIG_COND_RESET);
-  delay(15);
+    // reset I2C master and sensors signal path
+    res = _bus->writeByte(_addr, MPU6050_USER_CTRL, MPU6050_I2C_MST_RESET | MPU6050_SIG_COND_RESET);
+    delay(15);
 
-  // temporary force 1k gyro rate for mag initiation, will be overwritten in GyroSensor
-  // setDLPFMode(GYRO_DLPF_188);
-  // setRate(100);
+    // temporary force 1k gyro rate for mag initiation, will be overwritten in GyroSensor
+    // setDLPFMode(GYRO_DLPF_188);
+    // setRate(100);
 
-  setDLPFMode(GYRO_DLPF_256);
-  setRate(8000);
-  delay(10);
+    setDLPFMode(GYRO_DLPF_256);
+    setRate(8000);
+    delay(10);
 
-  // gyro range to 2000 deg/s
-  _bus->writeByte(_addr, MPU6050_RA_GYRO_CONFIG, MPU6050_GYRO_FS_2000 << 3);
+    // gyro range to 2000 deg/s
+    _bus->writeByte(_addr, MPU6050_RA_GYRO_CONFIG, MPU6050_GYRO_FS_2000 << 3);
 
-  // accel range to 16G
-  _bus->writeByte(_addr, MPU6050_RA_ACCEL_CONFIG, MPU6050_ACCEL_FS_16 << 3);
+    // accel range to 16G
+    _bus->writeByte(_addr, MPU6050_RA_ACCEL_CONFIG, MPU6050_ACCEL_FS_16 << 3);
 
-  bool isSpi = _bus->isSPI();
+    bool isSpi = _bus->isSPI();
 
-  uint8_t userCtrl = MPU6050_I2C_MST_EN;
-  if (isSpi)
-  {
-    userCtrl |= MPU6050_I2C_IF_DIS;
-  }
+    uint8_t userCtrl = MPU6050_I2C_MST_EN;
+    if (isSpi) {
+        userCtrl |= MPU6050_I2C_IF_DIS;
+    }
 
-  if (true)
-  {
-    // reset I2C master
-    //_bus->writeByte(_addr, MPU6050_USER_CTRL, MPU6050_I2C_MST_RESET);
+    if (true) {
+        // reset I2C master
+        //_bus->writeByte(_addr, MPU6050_USER_CTRL, MPU6050_I2C_MST_RESET);
 
-    // enable I2C master mode, and disable I2C
-    res = _bus->writeByte(_addr, MPU6050_USER_CTRL, userCtrl);
+        // enable I2C master mode, and disable I2C
+        res = _bus->writeByte(_addr, MPU6050_USER_CTRL, userCtrl);
 
-    // set the I2C bus speed to 400 kHz
-    res = _bus->writeByte(_addr, MPU6050_I2C_MST_CTRL, MPU6050_I2C_MST_400);
+        // set the I2C bus speed to 400 kHz
+        res = _bus->writeByte(_addr, MPU6050_I2C_MST_CTRL, MPU6050_I2C_MST_400);
 
-    // set i2c master delay and enable for slave 0
-    res = _bus->writeByte(_addr, MPU6050_I2C_SLV4_CTRL, MPU6050_I2C_MST_DLY_15);
-    res = _bus->writeByte(_addr, MPU6050_I2C_MST_DELAY_CTRL, MPU6050_I2C_DELAY_ES_SHADOW | MPU6050_I2C_SLV0_DLY_EN);
-  }
-  else
-  {
-    // enable I2C bypass mode
-    res = _bus->writeByte(_addr, MPU6050_INT_PIN_CFG, MPU6050_I2C_BYPASS_EN);
-  }
-  delay(10);
+        // set i2c master delay and enable for slave 0
+        res = _bus->writeByte(_addr, MPU6050_I2C_SLV4_CTRL, MPU6050_I2C_MST_DLY_15);
+        res = _bus->writeByte(_addr, MPU6050_I2C_MST_DELAY_CTRL, MPU6050_I2C_DELAY_ES_SHADOW | MPU6050_I2C_SLV0_DLY_EN);
+    } else {
+        // enable I2C bypass mode
+        res = _bus->writeByte(_addr, MPU6050_INT_PIN_CFG, MPU6050_I2C_BYPASS_EN);
+    }
+    delay(10);
 
-  (void)res;
+    (void)res;
 
-  return 1;
+    return 1;
 }
 
 GyroDeviceType GyroMPU6050::getType() const
 {
-  return GYRO_MPU6050;
+    return GYRO_MPU6050;
 }
 
 int FAST_CODE_ATTR GyroMPU6050::readGyro(VectorInt16& v)
 {
-  uint8_t buffer[6] = {};
+    uint8_t buffer[6] = {};
 
-  if (_bus->readFast(_addr, MPU6050_RA_GYRO_XOUT_H, 6, buffer) != 6) return 0;
+    if (_bus->readFast(_addr, MPU6050_RA_GYRO_XOUT_H, 6, buffer) != 6) return 0;
 
-  v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
-  v.y = (((int16_t)buffer[2]) << 8) | buffer[3];
-  v.z = (((int16_t)buffer[4]) << 8) | buffer[5];
+    v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
+    v.y = (((int16_t)buffer[2]) << 8) | buffer[3];
+    v.z = (((int16_t)buffer[4]) << 8) | buffer[5];
 
-  return 1;
+    return 1;
 }
 
 int GyroMPU6050::readAccel(VectorInt16& v)
 {
-  uint8_t buffer[6] = {};
+    uint8_t buffer[6] = {};
 
-  if (_bus->readFast(_addr, MPU6050_RA_ACCEL_XOUT_H, 6, buffer) != 6) return 0;
+    if (_bus->readFast(_addr, MPU6050_RA_ACCEL_XOUT_H, 6, buffer) != 6) return 0;
 
-  v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
-  v.y = (((int16_t)buffer[2]) << 8) | buffer[3];
-  v.z = (((int16_t)buffer[4]) << 8) | buffer[5];
+    v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
+    v.y = (((int16_t)buffer[2]) << 8) | buffer[3];
+    v.z = (((int16_t)buffer[4]) << 8) | buffer[5];
 
-  return 1;
+    return 1;
 }
 
 void GyroMPU6050::setDLPFMode(uint8_t mode)
 {
-  _dlpf = mode;
-  bool res = _bus->writeByte(_addr, MPU6050_RA_CONFIG, mode);
-  (void)res;
+    _dlpf = mode;
+    bool res = _bus->writeByte(_addr, MPU6050_RA_CONFIG, mode);
+    (void)res;
 }
 
 int GyroMPU6050::getRate() const
 {
-  switch (_dlpf)
-  {
-    case GYRO_DLPF_256:
-    case GYRO_DLPF_EX:
-      return 8000;
-  }
-  return 1000;
+    switch (_dlpf) {
+        case GYRO_DLPF_256:
+        case GYRO_DLPF_EX:
+            return 8000;
+    }
+    return 1000;
 }
 
 void GyroMPU6050::setRate(int rate)
 {
-  // The Sample Rate is generated by dividing the gyroscope output rate by SMPLRT_DIV:
-  // Sample Rate = Gyroscope Output Rate / (1 + SMPLRT_DIV)
-  // where Gyroscope Output Rate = 8kHz when the DLPF is disabled (DLPF_CFG = 0 or 7),
-  // and 1kHz when the DLPF is enabled (see Register 26).
-  // therefore: SMPLRT_DIV = (Gyroscope Output Rate / Sample Rate) - 1
-  const uint8_t divider = (getRate() / rate) - 1;
-  uint8_t res = _bus->writeByte(_addr, MPU6050_RA_SMPLRT_DIV, divider);
-  (void)res;
+    // The Sample Rate is generated by dividing the gyroscope output rate by SMPLRT_DIV:
+    // Sample Rate = Gyroscope Output Rate / (1 + SMPLRT_DIV)
+    // where Gyroscope Output Rate = 8kHz when the DLPF is disabled (DLPF_CFG = 0 or 7),
+    // and 1kHz when the DLPF is enabled (see Register 26).
+    // therefore: SMPLRT_DIV = (Gyroscope Output Rate / Sample Rate) - 1
+    const uint8_t divider = (getRate() / rate) - 1;
+    uint8_t res = _bus->writeByte(_addr, MPU6050_RA_SMPLRT_DIV, divider);
+    (void)res;
 }
 
 bool GyroMPU6050::testConnection()
 {
-  uint8_t whoami = 0;
-  if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) return false;
-  setChipId(whoami);
-  return whoami == 0x68 || whoami == 0x72;
+    uint8_t whoami = 0;
+    if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) return false;
+    setChipId(whoami);
+    return whoami == 0x68 || whoami == 0x72;
 }
 
 } // namespace Espfc::Device::Gyro

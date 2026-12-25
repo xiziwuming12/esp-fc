@@ -10,11 +10,11 @@ namespace Espfc::Stream {
 class ReadWritable : public Readable, public Writable
 {
 public:
-  virtual void begin(const Hal::SerialDeviceConfig& config) = 0;
-  virtual void updateBaudRate(int baud) = 0;
+    virtual void begin(const Hal::SerialDeviceConfig& config) = 0;
+    virtual void updateBaudRate(int baud) = 0;
 
 protected:
-  ~ReadWritable() = default;
+    ~ReadWritable() = default;
 };
 
 } // namespace Espfc::Stream

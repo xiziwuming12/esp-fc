@@ -11,8 +11,8 @@
 
 #ifndef ESPFC_VERSION
 #ifdef ESPFC_BT
-#define ESPFC_VERSION v6.0-allinone-beta5-bt
+#define ESPFC_VERSION v6.0 - allinone - beta5 - bt
 #else
-#define ESPFC_VERSION v6.0-allinone-beta5
+#define ESPFC_VERSION v6.0 - allinone - beta5
 #endif
 #endif

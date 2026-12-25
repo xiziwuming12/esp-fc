@@ -12,49 +12,48 @@ namespace Hal::Detail {
 class EscDriverImpl
 {
 public:
-  EscDriverImpl()
-  {
-    reset();
-  }
+    EscDriverImpl()
+    {
+        reset();
+    }
 
-  bool begin(const EscConfig& conf)
-  {
-    reset();
-    return true;
-  }
+    bool begin(const EscConfig& conf)
+    {
+        reset();
+        return true;
+    }
 
-  void end() {}
+    void end() {}
 
-  bool attach(size_t channel, int pin, int pulse)
-  {
-    _pins[channel] = pin;
-    return true;
-  }
+    bool attach(size_t channel, int pin, int pulse)
+    {
+        _pins[channel] = pin;
+        return true;
+    }
 
-  void write(size_t channel, int pulse) {}
+    void write(size_t channel, int pulse) {}
 
-  void apply() {}
+    void apply() {}
 
-  int pin(size_t channel) const
-  {
-    return _pins[channel];
-  }
+    int pin(size_t channel) const
+    {
+        return _pins[channel];
+    }
 
-  uint32_t telemetry(size_t channel) const
-  {
-    return 0;
-  }
+    uint32_t telemetry(size_t channel) const
+    {
+        return 0;
+    }
 
 private:
-  void reset()
-  {
-    for (auto& p : _pins)
+    void reset()
     {
-      p = -1;
+        for (auto& p : _pins) {
+            p = -1;
+        }
     }
-  }
 
-  int _pins[EscDriver::CHANNEL_COUNT];
+    int _pins[EscDriver::CHANNEL_COUNT];
 };
 
 } // namespace Hal::Detail

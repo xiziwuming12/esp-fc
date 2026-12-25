@@ -9,64 +9,64 @@ template<typename T>
 class SerialDeviceAdapter : public Stream::ReadWritable
 {
 public:
-  SerialDeviceAdapter(T& dev): _dev(dev) {}
-  void begin(const Hal::SerialDeviceConfig& conf) override
-  {
-    _dev.begin(conf);
-  }
+    SerialDeviceAdapter(T& dev): _dev(dev) {}
+    void begin(const Hal::SerialDeviceConfig& conf) override
+    {
+        _dev.begin(conf);
+    }
 
-  void updateBaudRate(int baud) override
-  {
-    _dev.updateBaudRate(baud);
-  };
+    void updateBaudRate(int baud) override
+    {
+        _dev.updateBaudRate(baud);
+    };
 
-  int available() override
-  {
-    return _dev.available();
-  }
+    int available() override
+    {
+        return _dev.available();
+    }
 
-  int read() override
-  {
-    return _dev.read();
-  }
+    int read() override
+    {
+        return _dev.read();
+    }
 
-  size_t readMany(uint8_t* c, size_t l) override
-  {
-    return _dev.readMany(c, l);
-  }
+    size_t readMany(uint8_t* c, size_t l) override
+    {
+        return _dev.readMany(c, l);
+    }
 
-  int peek() override
-  {
-    return _dev.peek();
-  }
+    int peek() override
+    {
+        return _dev.peek();
+    }
 
-  int availableForWrite() override
-  {
-    return _dev.availableForWrite();
-  }
+    int availableForWrite() override
+    {
+        return _dev.availableForWrite();
+    }
 
-  size_t write(uint8_t c) override
-  {
-    return _dev.write(c);
-  }
+    size_t write(uint8_t c) override
+    {
+        return _dev.write(c);
+    }
 
-  size_t write(const uint8_t* c, size_t l) override
-  {
-    return _dev.write(c, l);
-  }
+    size_t write(const uint8_t* c, size_t l) override
+    {
+        return _dev.write(c, l);
+    }
 
-  void flush() override
-  {
-    _dev.flush();
-  }
+    void flush() override
+    {
+        _dev.flush();
+    }
 
-  bool isTxFifoEmpty() override
-  {
-    return _dev.isTxFifoEmpty();
-  }
+    bool isTxFifoEmpty() override
+    {
+        return _dev.isTxFifoEmpty();
+    }
 
 private:
-  T& _dev;
+    T& _dev;
 };
 
 } // namespace Espfc::Device
