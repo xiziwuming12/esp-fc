@@ -6,7 +6,7 @@
 
 namespace Espfc::Rc {
 
-void FAST_CODE_ATTR Crsf::decodeRcData(uint16_t* channels, const CrsfData* frame)
+void FAST_CODE_ATTR Crsf::decodeRcData(uint16_t *channels, const CrsfData *frame)
 {
     channels[0] = convert(frame->chan0);
     channels[1] = convert(frame->chan1);
@@ -26,12 +26,12 @@ void FAST_CODE_ATTR Crsf::decodeRcData(uint16_t* channels, const CrsfData* frame
     channels[15] = convert(frame->chan15);
 }
 
-void FAST_CODE_ATTR Crsf::decodeRcDataShift8(uint16_t* channels, const CrsfData* frame)
+void FAST_CODE_ATTR Crsf::decodeRcDataShift8(uint16_t *channels, const CrsfData *frame)
 {
     // 8-bit
     // 0....... ...1.... ......2. ........ .3...... ....4... .......5 ........ ..6..... .....7.. ........
     // 8....... ...9.... ......A. ........ .B...... ....C... .......D ........ ..E..... .....F.. ........
-    const uint8_t* crsfData = reinterpret_cast<const uint8_t*>(frame);
+    const uint8_t *crsfData = reinterpret_cast<const uint8_t *>(frame);
     channels[0] = convert((crsfData[0] | crsfData[1] << 8) & 0x07FF);
     channels[1] = convert((crsfData[1] >> 3 | crsfData[2] << 5) & 0x07FF);
     channels[2] = convert((crsfData[2] >> 6 | crsfData[3] << 2 | crsfData[4] << 10) & 0x07FF);
@@ -80,21 +80,23 @@ void FAST_CODE_ATTR Crsf::decodeRcDataShift8(uint16_t* channels, const CrsfData*
   channels[15] = convert((crsfData[5] >> 5) & 0x07FF);
 }*/
 
-void Crsf::encodeRcData(CrsfMessage& msg, const CrsfData& data)
+void Crsf::encodeRcData(CrsfMessage &msg, const CrsfData &data)
 {
     msg.addr = CRSF_ADDRESS_FLIGHT_CONTROLLER;
     msg.type = CRSF_FRAMETYPE_RC_CHANNELS_PACKED;
     msg.size = sizeof(data) + 2;
-    std::memcpy(msg.payload, (void*)&data, sizeof(data));
+    std::memcpy(msg.payload, (void *)&data, sizeof(data));
     msg.payload[sizeof(data)] = crc(msg);
 }
 
-const uint8_t* Crsf::encodeMspData(CrsfMessage& msg, uint8_t origin, uint8_t version, uint8_t seq, bool start,
-                                   const uint8_t* begin, const uint8_t* end)
+const uint8_t *Crsf::encodeMspData(CrsfMessage &msg, uint8_t origin, uint8_t version, uint8_t seq, bool start,
+                                   const uint8_t *begin, const uint8_t *end)
 {
-    if (end < begin) end = begin;
+    if (end < begin) {
+        end = begin;
+    }
     const size_t fragmentLen = std::min<size_t>(CRSF_MSP_CHUNK_SIZE_MAX, end - begin);
-    const uint8_t* fragmentEnd = begin + fragmentLen;
+    const uint8_t *fragmentEnd = begin + fragmentLen;
 
     uint8_t status = 0;
     status |= (seq & CRSF_MSP_STATUS_SEQ_MASK);                // sequence number
@@ -111,7 +113,7 @@ const uint8_t* Crsf::encodeMspData(CrsfMessage& msg, uint8_t origin, uint8_t ver
     return fragmentEnd;
 }
 
-static inline void resetMessage(Connect::MspMessage& m)
+static inline void resetMessage(Connect::MspMessage &m)
 {
     m.state = Connect::MSP_STATE_IDLE;
     m.received = 0;
@@ -120,13 +122,17 @@ static inline void resetMessage(Connect::MspMessage& m)
 }
 
 template<typename HeaderType>
-static inline void fillMessage(const uint8_t* chunk, size_t chunkSize, Connect::MspMessage& m,
+static inline void fillMessage(const uint8_t *chunk, size_t chunkSize, Connect::MspMessage &m,
                                Connect::MspVersion version)
 {
     // chunk structure: [msp_header, msp_data...]
-    if (chunkSize < sizeof(HeaderType)) return;
-    const auto* hdr = reinterpret_cast<const HeaderType*>(chunk);
-    if (hdr->size > Connect::MSP_BUF_SIZE) return;
+    if (chunkSize < sizeof(HeaderType)) {
+        return;
+    }
+    const auto *hdr = reinterpret_cast<const HeaderType *>(chunk);
+    if (hdr->size > Connect::MSP_BUF_SIZE) {
+        return;
+    }
     m.cmd = hdr->cmd;
     m.version = version;
     m.dir = Connect::MSP_TYPE_CMD;
@@ -137,22 +143,22 @@ static inline void fillMessage(const uint8_t* chunk, size_t chunkSize, Connect::
     }
 }
 
-int FAST_CODE_ATTR Crsf::decodeMsp(const CrsfMessage& frame, Connect::MspMessage& m, uint8_t& origin)
+int FAST_CODE_ATTR Crsf::decodeMsp(const CrsfMessage &frame, Connect::MspMessage &m, uint8_t &origin)
 {
     // 0x7A, 0x7C
-    //   CRSF frame which wraps MSP request (‘$M<’ or ‘$X<’)
+    //   CRSF frame which wraps MSP request (`$M<` or `$X<`)
     //   Supported by Betaflight devices
     //   Supported devices will respond with 0x7B
 
     // 0x7B
-    //   CRSF frame which wraps MSP response (‘$M>’,’$X>’,‘$M!’,’$X!’)
+    //   CRSF frame which wraps MSP response (`$M>`,`$X>`,`$M!`,`$X!`)
     //   Supported by Betaflight devices
     //   Supported device will send this frame in response of MSP_Request (0x7A)
 
     // MSP frame over CRSF Payload packing:
     //   MSP frame is stripped from header ($ + M/X + [/]/!) and CRC
     //   Resulted MSP-body might be divided in chunks if it doesn't fit in one CRSF-frame.
-    //   A ‘Status’ byte is put before MSP-body in each CRSF-frame.
+    //   A `Status` byte is put before MSP-body in each CRSF-frame.
     //   Status byte consists of three parts:
     //     bits 0-3 represent cyclic sequence number of the CRSF frame;
     //     bit 4 checks if current MSP chunk is the beginning (or only) of a new frame (1 if true);
@@ -165,7 +171,7 @@ int FAST_CODE_ATTR Crsf::decodeMsp(const CrsfMessage& frame, Connect::MspMessage
     //   57 bytes.
     //     Minimum chunk length might by anything, but the first chunk must consist of size and function ID (i.e., 5
     //     bytes for MSPv2).
-    //   CRC of the MSP frame is not sent because it’s already protected by CRC of CRSF. If MSP CRC is needed,
+    //   CRC of the MSP frame is not sent because it`s already protected by CRC of CRSF. If MSP CRC is needed,
     //     it should be calculated at the receiving point.
     //   MSP-response must be sent to the origin of the MSP-request. It means that [destination] and [origin] bytes of
     //   CRSF-header
@@ -178,7 +184,7 @@ int FAST_CODE_ATTR Crsf::decodeMsp(const CrsfMessage& frame, Connect::MspMessage
         resetMessage(m);
         return 0;
     }
-    const uint8_t* chunk = frame.payload + 3; // skip dst, origin, status
+    const uint8_t *chunk = frame.payload + 3; // skip dst, origin, status
     const size_t chunkSize = frame.size - CRSF_MSP_OVERHEAD;
 
     // uint8_t dst = msg.payload[0];
@@ -231,7 +237,7 @@ uint16_t Crsf::convert(int v)
     // return Utils::mapi(v, 172, 1811, 988, 2012);
 }
 
-uint8_t Crsf::crc(const CrsfMessage& msg)
+uint8_t Crsf::crc(const CrsfMessage &msg)
 {
     // CRC includes type and payload
     uint8_t crc = Utils::crc8_dvb_s2(0, msg.type);

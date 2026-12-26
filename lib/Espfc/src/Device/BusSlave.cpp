@@ -13,7 +13,7 @@ namespace Espfc::Device {
 
 BusSlave::BusSlave() {}
 
-int BusSlave::begin(Hal::BusDevice* dev, uint8_t addr)
+int BusSlave::begin(Hal::BusDevice *dev, uint8_t addr)
 {
     setBus(dev, addr);
 
@@ -25,7 +25,7 @@ Hal::BusType BusSlave::getType() const
     return Hal::BUS_SLV;
 }
 
-int8_t BusSlave::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t BusSlave::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     // set slave 0 to the AK8963 and set for read
     if (!writeMaster(MPU6050_I2C_SLV0_ADDR, devAddr | 0x80)) {
@@ -50,13 +50,13 @@ int8_t BusSlave::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t*
 }
 
 // readFast() ignores devAddr and regAddr args and read ext sensor data reg from master
-int8_t FAST_CODE_ATTR BusSlave::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t FAST_CODE_ATTR BusSlave::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     return _bus->readFast(_addr, MPU6050_EXT_SENS_DATA_00, length, data);
 }
 
 // writes only one byte, length is ignored
-bool BusSlave::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t* data)
+bool BusSlave::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t *data)
 {
     // set slave 0 to the AK8963 and set for write
     if (!writeMaster(MPU6050_I2C_SLV0_ADDR, devAddr)) {
@@ -85,7 +85,7 @@ int8_t BusSlave::writeMaster(uint8_t regAddr, uint8_t data)
     return res;
 }
 
-int8_t BusSlave::readMaster(uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t BusSlave::readMaster(uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     return _bus->read(_addr, regAddr, length, data);
 }

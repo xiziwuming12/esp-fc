@@ -15,8 +15,7 @@
  e-mail   :  kristianl@tkjelectronics.com
  */
 
-#ifndef _Kalman_h_
-#define _Kalman_h_
+#pragma once
 
 class Kalman
 {
@@ -51,5 +50,3 @@ private:
 
     float P[2][2]; // Error covariance matrix - This is a 2x2 matrix
 };
-
-#endif

@@ -11,15 +11,15 @@ Hal::BusSPI _spi1(1);
 
 namespace Hal {
 
-BusSPI* getBusSPI(size_t index)
+BusSPI *getBusSPI(size_t index)
 {
     switch (index) {
-        case 0:
-            return &_spi0;
-        case 1:
-            return &_spi1;
-        default:
-            return nullptr;
+    case 0:
+        return &_spi0;
+    case 1:
+        return &_spi1;
+    default:
+        return nullptr;
     }
 }
 
@@ -36,25 +36,25 @@ int BusSPI::begin(int8_t sck, int8_t mosi, int8_t miso, int8_t ss)
     return 1;
 }
 
-int8_t BusSPI::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t BusSPI::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     // do nothing
     return 0;
 }
 
-int8_t BusSPI::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t BusSPI::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     // do nothing
     return 0;
 }
 
-bool BusSPI::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t* data)
+bool BusSPI::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t *data)
 {
     // do nothing
     return false;
 }
 
-void BusSPI::transfer(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t* in, uint8_t* out, uint32_t speed)
+void BusSPI::transfer(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t *in, uint8_t *out, uint32_t speed)
 {
     // do nothing
 }

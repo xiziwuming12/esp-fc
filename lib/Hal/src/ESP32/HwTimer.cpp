@@ -18,26 +18,28 @@ static constexpr uint8_t HWTIMER_MAX = 4;
 struct HwTimerContext
 {
     HwTimer::Callback callback;
-    void* arg;
+    void *arg;
 };
 
 static gptimer_handle_t s_hwtimer[HWTIMER_MAX] = {};
 static HwTimerContext s_hwtimerContext[HWTIMER_MAX] = {};
 
-static bool IRAM_ATTR hwTimerCallback(gptimer_handle_t, const gptimer_alarm_event_data_t*, void* arg)
+static bool IRAM_ATTR hwTimerCallback(gptimer_handle_t, const gptimer_alarm_event_data_t *, void *arg)
 {
-    auto* context = static_cast<HwTimerContext*>(arg);
+    auto *context = static_cast<HwTimerContext *>(arg);
     return context->callback(context->arg);
 }
 
-static bool hwTimerBegin(uint8_t id, uint32_t intervalUs, HwTimer::Callback callback, void* arg)
+static bool hwTimerBegin(uint8_t id, uint32_t intervalUs, HwTimer::Callback callback, void *arg)
 {
     gptimer_handle_t handle = nullptr;
     gptimer_config_t config = {};
     config.clk_src = GPTIMER_CLK_SRC_DEFAULT;
     config.direction = GPTIMER_COUNT_UP;
     config.resolution_hz = 1000000UL;
-    if (gptimer_new_timer(&config, &handle) != ESP_OK) return false;
+    if (gptimer_new_timer(&config, &handle) != ESP_OK) {
+        return false;
+    }
 
     s_hwtimerContext[id] = {callback, arg};
     gptimer_event_callbacks_t callbacks = {};
@@ -62,7 +64,9 @@ static bool hwTimerBegin(uint8_t id, uint32_t intervalUs, HwTimer::Callback call
 static void hwTimerEnd(uint8_t id)
 {
     gptimer_handle_t handle = s_hwtimer[id];
-    if (!handle) return;
+    if (!handle) {
+        return;
+    }
 
     gptimer_stop(handle);
     gptimer_disable(handle);
@@ -83,13 +87,19 @@ static inline timer_idx_t timerIdx(uint8_t id)
 }
 #endif
 
-bool HwTimer::begin(uint32_t intervalUs, Callback callback, void* arg)
+bool HwTimer::begin(uint32_t intervalUs, Callback callback, void *arg)
 {
-    if (_running || !callback || !intervalUs) return false;
+    if (_running || !callback || !intervalUs) {
+        return false;
+    }
 #if defined(ESPFC_ESP32_IDF6)
-    if (_id >= HWTIMER_MAX) return false;
+    if (_id >= HWTIMER_MAX) {
+        return false;
+    }
 #else
-    if (_id >= SOC_TIMER_GROUP_TOTAL_TIMERS) return false;
+    if (_id >= SOC_TIMER_GROUP_TOTAL_TIMERS) {
+        return false;
+    }
 #endif
 
     _callback = callback;
@@ -97,7 +107,9 @@ bool HwTimer::begin(uint32_t intervalUs, Callback callback, void* arg)
     _interval = intervalUs;
 
 #if defined(ESPFC_ESP32_IDF6)
-    if (!hwTimerBegin(_id, intervalUs, callback, arg)) return false;
+    if (!hwTimerBegin(_id, intervalUs, callback, arg)) {
+        return false;
+    }
 #else
     const timer_group_t group = timerGroup(_id);
     const timer_idx_t idx = timerIdx(_id);
@@ -110,7 +122,9 @@ bool HwTimer::begin(uint32_t intervalUs, Callback callback, void* arg)
         .auto_reload = TIMER_AUTORELOAD_EN,
         .divider = 80, // 1MHz tick from 80MHz APB clock
     };
-    if (timer_init(group, idx, &config) != ESP_OK) return false;
+    if (timer_init(group, idx, &config) != ESP_OK) {
+        return false;
+    }
     timer_set_counter_value(group, idx, 0);
     timer_set_alarm_value(group, idx, _interval);
     timer_isr_callback_add(group, idx, _callback, _arg, ESP_INTR_FLAG_IRAM);
@@ -124,7 +138,9 @@ bool HwTimer::begin(uint32_t intervalUs, Callback callback, void* arg)
 
 void HwTimer::end()
 {
-    if (!_running) return;
+    if (!_running) {
+        return;
+    }
 
 #if defined(ESPFC_ESP32_IDF6)
     hwTimerEnd(_id);

@@ -9,7 +9,7 @@ void RgbLed::begin(int8_t pin)
 {
     _pin = pin;
 }
-void RgbLed::write(const RgbColor&) {}
+void RgbLed::write(const RgbColor &) {}
 } // namespace Hal
 #else
 #include "driver/i2s.h"
@@ -65,7 +65,7 @@ void ws2812_init(int8_t pin)
     std::fill_n(out_buffer, SIZE_BUFFER, 0);
 }
 
-void ws2812_write_pixel(uint8_t* buffer, const RgbColor& pixel)
+void ws2812_write_pixel(uint8_t *buffer, const RgbColor &pixel)
 {
     *buffer++ = bitpatterns[pixel.g >> 6 & 0x03];
     *buffer++ = bitpatterns[pixel.g >> 4 & 0x03];
@@ -83,7 +83,7 @@ void ws2812_write_pixel(uint8_t* buffer, const RgbColor& pixel)
     *buffer++ = bitpatterns[pixel.b >> 0 & 0x03];
 }
 
-void ws2812_update(const RgbColor& color)
+void ws2812_update(const RgbColor &color)
 {
     size_t bytes_written = 0;
     for (size_t i = 0; i < LED_NUMBER; i++) {
@@ -97,15 +97,19 @@ void ws2812_update(const RgbColor& color)
 
 void RgbLed::begin(int8_t pin)
 {
-    if (pin == -1) return;
+    if (pin == -1) {
+        return;
+    }
 
     _pin = pin;
     ws2812_init(_pin);
 }
 
-void RgbLed::write(const RgbColor& color)
+void RgbLed::write(const RgbColor &color)
 {
-    if (_pin == -1) return;
+    if (_pin == -1) {
+        return;
+    }
 
     ws2812_update(color);
 }

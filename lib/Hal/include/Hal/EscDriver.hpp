@@ -67,7 +67,7 @@ public:
     static constexpr int SECONDS_PER_MINUTE = 60;
     static constexpr float ERPM_PER_LSB = 100.0f;
 
-    bool begin(const EscConfig& conf);
+    bool begin(const EscConfig &conf);
     void end();
     bool attach(size_t channel, int pin, int pulse);
     bool write(size_t channel, int pulse);
@@ -77,8 +77,12 @@ public:
 
     static constexpr EscProtocol sanitizeProtocol(int protocol)
     {
-        if (protocol < 0) return ESC_PROTOCOL_DISABLED;
-        if (protocol > ESC_PROTOCOL_DSHOT600 && protocol != ESC_PROTOCOL_DISABLED) return ESC_PROTOCOL_DSHOT600;
+        if (protocol < 0) {
+            return ESC_PROTOCOL_DISABLED;
+        }
+        if (protocol > ESC_PROTOCOL_DSHOT600 && protocol != ESC_PROTOCOL_DISABLED) {
+            return ESC_PROTOCOL_DSHOT600;
+        }
         return static_cast<EscProtocol>(protocol);
     }
 
@@ -96,7 +100,7 @@ public:
      * @param bitLen duration of single bit
      * @return uint32_t raw gcr value
      */
-    static uint32_t extractTelemetryGcr(uint32_t* data, size_t len, uint32_t bitLen);
+    static uint32_t extractTelemetryGcr(uint32_t *data, size_t len, uint32_t bitLen);
     static uint32_t durationToBitLen(uint32_t duration, uint32_t len);
     static uint32_t pushBits(uint32_t value, uint32_t bitVal, size_t bitLen);
     static uint32_t gcrToRawValue(uint32_t value);
@@ -105,11 +109,11 @@ public:
     static uint32_t convertToErpm(uint32_t value);
     static uint32_t convertToValue(uint32_t value);
 
-    static const char* const* getProtocolNames();
-    static const char* getProtocolName(EscProtocol protocol);
+    static const char *const *getProtocolNames();
+    static const char *getProtocolName(EscProtocol protocol);
 
 private:
-    Detail::EscDriverImpl* _impl = nullptr;
+    Detail::EscDriverImpl *_impl = nullptr;
 };
 
 } // namespace Hal

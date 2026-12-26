@@ -52,10 +52,10 @@ public:
 
     InputSBUS();
 
-    int begin(Stream::ReadWritable* serial);
+    int begin(Stream::ReadWritable *serial);
     InputStatus update() override;
     uint16_t get(uint8_t i) const override;
-    void get(uint16_t* data, size_t len) const override;
+    void get(uint16_t *data, size_t len) const override;
     size_t getChannelCount() const override;
     bool needAverage() const override;
 
@@ -67,7 +67,7 @@ private:
     static constexpr size_t SBUS_FRAME_SIZE = sizeof(SbusData);
     static constexpr size_t CHANNELS = 16;
 
-    Stream::ReadWritable* _serial;
+    Stream::ReadWritable *_serial;
     SbusState _state;
     uint8_t _idx = 0;
     bool _new_data;

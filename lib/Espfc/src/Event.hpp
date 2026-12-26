@@ -16,7 +16,7 @@ struct Event
 {
     Event(): type(EVENT_IDLE) {}
     Event(EventType t): type(t) {}
-    Event(const Event& e) = default;
+    Event(const Event &e) = default;
     EventType type;
 };
 

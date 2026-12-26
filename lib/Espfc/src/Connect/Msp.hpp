@@ -63,7 +63,7 @@ public:
     uint8_t readU8();
     uint16_t readU16();
     uint32_t readU32();
-    uint16_t append(const uint8_t* data, size_t len);
+    uint16_t append(const uint8_t *data, size_t len);
 
     MspState state;
     MspType dir;
@@ -93,15 +93,15 @@ public:
 
     int remain() const;
     void advance(size_t size);
-    void writeData(const char* v, int size);
-    void writeString(const char* v);
-    void writePString(const char* v);
+    void writeData(const char *v, int size);
+    void writeString(const char *v);
+    void writePString(const char *v);
     void writeU8(uint8_t v);
     void writeU16(uint16_t v);
     void writeU32(uint32_t v);
-    size_t serialize(uint8_t* buff, size_t len_max) const;
-    size_t serializeV1(uint8_t* buff, size_t len_max) const;
-    size_t serializeV2(uint8_t* buff, size_t len_max) const;
+    size_t serialize(uint8_t *buff, size_t len_max) const;
+    size_t serializeV1(uint8_t *buff, size_t len_max) const;
+    size_t serializeV2(uint8_t *buff, size_t len_max) const;
 };
 
 } // namespace Espfc::Connect

@@ -14,7 +14,7 @@ public:
         VBAT,
         IBAT
     };
-    VoltageSensor(Model& model);
+    VoltageSensor(Model &model);
     int begin();
     int reload(ModelChangeEvent event);
     int update();
@@ -22,7 +22,7 @@ public:
     int readIbat();
 
 private:
-    Model& _model;
+    Model &_model;
     Utils::Filter _vFilterFast;
     Utils::Filter _vFilter;
     Utils::Filter _iFilterFast;

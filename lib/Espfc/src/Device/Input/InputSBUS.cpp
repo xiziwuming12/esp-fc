@@ -6,19 +6,23 @@ namespace Espfc::Device::Input {
 
 InputSBUS::InputSBUS(): _serial(nullptr), _state(SBUS_START), _idx(0), _new_data(false) {}
 
-int InputSBUS::begin(Stream::ReadWritable* serial)
+int InputSBUS::begin(Stream::ReadWritable *serial)
 {
     _serial = serial;
     for (size_t i = 0; i < SBUS_FRAME_SIZE; i++) {
         _data[i] = 0;
-        if (i < CHANNELS) _channels[i] = 0;
+        if (i < CHANNELS) {
+            _channels[i] = 0;
+        }
     }
     return 1;
 }
 
 InputStatus FAST_CODE_ATTR InputSBUS::update()
 {
-    if (!_serial) return INPUT_IDLE;
+    if (!_serial) {
+        return INPUT_IDLE;
+    }
 
     size_t len = _serial->available();
     if (len) {
@@ -33,8 +37,12 @@ InputStatus FAST_CODE_ATTR InputSBUS::update()
 
     if (_new_data) {
         _new_data = false;
-        if (_flags & SBUS_FLAG_FAILSAFE_ACTIVE) return INPUT_FAILSAFE;
-        if (_flags & SBUS_FLAG_SIGNAL_LOSS) return INPUT_LOST;
+        if (_flags & SBUS_FLAG_FAILSAFE_ACTIVE) {
+            return INPUT_FAILSAFE;
+        }
+        if (_flags & SBUS_FLAG_SIGNAL_LOSS) {
+            return INPUT_LOST;
+        }
         return INPUT_RECEIVED;
     }
 
@@ -46,9 +54,9 @@ uint16_t FAST_CODE_ATTR InputSBUS::get(uint8_t i) const
     return _channels[i];
 }
 
-void FAST_CODE_ATTR InputSBUS::get(uint16_t* data, size_t len) const
+void FAST_CODE_ATTR InputSBUS::get(uint16_t *data, size_t len) const
 {
-    const uint16_t* src = _channels;
+    const uint16_t *src = _channels;
     while (len--) {
         *data++ = *src++;
     }
@@ -68,24 +76,24 @@ void FAST_CODE_ATTR InputSBUS::parse(int d)
 {
     char c = (char)(d & 0xff);
     switch (_state) {
-        case SBUS_START:
-            if (c == 0x0F) {
-                _data[_idx++] = c;
-                _state = SBUS_DATA;
-            }
-            break;
-        case SBUS_DATA:
-            _data[_idx] = c;
-            if (++_idx >= SBUS_FRAME_SIZE - 1) {
-                _state = SBUS_END;
-            }
-            break;
-        case SBUS_END:
+    case SBUS_START:
+        if (c == 0x0F) {
             _data[_idx++] = c;
-            _state = SBUS_START;
-            _idx = 0;
-            apply();
-            break;
+            _state = SBUS_DATA;
+        }
+        break;
+    case SBUS_DATA:
+        _data[_idx] = c;
+        if (++_idx >= SBUS_FRAME_SIZE - 1) {
+            _state = SBUS_END;
+        }
+        break;
+    case SBUS_END:
+        _data[_idx++] = c;
+        _state = SBUS_START;
+        _idx = 0;
+        apply();
+        break;
     }
 }
 

@@ -24,7 +24,7 @@ public:
         Slot(): pin(-1), pulse(0) {}
         int pin;
         int pulse;
-        bool operator<(const Slot& rhs) const
+        bool operator<(const Slot &rhs) const
         {
             // clang-format off
       if (!active()) return false;
@@ -56,14 +56,14 @@ public:
 
     EscDriverImpl();
 
-    bool begin(const EscConfig& conf);
+    bool begin(const EscConfig &conf);
     void end();
     bool attach(size_t channel, int pin, int pulse);
     void write(size_t channel, int pulse);
     void apply();
     int pin(size_t channel) const;
     uint32_t telemetry(size_t channel) const;
-    static void handle(void* p, void* x);
+    static void handle(void *p, void *x);
 
 private:
     void commit();
@@ -72,12 +72,12 @@ private:
     int32_t minTicks(EscDriverTimer timer);
     void dshotWrite();
 
-    static void _isr_init(EscDriverTimer timer, void* driver);
+    static void _isr_init(EscDriverTimer timer, void *driver);
     static void _isr_begin(EscDriverTimer timer);
     static bool _isr_wait(EscDriverTimer timer, const uint32_t ticks);
     static void _isr_start(EscDriverTimer timer);
-    static void _isr_reboot(void* p);
-    static void _isr_end(EscDriverTimer timer, void* p);
+    static void _isr_reboot(void *p);
+    static void _isr_end(EscDriverTimer timer, void *p);
 
     volatile bool _busy;
     bool _async;
@@ -95,8 +95,8 @@ private:
     Slot _slots[EscDriver::CHANNEL_COUNT];
     Item _items[EscDriver::CHANNEL_COUNT * 2];
 
-    volatile Item* _it;
-    const Item* _end;
+    volatile Item *_it;
+    const Item *_end;
 };
 
 } // namespace Hal::Detail

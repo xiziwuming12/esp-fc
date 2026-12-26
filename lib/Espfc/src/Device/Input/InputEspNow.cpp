@@ -31,9 +31,9 @@ uint16_t FAST_CODE_ATTR InputEspNow::get(uint8_t i) const
     return _channels[i];
 }
 
-void FAST_CODE_ATTR InputEspNow::get(uint16_t* data, size_t len) const
+void FAST_CODE_ATTR InputEspNow::get(uint16_t *data, size_t len) const
 {
-    const uint16_t* src = _channels;
+    const uint16_t *src = _channels;
     while (len--) {
         *data++ = *src++;
     }

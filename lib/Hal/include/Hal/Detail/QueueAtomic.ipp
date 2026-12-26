@@ -6,11 +6,13 @@
 namespace Hal::Detail {
 
 template<typename T, size_t Capacity, typename Index>
-inline bool QueueAtomic<T, Capacity, Index>::push(const T& item)
+inline bool QueueAtomic<T, Capacity, Index>::push(const T &item)
 {
     const size_t tail = _tail.loadRelaxed();
     const size_t nextTail = next(tail);
-    if (nextTail == _head.load()) return false;
+    if (nextTail == _head.load()) {
+        return false;
+    }
 
     _buffer[tail] = item;
     _tail.store(nextTail); // release, publishes the payload written above
@@ -18,10 +20,12 @@ inline bool QueueAtomic<T, Capacity, Index>::push(const T& item)
 }
 
 template<typename T, size_t Capacity, typename Index>
-inline bool QueueAtomic<T, Capacity, Index>::pop(T& item)
+inline bool QueueAtomic<T, Capacity, Index>::pop(T &item)
 {
     const size_t head = _head.loadRelaxed();
-    if (head == _tail.load()) return false;
+    if (head == _tail.load()) {
+        return false;
+    }
 
     item = _buffer[head];
     _head.store(next(head)); // release, frees the slot read above

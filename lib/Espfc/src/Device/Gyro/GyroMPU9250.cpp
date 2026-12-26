@@ -21,7 +21,9 @@ void GyroMPU9250::setDLPFMode(uint8_t mode)
 bool GyroMPU9250::testConnection()
 {
     uint8_t whoami = 0;
-    if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) return false;
+    if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) {
+        return false;
+    }
     setChipId(whoami);
     return whoami == MPU9250_WHOAMI_DEFAULT_VALUE || whoami == MPU9250_WHOAMI_ALT_VALUE;
 }

@@ -323,7 +323,7 @@ void test_esc_driver_roles_are_independent()
     TEST_ASSERT_EQUAL_INT(4, servo.pin(1));
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_esc_dshot_encode);

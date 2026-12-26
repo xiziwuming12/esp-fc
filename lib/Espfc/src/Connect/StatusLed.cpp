@@ -23,15 +23,21 @@ StatusLed::StatusLed()
 
 void StatusLed::begin(int8_t pin, uint8_t type, uint8_t invert)
 {
-    if (pin == -1) return;
+    if (pin == -1) {
+        return;
+    }
 
     _pin = pin;
     _type = type;
     _invert = invert;
 
 #ifdef ESPFC_HAL_LED_WS2812
-    if (_type == LED_STRIP) _rgb.begin(_pin);
-    if (_type == LED_SIMPLE) Hal::Gpio::pinMode(_pin, Hal::Gpio::Output);
+    if (_type == LED_STRIP) {
+        _rgb.begin(_pin);
+    }
+    if (_type == LED_SIMPLE) {
+        Hal::Gpio::pinMode(_pin, Hal::Gpio::Output);
+    }
 #else
     Hal::Gpio::pinMode(_pin, Hal::Gpio::Output);
 #endif
@@ -40,8 +46,12 @@ void StatusLed::begin(int8_t pin, uint8_t type, uint8_t invert)
 
 void StatusLed::setStatus(LedStatus newStatus, bool force)
 {
-    if (_pin == -1) return;
-    if (!force && newStatus == _status) return;
+    if (_pin == -1) {
+        return;
+    }
+    if (!force && newStatus == _status) {
+        return;
+    }
 
     _status = newStatus;
     _state = false;
@@ -49,31 +59,35 @@ void StatusLed::setStatus(LedStatus newStatus, bool force)
     _next = millis();
 
     switch (_status) {
-        case LED_OK:
-            _pattern = LED_OK_PATTERN;
-            break;
-        case LED_ERROR:
-            _pattern = LED_ERROR_PATTERN;
-            break;
-        case LED_ON:
-            _pattern = LED_ON_PATTERN;
-            _state = true;
-            break;
-        case LED_OFF:
-        default:
-            _pattern = LED_OFF_PATTERN;
-            break;
+    case LED_OK:
+        _pattern = LED_OK_PATTERN;
+        break;
+    case LED_ERROR:
+        _pattern = LED_ERROR_PATTERN;
+        break;
+    case LED_ON:
+        _pattern = LED_ON_PATTERN;
+        _state = true;
+        break;
+    case LED_OFF:
+    default:
+        _pattern = LED_OFF_PATTERN;
+        break;
     }
     _write(_state);
 }
 
 void FAST_CODE_ATTR StatusLed::update()
 {
-    if (_pin == -1 || !_pattern) return;
+    if (_pin == -1 || !_pattern) {
+        return;
+    }
 
     uint32_t now = millis();
 
-    if (now < _next) return;
+    if (now < _next) {
+        return;
+    }
 
     if (!_pattern[_step]) {
         _step = 0;
@@ -92,8 +106,12 @@ void StatusLed::_write(uint8_t val)
 {
     const Hal::Gpio::PinStatus state = (val ^ _invert) ? Hal::Gpio::High : Hal::Gpio::Low;
 #ifdef ESPFC_HAL_LED_WS2812
-    if (_type == LED_STRIP) _rgb.write(val ? PIXEL_ON : PIXEL_OFF);
-    if (_type == LED_SIMPLE) Hal::Gpio::digitalWrite(_pin, state);
+    if (_type == LED_STRIP) {
+        _rgb.write(val ? PIXEL_ON : PIXEL_OFF);
+    }
+    if (_type == LED_SIMPLE) {
+        Hal::Gpio::digitalWrite(_pin, state);
+    }
 #else
     Hal::Gpio::digitalWrite(_pin, state);
 #endif

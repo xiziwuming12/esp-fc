@@ -52,12 +52,12 @@ namespace Espfc::Device::Mag {
 
 MagQMC5883P::MagQMC5883P(): _currentRange{QMC5883P_RANGE_8G}, _currentOdr{QMC5883P_ODR_100HZ} {}
 
-int MagQMC5883P::begin(Hal::BusDevice* bus)
+int MagQMC5883P::begin(Hal::BusDevice *bus)
 {
     return begin(bus, QMC5883P_DEFAULT_ADDRESS);
 }
 
-int MagQMC5883P::begin(Hal::BusDevice* bus, uint8_t addr)
+int MagQMC5883P::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
@@ -65,26 +65,38 @@ int MagQMC5883P::begin(Hal::BusDevice* bus, uint8_t addr)
     _currentOdr = QMC5883P_ODR_100HZ;
 
     delay(2);
-    if (!testConnection()) return 0;
-    if (!softReset()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
+    if (!softReset()) {
+        return 0;
+    }
 
     const uint8_t ctrl2 = makeControl2(_currentRange, QMC5883P_SETRESET_ON);
-    if (!_bus->writeByte(_addr, QMC5883P_REG_CONTROL2, ctrl2)) return 0;
+    if (!_bus->writeByte(_addr, QMC5883P_REG_CONTROL2, ctrl2)) {
+        return 0;
+    }
 
     const uint8_t ctrl1 = makeControl1(QMC5883P_MODE_CONTINUOUS, _currentOdr, QMC5883P_OSR_1, QMC5883P_DSR_1);
-    if (!_bus->writeByte(_addr, QMC5883P_REG_CONTROL1, ctrl1)) return 0;
+    if (!_bus->writeByte(_addr, QMC5883P_REG_CONTROL1, ctrl1)) {
+        return 0;
+    }
 
     delay(10);
 
     // Prime the external sensor read window when the magnetometer is behind a master device.
-    if (_bus->read(_addr, QMC5883P_REG_XOUT_LSB, 6, _buffer) != 6) return 0;
+    if (_bus->read(_addr, QMC5883P_REG_XOUT_LSB, 6, _buffer) != 6) {
+        return 0;
+    }
 
     return 1;
 }
 
-int MagQMC5883P::readMag(VectorInt16& v)
+int MagQMC5883P::readMag(VectorInt16 &v)
 {
-    if (_bus->readFast(_addr, QMC5883P_REG_XOUT_LSB, 6, _buffer) != 6) return 0;
+    if (_bus->readFast(_addr, QMC5883P_REG_XOUT_LSB, 6, _buffer) != 6) {
+        return 0;
+    }
 
     v.x = (((int16_t)_buffer[1]) << 8) | _buffer[0];
     v.y = (((int16_t)_buffer[3]) << 8) | _buffer[2];
@@ -93,22 +105,22 @@ int MagQMC5883P::readMag(VectorInt16& v)
     return 1;
 }
 
-const VectorFloat MagQMC5883P::convert(const VectorInt16& v) const
+const VectorFloat MagQMC5883P::convert(const VectorInt16 &v) const
 {
     float lsbPerGauss = 3750.0f;
     switch (_currentRange) {
-        case QMC5883P_RANGE_30G:
-            lsbPerGauss = 1000.0f;
-            break;
-        case QMC5883P_RANGE_12G:
-            lsbPerGauss = 2500.0f;
-            break;
-        case QMC5883P_RANGE_8G:
-            lsbPerGauss = 3750.0f;
-            break;
-        case QMC5883P_RANGE_2G:
-            lsbPerGauss = 15000.0f;
-            break;
+    case QMC5883P_RANGE_30G:
+        lsbPerGauss = 1000.0f;
+        break;
+    case QMC5883P_RANGE_12G:
+        lsbPerGauss = 2500.0f;
+        break;
+    case QMC5883P_RANGE_8G:
+        lsbPerGauss = 3750.0f;
+        break;
+    case QMC5883P_RANGE_2G:
+        lsbPerGauss = 15000.0f;
+        break;
     }
 
     return static_cast<VectorFloat>(v) * (1.0f / lsbPerGauss);
@@ -117,15 +129,15 @@ const VectorFloat MagQMC5883P::convert(const VectorInt16& v) const
 int MagQMC5883P::getRate() const
 {
     switch (_currentOdr) {
-        case QMC5883P_ODR_10HZ:
-            return 10;
-        case QMC5883P_ODR_50HZ:
-            return 50;
-        case QMC5883P_ODR_200HZ:
-            return 200;
-        case QMC5883P_ODR_100HZ:
-        default:
-            return 100;
+    case QMC5883P_ODR_10HZ:
+        return 10;
+    case QMC5883P_ODR_50HZ:
+        return 50;
+    case QMC5883P_ODR_200HZ:
+        return 200;
+    case QMC5883P_ODR_100HZ:
+    default:
+        return 100;
     }
 }
 
@@ -136,7 +148,9 @@ MagDeviceType MagQMC5883P::getType() const
 
 bool MagQMC5883P::softReset()
 {
-    if (!_bus->writeByte(_addr, QMC5883P_REG_CONTROL2, (1u << QMC5883P_CONTROL2_RESET_BIT))) return false;
+    if (!_bus->writeByte(_addr, QMC5883P_REG_CONTROL2, (1u << QMC5883P_CONTROL2_RESET_BIT))) {
+        return false;
+    }
     delay(QMC5883P_RESET_DELAY_MS);
     return testConnection();
 }
@@ -150,7 +164,9 @@ bool MagQMC5883P::testConnection()
             continue;
         }
         setChipId(chipId);
-        if (chipId == QMC5883P_CHIP_ID) return true;
+        if (chipId == QMC5883P_CHIP_ID) {
+            return true;
+        }
         delay(2);
     }
 

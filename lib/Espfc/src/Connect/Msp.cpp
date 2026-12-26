@@ -35,7 +35,9 @@ void MspMessage::advance(size_t size)
 
 uint8_t MspMessage::readU8()
 {
-    if (read >= received) return 0;
+    if (read >= received) {
+        return 0;
+    }
     return buffer[read++];
 }
 
@@ -57,9 +59,11 @@ uint32_t MspMessage::readU32()
     return ret;
 }
 
-uint16_t MspMessage::append(const uint8_t* data, size_t len)
+uint16_t MspMessage::append(const uint8_t *data, size_t len)
 {
-    if (received >= MSP_BUF_SIZE) return received;
+    if (received >= MSP_BUF_SIZE) {
+        return received;
+    }
     len = std::min(len, MSP_BUF_SIZE - received);
     std::copy(data, data + len, buffer + received);
     received += len;
@@ -78,19 +82,19 @@ void MspResponse::advance(size_t size)
     len = std::min(len + size, MSP_BUF_OUT_SIZE);
 }
 
-void MspResponse::writeData(const char* v, int size)
+void MspResponse::writeData(const char *v, int size)
 {
     while (size-- > 0) {
         writeU8(*v++);
     }
 }
 
-void MspResponse::writeString(const char* v)
+void MspResponse::writeString(const char *v)
 {
     writeData(v, std::clamp<int>(std::strlen(v), 0, 168));
 }
 
-void MspResponse::writePString(const char* v)
+void MspResponse::writePString(const char *v)
 {
     const auto len = std::clamp<int>(std::strlen(v), 0, 168);
     writeU8(len);
@@ -99,7 +103,9 @@ void MspResponse::writePString(const char* v)
 
 void MspResponse::writeU8(uint8_t v)
 {
-    if (len >= MSP_BUF_OUT_SIZE) return;
+    if (len >= MSP_BUF_OUT_SIZE) {
+        return;
+    }
     data[len++] = v;
 }
 
@@ -117,21 +123,23 @@ void MspResponse::writeU32(uint32_t v)
     writeU8(v >> 24);
 }
 
-size_t MspResponse::serialize(uint8_t* buff, size_t len_max) const
+size_t MspResponse::serialize(uint8_t *buff, size_t len_max) const
 {
     switch (version) {
-        case MSP_V1:
-            return serializeV1(buff, len_max);
-        case MSP_V2:
-            return serializeV2(buff, len_max);
+    case MSP_V1:
+        return serializeV1(buff, len_max);
+    case MSP_V2:
+        return serializeV2(buff, len_max);
     }
     return 0;
 }
 
-size_t MspResponse::serializeV1(uint8_t* buff, size_t len_max) const
+size_t MspResponse::serializeV1(uint8_t *buff, size_t len_max) const
 {
     // not enough space in target buffer
-    if (len + 6ul > len_max) return 0;
+    if (len + 6ul > len_max) {
+        return 0;
+    }
 
     buff[0] = '$';
     buff[1] = 'M';
@@ -150,10 +158,12 @@ size_t MspResponse::serializeV1(uint8_t* buff, size_t len_max) const
     return i + 1;
 }
 
-size_t MspResponse::serializeV2(uint8_t* buff, size_t len_max) const
+size_t MspResponse::serializeV2(uint8_t *buff, size_t len_max) const
 {
     // not enough space in target buffer
-    if (len + 9ul > len_max) return 0;
+    if (len + 9ul > len_max) {
+        return 0;
+    }
 
     buff[0] = '$';
     buff[1] = 'X';

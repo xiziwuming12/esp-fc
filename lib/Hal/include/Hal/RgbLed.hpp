@@ -15,7 +15,7 @@ class RgbLed
 {
 public:
     void begin(int8_t pin);
-    void write(const RgbColor& color);
+    void write(const RgbColor &color);
 
 private:
     int8_t _pin = -1;

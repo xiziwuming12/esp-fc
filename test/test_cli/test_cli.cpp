@@ -17,9 +17,9 @@ public:
         _buffer += static_cast<char>(c);
         return 1;
     }
-    size_t write(const uint8_t* buffer, size_t size) override
+    size_t write(const uint8_t *buffer, size_t size) override
     {
-        _buffer.append(reinterpret_cast<const char*>(buffer), size);
+        _buffer.append(reinterpret_cast<const char *>(buffer), size);
         return size;
     }
     int availableForWrite() override
@@ -34,7 +34,7 @@ public:
     {
         return true;
     }
-    const char* c_str() const
+    const char *c_str() const
     {
         return _buffer.c_str();
     }
@@ -294,7 +294,7 @@ void test_cli_bf_sensor_hardware()
     TEST_ASSERT_NOT_EQUAL(std::string::npos, result.find("mag: AUTO,"));
 }
 
-static void fill(CliCmd& cmd, const char* s)
+static void fill(CliCmd &cmd, const char *s)
 {
     std::strncpy(cmd.buff, s, sizeof(cmd.buff) - 1);
     cmd.index = std::strlen(cmd.buff);
@@ -476,8 +476,9 @@ void test_cli_osd_cli_lists_items()
     Cli cli{model};
     CliCmd cmd;
     cli.process('#', cmd, printer);
-    for (char c : std::string("osd"))
+    for (char c : std::string("osd")) {
         cli.process(c, cmd, printer);
+    }
     cli.process('\n', cmd, printer);
     auto result = stream.str();
     TEST_ASSERT_NOT_EQUAL(std::string::npos, result.find("rssi_value"));
@@ -491,8 +492,9 @@ void test_cli_osd_cli_set_position()
     Cli cli{model};
     CliCmd cmd;
     cli.process('#', cmd, printer);
-    for (char c : std::string("osd main_batt_voltage 20 10"))
+    for (char c : std::string("osd main_batt_voltage 20 10")) {
         cli.process(c, cmd, printer);
+    }
     cli.process('\n', cmd, printer);
     // bit0-4 + bit10 = x, bit5-9 = y, profile bits untouched
     const uint16_t v = model.config.osdPositions[Espfc::Connect::OSD_MAIN_BATT_VOLTAGE];
@@ -509,12 +511,14 @@ void test_cli_osd_cli_toggle_profile()
     // the flag depends on the active profile: profile 1/2/3 use bit 11/12/13
     const uint16_t flag = (uint16_t)(Espfc::Connect::OSD_PROFILE_1_FLAG << model.config.osdProfile);
     cli.process('#', cmd, printer);
-    for (char c : std::string("osd main_batt_voltage off"))
+    for (char c : std::string("osd main_batt_voltage off")) {
         cli.process(c, cmd, printer);
+    }
     cli.process('\n', cmd, printer);
     TEST_ASSERT_EQUAL(0, (int)(model.config.osdPositions[Espfc::Connect::OSD_MAIN_BATT_VOLTAGE] & flag));
-    for (char c : std::string("osd main_batt_voltage on"))
+    for (char c : std::string("osd main_batt_voltage on")) {
         cli.process(c, cmd, printer);
+    }
     cli.process('\n', cmd, printer);
     TEST_ASSERT_EQUAL(1, (int)((model.config.osdPositions[Espfc::Connect::OSD_MAIN_BATT_VOLTAGE] & flag) ? 1 : 0));
 }
@@ -525,13 +529,15 @@ void test_cli_waypoint_cli()
     Cli cli{model};
     CliCmd cmd;
     cli.process('#', cmd, printer);
-    for (char c : std::string("waypoint add 29.0791000 119.6470000"))
+    for (char c : std::string("waypoint add 29.0791000 119.6470000")) {
         cli.process(c, cmd, printer);
+    }
     cli.process('\n', cmd, printer);
     TEST_ASSERT_EQUAL(1, (int)model.state.waypoint.count);
     TEST_ASSERT_EQUAL(290791000, (int)model.state.waypoint.lat[0]);
-    for (char c : std::string("waypoint clear"))
+    for (char c : std::string("waypoint clear")) {
         cli.process(c, cmd, printer);
+    }
     cli.process('\n', cmd, printer);
     TEST_ASSERT_EQUAL(0, (int)model.state.waypoint.count);
 }
@@ -542,14 +548,15 @@ void test_cli_mtest_rejects_bad_motor()
     Cli cli{model};
     CliCmd cmd;
     cli.process('#', cmd, printer);
-    for (char c : std::string("mtest 9 1200"))
+    for (char c : std::string("mtest 9 1200")) {
         cli.process(c, cmd, printer);
+    }
     cli.process('\n', cmd, printer);
     TEST_ASSERT_FALSE(model.state.motorTest.active);
     TEST_ASSERT_NOT_EQUAL(std::string::npos, stream.str().find("ERR motor out of range"));
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_cli_init);

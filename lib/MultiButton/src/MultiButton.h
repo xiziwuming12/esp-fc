@@ -68,7 +68,7 @@ public:
      *
      * See class doc for usage and example.
      */
-    MultiButton(const MultiButtonConfig* configuration): _lastTransition(millis()), _state(StateIdle), _new(false)
+    MultiButton(const MultiButtonConfig *configuration): _lastTransition(millis()), _state(StateIdle), _new(false)
     {
         _configPtr = configuration;
     };
@@ -102,36 +102,36 @@ public:
 
         State next = StateIdle;
         switch (_state) {
-            case StateIdle:
-                next = _checkIdle(pressed, diff);
-                break;
-            case StateDebounce:
-                next = _checkDebounce(pressed, diff);
-                break;
-            case StatePressed:
-                next = _checkPressed(pressed, diff);
-                break;
-            case StateClickUp:
-                next = _checkClickUp(pressed, diff);
-                break;
-            case StateClickIdle:
-                next = _checkClickIdle(pressed, diff);
-                break;
-            case StateSingleClick:
-                next = _checkSingleClick(pressed, diff);
-                break;
-            case StateDoubleClickDebounce:
-                next = _checkDoubleClickDebounce(pressed, diff);
-                break;
-            case StateDoubleClick:
-                next = _checkDoubleClick(pressed, diff);
-                break;
-            case StateLongClick:
-                next = _checkLongClick(pressed, diff);
-                break;
-            case StateOtherUp:
-                next = _checkOtherUp(pressed, diff);
-                break;
+        case StateIdle:
+            next = _checkIdle(pressed, diff);
+            break;
+        case StateDebounce:
+            next = _checkDebounce(pressed, diff);
+            break;
+        case StatePressed:
+            next = _checkPressed(pressed, diff);
+            break;
+        case StateClickUp:
+            next = _checkClickUp(pressed, diff);
+            break;
+        case StateClickIdle:
+            next = _checkClickIdle(pressed, diff);
+            break;
+        case StateSingleClick:
+            next = _checkSingleClick(pressed, diff);
+            break;
+        case StateDoubleClickDebounce:
+            next = _checkDoubleClickDebounce(pressed, diff);
+            break;
+        case StateDoubleClick:
+            next = _checkDoubleClick(pressed, diff);
+            break;
+        case StateLongClick:
+            next = _checkLongClick(pressed, diff);
+            break;
+        case StateOtherUp:
+            next = _checkOtherUp(pressed, diff);
+            break;
         }
 
         if (next != _state) {
@@ -192,7 +192,7 @@ public:
     }
 
 private:
-    const MultiButtonConfig* _configPtr;
+    const MultiButtonConfig *_configPtr;
 
     /**
      * Note:

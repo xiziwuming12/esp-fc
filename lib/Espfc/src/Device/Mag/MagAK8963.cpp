@@ -17,16 +17,18 @@
 
 namespace Espfc::Device::Mag {
 
-int MagAK8963::begin(Hal::BusDevice* bus)
+int MagAK8963::begin(Hal::BusDevice *bus)
 {
     return begin(bus, AK8963_ADDRESS_FIRST) ? 1 : begin(bus, AK8963_ADDRESS_SECOND);
 }
 
-int MagAK8963::begin(Hal::BusDevice* bus, uint8_t addr)
+int MagAK8963::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
     // set AK8963 to Power Down
     _bus->writeByte(_addr, AK8963_CNTL1, AK8963_PWR_DOWN);
@@ -62,9 +64,11 @@ int MagAK8963::begin(Hal::BusDevice* bus, uint8_t addr)
     return 1;
 }
 
-int MagAK8963::readMag(VectorInt16& v)
+int MagAK8963::readMag(VectorInt16 &v)
 {
-    if (_bus->readFast(_addr, AK8963_HXL, 7, _buffer) != 7) return 0;
+    if (_bus->readFast(_addr, AK8963_HXL, 7, _buffer) != 7) {
+        return 0;
+    }
 
     // align CW90_FLIP (swap X Y, invert Z)
     v.y = ((((int16_t)_buffer[1]) << 8) | _buffer[0]);
@@ -74,7 +78,7 @@ int MagAK8963::readMag(VectorInt16& v)
     return 1;
 }
 
-const VectorFloat MagAK8963::convert(const VectorInt16& v) const
+const VectorFloat MagAK8963::convert(const VectorInt16 &v) const
 {
     return static_cast<VectorFloat>(v) * _scale;
 }
@@ -91,7 +95,9 @@ MagDeviceType MagAK8963::getType() const
 
 bool MagAK8963::testConnection()
 {
-    if (_bus->read(_addr, AK8963_WHO_AM_I, 1, _buffer) != 1) return false;
+    if (_bus->read(_addr, AK8963_WHO_AM_I, 1, _buffer) != 1) {
+        return false;
+    }
     setChipId(_buffer[0]);
     return _buffer[0] == 0x48;
 }

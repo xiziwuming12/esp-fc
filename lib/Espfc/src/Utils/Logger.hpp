@@ -16,11 +16,11 @@ public:
 
     int begin(size_t size = 2048);
 
-    Logger& info();
-    Logger& err();
+    Logger &info();
+    Logger &err();
 
     template<typename T>
-    Logger& log(const T& v)
+    Logger &log(const T &v)
     {
         LOG_SERIAL_DEBUG(' ')
         LOG_SERIAL_DEBUG(v)
@@ -30,7 +30,7 @@ public:
     }
 
     template<typename T>
-    Logger& loghex(const T& v)
+    Logger &loghex(const T &v)
     {
         LOG_SERIAL_DEBUG(' ')
         LOG_SERIAL_DEBUG_HEX(v)
@@ -40,7 +40,7 @@ public:
     }
 
     template<typename T>
-    Logger& logln(const T& v)
+    Logger &logln(const T &v)
     {
         LOG_SERIAL_DEBUG(' ')
         LOG_SERIAL_DEBUG(v)
@@ -49,9 +49,9 @@ public:
         return endl();
     }
 
-    Logger& endl();
+    Logger &endl();
 
-    const char* c_str() const;
+    const char *c_str() const;
     size_t length() const;
 
 private:

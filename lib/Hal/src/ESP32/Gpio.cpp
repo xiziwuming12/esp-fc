@@ -28,15 +28,15 @@ Gpio::PinStatus FAST_CODE_ATTR Gpio::digitalRead(uint8_t pin)
 void Gpio::pinMode(uint8_t pin, Gpio::PinMode mode)
 {
     switch (mode) {
-        case Gpio::Input:
-            ::pinMode(pin, INPUT);
-            break;
-        case Gpio::InputPullup:
-            ::pinMode(pin, INPUT_PULLUP);
-            break;
-        case Gpio::Output:
-            ::pinMode(pin, OUTPUT);
-            break;
+    case Gpio::Input:
+        ::pinMode(pin, INPUT);
+        break;
+    case Gpio::InputPullup:
+        ::pinMode(pin, INPUT_PULLUP);
+        break;
+    case Gpio::Output:
+        ::pinMode(pin, OUTPUT);
+        break;
     }
 }
 
@@ -44,7 +44,7 @@ static_assert(Gpio::InterruptMode::Rising == RISING);
 static_assert(Gpio::InterruptMode::Falling == FALLING);
 static_assert(Gpio::InterruptMode::Change == CHANGE);
 
-void Gpio::attachInterrupt(uint8_t pin, InterruptHandler handler, void* arg, InterruptMode mode)
+void Gpio::attachInterrupt(uint8_t pin, InterruptHandler handler, void *arg, InterruptMode mode)
 {
     ::attachInterruptArg(pin, handler, arg, mode);
 }
@@ -59,24 +59,32 @@ void Gpio::detachInterrupt(uint8_t pin)
 static constexpr uint32_t MCPWM_TICKS_PER_US = APB_CLK_FREQ / 1000000UL;
 static constexpr uint32_t MCPWM_TICKS_ROUNDING = MCPWM_TICKS_PER_US / 2;
 
-static bool IRAM_ATTR mcpwmCaptureIsr(mcpwm_unit_t, mcpwm_capture_channel_id_t, const cap_event_data_t* edata,
-                                      void* arg)
+static bool IRAM_ATTR mcpwmCaptureIsr(mcpwm_unit_t, mcpwm_capture_channel_id_t, const cap_event_data_t *edata,
+                                      void *arg)
 {
-    auto* s = static_cast<Detail::CaptureSlot*>(arg);
+    auto *s = static_cast<Detail::CaptureSlot *>(arg);
     const uint32_t now = edata->cap_value;
-    if (s->seen) s->handler(s->arg, (now - s->last + MCPWM_TICKS_ROUNDING) / MCPWM_TICKS_PER_US);
+    if (s->seen) {
+        s->handler(s->arg, (now - s->last + MCPWM_TICKS_ROUNDING) / MCPWM_TICKS_PER_US);
+    }
     s->last = now;
     s->seen = true;
     return false;
 }
 
-bool Gpio::attachCaptureInterrupt(uint8_t pin, CaptureHandler handler, void* arg, InterruptMode mode)
+bool Gpio::attachCaptureInterrupt(uint8_t pin, CaptureHandler handler, void *arg, InterruptMode mode)
 {
-    if (mode == Change) return false;
+    if (mode == Change) {
+        return false;
+    }
 
-    if (Detail::captureFind(pin)) detachCaptureInterrupt(pin);
-    auto* s = Detail::captureAcquire(pin, handler, arg);
-    if (!s) return false;
+    if (Detail::captureFind(pin)) {
+        detachCaptureInterrupt(pin);
+    }
+    auto *s = Detail::captureAcquire(pin, handler, arg);
+    if (!s) {
+        return false;
+    }
 
     const size_t idx = s - Detail::captureSlots;
     const auto unit = static_cast<mcpwm_unit_t>(idx / SOC_MCPWM_CAPTURE_CHANNELS_PER_TIMER);
@@ -98,8 +106,10 @@ bool Gpio::attachCaptureInterrupt(uint8_t pin, CaptureHandler handler, void* arg
 
 void Gpio::detachCaptureInterrupt(uint8_t pin)
 {
-    auto* s = Detail::captureFind(pin);
-    if (!s) return;
+    auto *s = Detail::captureFind(pin);
+    if (!s) {
+        return;
+    }
     const size_t idx = s - Detail::captureSlots;
     mcpwm_capture_disable_channel(static_cast<mcpwm_unit_t>(idx / SOC_MCPWM_CAPTURE_CHANNELS_PER_TIMER),
                                   static_cast<mcpwm_capture_channel_id_t>(idx % SOC_MCPWM_CAPTURE_CHANNELS_PER_TIMER));
@@ -108,7 +118,7 @@ void Gpio::detachCaptureInterrupt(uint8_t pin)
 
 #else
 
-bool Gpio::attachCaptureInterrupt(uint8_t pin, CaptureHandler handler, void* arg, InterruptMode mode)
+bool Gpio::attachCaptureInterrupt(uint8_t pin, CaptureHandler handler, void *arg, InterruptMode mode)
 {
     return Detail::captureAttachFallback(pin, handler, arg, mode);
 }

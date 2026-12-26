@@ -42,7 +42,9 @@ float FAST_CODE_ATTR Pid::update(float setpoint, float measurement)
                 const bool incrementOnly = itermRelax == ITERM_RELAX_RP_INC || itermRelax == ITERM_RELAX_RPY_INC;
                 itermRelaxBase = setpoint - itermRelaxFilter.update(setpoint);
                 itermRelaxFactor = std::max(0.0f, 1.0f - std::abs(Utils::toDeg(itermRelaxBase)) * 0.025f);
-                if (!incrementOnly || increasing) iTermError *= itermRelaxFactor;
+                if (!incrementOnly || increasing) {
+                    iTermError *= itermRelaxFactor;
+                }
             }
             iTerm += Ki * iScale * iTermError * dt;
             iTerm = std::clamp(iTerm, iLimitLow, iLimitHigh);

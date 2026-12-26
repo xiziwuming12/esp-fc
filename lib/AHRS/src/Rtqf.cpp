@@ -26,7 +26,7 @@ void Rtqf::update(float gx, float gy, float gz, float ax, float ay, float az)
     update(gx, gy, gz, ax, ay, az, 0.0f, 0.0f, 0.0f);
 }
 
-const Quaternion& Rtqf::getQuaternion() const
+const Quaternion &Rtqf::getQuaternion() const
 {
     return _quaternion;
 }
@@ -46,7 +46,7 @@ void Rtqf::updatePoseFromAccelMag(float ax, float ay, float az, float mx, float 
         const auto m = VectorFloat{mx, my, mz}.getRotated(q);
         pose.z = -atan2f(m.y, m.x);
     } else {
-        const auto& q = _quaternion;
+        const auto &q = _quaternion;
         pose.z = atan2f(q.x * q.y + q.w * q.z, 0.5f - q.y * q.y - q.z * q.z);
     }
     _poseQ = Quaternion::ensureSign(pose.eulerToQuaternion(), _poseQ);

@@ -112,7 +112,7 @@ inline float toAltitude(float pressure, float seaLevelPressure = 101325.f)
     return 44330.f * (1.f - std::pow(pressure / seaLevelPressure, 0.1903f));
 }
 
-inline void peakDetect(float* samples, size_t begin_bin, size_t end_bin, float bin_width, Peak* peaks,
+inline void peakDetect(float *samples, size_t begin_bin, size_t end_bin, float bin_width, Peak *peaks,
                        size_t peak_count)
 {
     for (size_t b = begin_bin; b <= end_bin; b++) {
@@ -144,11 +144,15 @@ inline void peakDetect(float* samples, size_t begin_bin, size_t end_bin, float b
 }
 
 // sort peaks by freq, move zero to end
-void inline peakSort(Peak* peaks, size_t peak_count)
+void inline peakSort(Peak *peaks, size_t peak_count)
 {
-    std::sort(peaks, peaks + peak_count, [](const Peak& a, const Peak& b) -> bool {
-        if (a.freq == 0.f) return false;
-        if (b.freq == 0.f) return true;
+    std::sort(peaks, peaks + peak_count, [](const Peak &a, const Peak &b) -> bool {
+        if (a.freq == 0.f) {
+            return false;
+        }
+        if (b.freq == 0.f) {
+            return true;
+        }
         return a.freq < b.freq;
     });
 }

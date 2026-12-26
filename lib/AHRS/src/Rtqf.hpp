@@ -16,7 +16,7 @@ public:
     void update(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz);
     void update(float gx, float gy, float gz, float ax, float ay, float az);
 
-    const Quaternion& getQuaternion() const;
+    const Quaternion &getQuaternion() const;
 
 private:
     void updatePoseFromAccelMag(float ax, float ay, float az, float mx, float my, float mz);

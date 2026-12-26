@@ -21,7 +21,7 @@ public:
     void begin(int8_t pin, PPMInvert invert = PPM_MODE_NORMAL);
     InputStatus update() override;
     uint16_t get(uint8_t i) const override;
-    void get(uint16_t* data, size_t len) const override;
+    void get(uint16_t *data, size_t len) const override;
     size_t getChannelCount() const override;
     bool needAverage() const override;
 
@@ -30,7 +30,7 @@ private:
     static constexpr uint32_t MIN_WIDTH = 800;
 
     void handle(uint32_t width);
-    static void handle_isr(void* args, uint32_t width);
+    static void handle_isr(void *args, uint32_t width);
 
     std::atomic<int> _channels[CHANNELS]{};
     std::atomic<size_t> _write_count{0};

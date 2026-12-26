@@ -12,13 +12,13 @@ protected:
     QueueFreeRtosBase(size_t elemSize, size_t count): _elemSize(elemSize), _count(count), _handle(nullptr) {}
 
     void beginImpl();
-    bool pushBytes(const void* src);
-    bool popBytes(void* dst);
+    bool pushBytes(const void *src);
+    bool popBytes(void *dst);
     size_t sizeImpl() const;
 
     size_t _elemSize;
     size_t _count;
-    void* _handle;
+    void *_handle;
 };
 
 // Reference implementation, kept for comparison with QueueAtomic, see Hal/Queue.hpp.
@@ -40,12 +40,12 @@ public:
         beginImpl();
     }
 
-    bool push(const T& item)
+    bool push(const T &item)
     {
         return pushBytes(&item);
     }
 
-    bool pop(T& item)
+    bool pop(T &item)
     {
         return popBytes(&item);
     }

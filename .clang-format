@@ -4,7 +4,8 @@ TabWidth: 4
 UseTab: Never
 ColumnLimit: 120
 AccessModifierOffset: -4
-PointerAlignment: Left
+PointerAlignment: Right
+ReferenceAlignment: Right
 BreakBeforeBraces: Custom
 BraceWrapping:
   AfterNamespace: false
@@ -17,8 +18,11 @@ BraceWrapping:
   BeforeElse: false
   BeforeCatch: false
   AfterExternBlock: false
-IndentCaseLabels: true
-AllowShortIfStatementsOnASingleLine: WithoutElse
+IndentCaseLabels: false
+InsertBraces: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
 AllowShortCaseLabelsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: Empty
 AllowShortLambdasOnASingleLine: All

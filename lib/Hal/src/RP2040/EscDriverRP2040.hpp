@@ -39,7 +39,7 @@ public:
 
     EscDriverImpl();
 
-    bool begin(const EscConfig& conf);
+    bool begin(const EscConfig &conf);
     void end();
     bool attach(size_t channel, int pin, int pulse);
     void write(size_t channel, int pulse);

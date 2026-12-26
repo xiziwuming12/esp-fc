@@ -9,8 +9,8 @@ namespace Hal {
 class Task
 {
 public:
-    using Handle = void*;
-    using Function = void (*)(void* arg);
+    using Handle = void *;
+    using Function = void (*)(void *arg);
 
     enum class Priority : uint8_t
     {
@@ -19,7 +19,7 @@ public:
     };
 
     // stackSize is in bytes, core is the cpu the task is pinned to
-    static bool create(Function function, const char* name, size_t stackSize, void* arg, Priority priority,
+    static bool create(Function function, const char *name, size_t stackSize, void *arg, Priority priority,
                        uint8_t core);
 
     // Handle of the calling task, to be used for notifications.

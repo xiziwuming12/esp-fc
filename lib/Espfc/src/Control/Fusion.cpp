@@ -3,7 +3,7 @@
 
 namespace Espfc::Control {
 
-Fusion::Fusion(Model& model): _model(model), _madgwick(), _mahony(), _rtqf(), _useMag(false) {}
+Fusion::Fusion(Model &model): _model(model), _madgwick(), _mahony(), _rtqf(), _useMag(false) {}
 
 int Fusion::begin()
 {
@@ -32,18 +32,18 @@ int Fusion::begin()
 int Fusion::reload(ModelChangeEvent event)
 {
     switch (event) {
-        case MODEL_CHANGE_FILTER: {
-            const auto cutoff = _model.state.accel.timer.rate / GYRO_FUSION_LPF_DIV;
-            for (size_t i = 0; i < AXIS_COUNT_RPY; i++) {
-                _model.state.attitude.filter[i].begin(FilterConfig(FILTER_PT1, cutoff), _model.state.loopTimer.rate);
-            }
-            for (size_t i = 0; i < 4; i++) {
-                _qFilter[i].begin(FilterConfig(FILTER_BIQUAD, 20), _model.state.accel.timer.rate);
-            }
-            break;
+    case MODEL_CHANGE_FILTER: {
+        const auto cutoff = _model.state.accel.timer.rate / GYRO_FUSION_LPF_DIV;
+        for (size_t i = 0; i < AXIS_COUNT_RPY; i++) {
+            _model.state.attitude.filter[i].begin(FilterConfig(FILTER_PT1, cutoff), _model.state.loopTimer.rate);
         }
-        default:
-            break;
+        for (size_t i = 0; i < 4; i++) {
+            _qFilter[i].begin(FilterConfig(FILTER_BIQUAD, 20), _model.state.accel.timer.rate);
+        }
+        break;
+    }
+    default:
+        break;
     }
     return 1;
 }
@@ -61,24 +61,24 @@ int FAST_CODE_ATTR Fusion::update()
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_IMU_FUSION);
 
     if (_model.accelActive()) {
-        const auto& g = _model.state.attitude.rate;
+        const auto &g = _model.state.attitude.rate;
         const auto a = _model.state.accel.adc.fetch();
-        const auto& m = _model.state.mag.adc;
+        const auto &m = _model.state.mag.adc;
         Quaternion q;
 
         switch (_model.config.fusion.mode) {
-            case FUSION_MADGWICK:
-                q = madgwickFusion(g, a, m);
-                break;
-            case FUSION_MAHONY:
-                q = mahonyFusion(g, a, m);
-                break;
-            case FUSION_RTQF:
-                q = rtqfFusion(g, a, m);
-                break;
-            case FUSION_NONE:
-            default:
-                break;
+        case FUSION_MADGWICK:
+            q = madgwickFusion(g, a, m);
+            break;
+        case FUSION_MAHONY:
+            q = mahonyFusion(g, a, m);
+            break;
+        case FUSION_RTQF:
+            q = rtqfFusion(g, a, m);
+            break;
+        case FUSION_NONE:
+        default:
+            break;
         }
 
         _model.state.attitude.quaternion = Quaternion::ensureSign(q, _model.state.attitude.quaternion);
@@ -109,7 +109,7 @@ int FAST_CODE_ATTR Fusion::update()
     return 1;
 }
 
-Quaternion Fusion::filterQuaternion(const Quaternion& q)
+Quaternion Fusion::filterQuaternion(const Quaternion &q)
 {
     return {_qFilter[0].update(q.w), _qFilter[1].update(q.x), _qFilter[2].update(q.y), _qFilter[3].update(q.z)};
 }

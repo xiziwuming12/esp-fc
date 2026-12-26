@@ -12,7 +12,7 @@ class WebConfig
 {
 public:
     // bring up the AP and the http server, called from the `web` CLI command
-    static int start(Model& model);
+    static int start(Model &model);
     // pump http requests, cheap when idle
     static int update();
     static bool isActive();

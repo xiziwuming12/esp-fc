@@ -29,8 +29,8 @@ class BaroDevice : public BusAwareDevice
 public:
     typedef BaroDeviceType DeviceType;
 
-    virtual int begin(Hal::BusDevice* bus) = 0;
-    virtual int begin(Hal::BusDevice* bus, uint8_t addr) = 0;
+    virtual int begin(Hal::BusDevice *bus) = 0;
+    virtual int begin(Hal::BusDevice *bus, uint8_t addr) = 0;
 
     virtual DeviceType getType() const = 0;
 
@@ -41,8 +41,8 @@ public:
 
     virtual bool testConnection() = 0;
 
-    static const char** getNames();
-    static const char* getName(DeviceType type);
+    static const char **getNames();
+    static const char *getName(DeviceType type);
 };
 
 } // namespace Device

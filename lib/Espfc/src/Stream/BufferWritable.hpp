@@ -11,19 +11,23 @@ class BufferWritable : public Writable
 public:
     BufferWritable(): BufferWritable(nullptr, 0) {}
 
-    BufferWritable(char* buff, size_t size): _buff(buff), _size(size), _len(0), _overflow(false)
+    BufferWritable(char *buff, size_t size): _buff(buff), _size(size), _len(0), _overflow(false)
     {
-        if (_size) _buff[0] = '\0';
+        if (_size) {
+            _buff[0] = '\0';
+        }
     }
 
     // rebinds the sink to another buffer, the previous one is not touched
-    void reset(char* buff, size_t size)
+    void reset(char *buff, size_t size)
     {
         _buff = buff;
         _size = size;
         _len = 0;
         _overflow = false;
-        if (_size) _buff[0] = '\0';
+        if (_size) {
+            _buff[0] = '\0';
+        }
     }
 
     size_t write(uint8_t c) override
@@ -37,11 +41,13 @@ public:
         return 1;
     }
 
-    size_t write(const uint8_t* data, size_t len) override
+    size_t write(const uint8_t *data, size_t len) override
     {
         size_t written = 0;
         for (size_t i = 0; i < len; i++) {
-            if (!write(data[i])) break;
+            if (!write(data[i])) {
+                break;
+            }
             written++;
         }
         return written;
@@ -63,10 +69,12 @@ public:
     {
         _len = 0;
         _overflow = false;
-        if (_size) _buff[0] = '\0';
+        if (_size) {
+            _buff[0] = '\0';
+        }
     }
 
-    const char* c_str() const
+    const char *c_str() const
     {
         return _buff;
     }
@@ -82,7 +90,7 @@ public:
     }
 
 private:
-    char* _buff;
+    char *_buff;
     size_t _size;
     size_t _len;
     bool _overflow;

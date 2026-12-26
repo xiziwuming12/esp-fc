@@ -46,26 +46,26 @@ void Board::reset()
 ResetReason Board::getResetReason()
 {
     switch (esp_reset_reason()) {
-        case ESP_RST_POWERON:
-            return ResetReason::POWER_ON;
-        case ESP_RST_EXT:
-            return ResetReason::EXTERNAL_RESET;
-        case ESP_RST_SW:
-            return ResetReason::SOFTWARE;
-        case ESP_RST_PANIC:
-            return ResetReason::PANIC;
-        case ESP_RST_INT_WDT:
-        case ESP_RST_TASK_WDT:
-        case ESP_RST_WDT:
-            return ResetReason::WATCHDOG;
-        case ESP_RST_DEEPSLEEP:
-            return ResetReason::DEEP_SLEEP;
-        case ESP_RST_BROWNOUT:
-            return ResetReason::BROWNOUT;
-        case ESP_RST_UNKNOWN:
-            return ResetReason::UNKNOWN;
-        default:
-            return ResetReason::OTHER;
+    case ESP_RST_POWERON:
+        return ResetReason::POWER_ON;
+    case ESP_RST_EXT:
+        return ResetReason::EXTERNAL_RESET;
+    case ESP_RST_SW:
+        return ResetReason::SOFTWARE;
+    case ESP_RST_PANIC:
+        return ResetReason::PANIC;
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+        return ResetReason::WATCHDOG;
+    case ESP_RST_DEEPSLEEP:
+        return ResetReason::DEEP_SLEEP;
+    case ESP_RST_BROWNOUT:
+        return ResetReason::BROWNOUT;
+    case ESP_RST_UNKNOWN:
+        return ResetReason::UNKNOWN;
+    default:
+        return ResetReason::OTHER;
     }
 }
 

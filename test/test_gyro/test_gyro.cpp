@@ -32,23 +32,27 @@ public:
         return BUS_SPI;
     }
 
-    int8_t read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) override
+    int8_t read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) override
     {
-        if (failRead) return 0;
-        for (uint8_t i = 0; i < length; i++)
+        if (failRead) {
+            return 0;
+        }
+        for (uint8_t i = 0; i < length; i++) {
             data[i] = readRegs[(regAddr + i) & 0xFF];
+        }
         return length;
     }
 
-    int8_t readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) override
+    int8_t readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) override
     {
         return read(devAddr, regAddr, length, data);
     }
 
-    bool write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t* data) override
+    bool write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t *data) override
     {
-        for (uint8_t i = 0; i < length; i++)
+        for (uint8_t i = 0; i < length; i++) {
             writeRegs[(regAddr + i) & 0xFF] = data[i];
+        }
         writeCalls++;
         return true;
     }
@@ -228,7 +232,7 @@ void test_enum_values()
 
 void test_name_table()
 {
-    const char* name = GyroDevice::getName(GYRO_ICM42688);
+    const char *name = GyroDevice::getName(GYRO_ICM42688);
     TEST_ASSERT_EQUAL_STRING("ICM42688", name);
 }
 
@@ -302,7 +306,7 @@ void test_aux_i2c_support()
     TEST_ASSERT_FALSE(GyroLSM6DSO().hasAuxI2C());
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_whoami_match);

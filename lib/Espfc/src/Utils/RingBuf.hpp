@@ -19,9 +19,11 @@ public:
     RingBuf(): _tail(0), _head(0) {}
     ~RingBuf() {}
 
-    bool push(const Element& item)
+    bool push(const Element &item)
     {
-        if (isFull()) return false;
+        if (isFull()) {
+            return false;
+        }
 
         _array[_tail] = item;
         _tail = _increment(_tail);
@@ -29,7 +31,7 @@ public:
         return true;
     }
 
-    size_t push(const Element* items, size_t len)
+    size_t push(const Element *items, size_t len)
     {
         len = std::min(available(), len);
         for (size_t i = 0; i < len; i++) {
@@ -39,9 +41,11 @@ public:
         return len;
     }
 
-    bool pop(Element& item)
+    bool pop(Element &item)
     {
-        if (isEmpty()) return false;
+        if (isEmpty()) {
+            return false;
+        }
 
         item = _array[_head];
         _head = _increment(_head);
@@ -49,7 +53,7 @@ public:
         return true;
     }
 
-    size_t pop(Element* items, size_t len)
+    size_t pop(Element *items, size_t len)
     {
         len = std::min(size(), len);
         for (size_t i = 0; i < len; i++) {
@@ -71,7 +75,9 @@ public:
 
     size_t size() const
     {
-        if (_tail >= _head) return _tail - _head;
+        if (_tail >= _head) {
+            return _tail - _head;
+        }
         return Capacity - (_head - _tail);
     }
 

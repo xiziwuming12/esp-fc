@@ -188,7 +188,7 @@ void test_msp_response_write_bounds()
     TEST_ASSERT_EQUAL_UINT16(MSP_BUF_OUT_SIZE, resp.len);
 }
 
-static int processMsp(Model& model, uint16_t cmd, const std::vector<uint8_t>& payload)
+static int processMsp(Model &model, uint16_t cmd, const std::vector<uint8_t> &payload)
 {
     MspProcessor msp(model);
     MspMessage m;
@@ -255,7 +255,7 @@ void test_msp2_set_serial_config_invalid_size()
     TEST_ASSERT_EQUAL_INT(-1, result);
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_msp_set_cf_serial_config_known_port);

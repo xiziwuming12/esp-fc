@@ -4,7 +4,7 @@ namespace Espfc::Output {
 
 OutputIBUS::OutputIBUS() {}
 
-int OutputIBUS::begin(Stream::ReadWritable* serial)
+int OutputIBUS::begin(Stream::ReadWritable *serial)
 {
     _serial = serial;
     _timer.setInterval(7000); // 7ms
@@ -14,7 +14,9 @@ int OutputIBUS::begin(Stream::ReadWritable* serial)
 
 int OutputIBUS::update()
 {
-    if (!_timer.check()) return 0;
+    if (!_timer.check()) {
+        return 0;
+    }
 
     // const uint8_t data[] = {
     //   0x20, 0x40,  // preambule (len, cmd)

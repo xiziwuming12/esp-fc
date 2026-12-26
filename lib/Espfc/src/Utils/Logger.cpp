@@ -7,28 +7,30 @@ Logger::Logger(): _printer(_sink) {}
 
 int Logger::begin(size_t size)
 {
-    if (size == 0) return 0;
+    if (size == 0) {
+        return 0;
+    }
     _sink.reset(nullptr, 0);
     _buff.reset(new char[size]);
     _sink.reset(_buff.get(), size);
     return 1;
 }
 
-Logger& Logger::info()
+Logger &Logger::info()
 {
     LOG_SERIAL_DEBUG("I")
     _printer.print('I');
     return log((float)millis() * 0.001f);
 }
 
-Logger& Logger::err()
+Logger &Logger::err()
 {
     LOG_SERIAL_DEBUG("E")
     _printer.print('E');
     return log((float)millis() * 0.001f);
 }
 
-Logger& Logger::endl()
+Logger &Logger::endl()
 {
     LOG_SERIAL_DEBUG('\r')
     LOG_SERIAL_DEBUG('\n')
@@ -36,7 +38,7 @@ Logger& Logger::endl()
     return *this;
 }
 
-const char* Logger::c_str() const
+const char *Logger::c_str() const
 {
     return _sink.c_str();
 }

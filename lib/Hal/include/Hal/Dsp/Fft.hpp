@@ -8,7 +8,7 @@ namespace Hal::Dsp {
 // Frees a buffer obtained from allocFloats() with the platform aligned allocator.
 struct AlignedDeleter
 {
-    void operator()(float* ptr) const noexcept;
+    void operator()(float *ptr) const noexcept;
 };
 
 using FloatBuffer = std::unique_ptr<float[], AlignedDeleter>;
@@ -26,9 +26,9 @@ class Fft
 {
 public:
     bool init(size_t size);
-    void windowHann(float* dst, size_t size);
-    void realForward(float* data);
-    void magnitude(const float* src, float* dst);
+    void windowHann(float *dst, size_t size);
+    void realForward(float *data);
+    void magnitude(const float *src, float *dst);
 
 private:
     size_t _size = 0;

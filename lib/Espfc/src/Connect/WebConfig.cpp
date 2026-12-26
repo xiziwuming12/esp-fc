@@ -39,17 +39,20 @@ public:
 
     size_t write(uint8_t c) override
     {
-        if (_len >= REPLY_MAX) return 0;
+        if (_len >= REPLY_MAX) {
+            return 0;
+        }
         _buf[_len++] = static_cast<char>(c);
         _buf[_len] = '\0';
         return 1;
     }
 
-    size_t write(const uint8_t* data, size_t len) override
+    size_t write(const uint8_t *data, size_t len) override
     {
         size_t i = 0;
-        for (; i < len && _len < REPLY_MAX; i++)
+        for (; i < len && _len < REPLY_MAX; i++) {
             _buf[_len++] = static_cast<char>(data[i]);
+        }
         _buf[_len] = '\0';
         return i;
     }
@@ -72,7 +75,7 @@ public:
     {
         return -1;
     }
-    size_t readMany(uint8_t*, size_t) override
+    size_t readMany(uint8_t *, size_t) override
     {
         return 0;
     }
@@ -81,10 +84,10 @@ public:
         return -1;
     }
 
-    void begin(const Hal::SerialDeviceConfig&) override {}
+    void begin(const Hal::SerialDeviceConfig &) override {}
     void updateBaudRate(int) override {}
 
-    const char* data() const
+    const char *data() const
     {
         return _buf;
     }
@@ -98,21 +101,27 @@ private:
     size_t _len = 0;
 };
 
-WebServer* server = nullptr;
-MspProcessor* processor = nullptr;
+WebServer *server = nullptr;
+MspProcessor *processor = nullptr;
 HexStream sink;
 uint8_t body[BODY_MAX];
 bool active = false;
 
 int hexVal(char c)
 {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    }
     return -1;
 }
 
-void sendHex(int code, const char* text)
+void sendHex(int code, const char *text)
 {
     server->send(code, "text/plain", text);
 }
@@ -120,7 +129,7 @@ void sendHex(int code, const char* text)
 // POST /msp, body is the request frame in hex, answer is the reply frame in hex
 void onMsp()
 {
-    const String& in = server->arg("plain");
+    const String &in = server->arg("plain");
     const size_t n = in.length();
     if (n == 0 || n > BODY_MAX * 2 || (n & 1)) {
         sendHex(400, "ERR bad length");
@@ -142,8 +151,12 @@ void onMsp()
     MspMessage msg;
     bool replied = false;
     for (size_t i = 0; i < bytes; i++) {
-        if (!processor->parse((char)body[i], msg)) continue;
-        if (!msg.isReady() || !msg.isCmd()) continue;
+        if (!processor->parse((char)body[i], msg)) {
+            continue;
+        }
+        if (!msg.isReady() || !msg.isCmd()) {
+            continue;
+        }
         MspResponse r;
         processor->processCommand(msg, r, sink);
         processor->sendResponse(r, sink);
@@ -286,7 +299,7 @@ async function ping(){
   try{await msp(1);ok=true;document.getElementById('link').textContent='online';}
   catch(e){ok=false;document.getElementById('link').textContent='offline '+e.message;}
 }
-// ---- 状态 ----
+// ---- status ----
 const MODES=['ARM','ANGLE','HORIZON','MANUAL','RTH','POSHOLD','HEADFREE','PASSTHRU','FAILSAFE','AIRMODE','ACROTRAINER','ALTHOLD','GPSRESCUE'];
 async function poll(){
   if(!document.getElementById('live').checked){setTimeout(poll,1000);return;}
@@ -393,7 +406,7 @@ document.getElementById('apply').onclick=async()=>{
     setTimeout(loadOsd,300);
   }catch(e){LOG('log3','应用失败: '+e.message);}
 };
-// ---- 设备 ----
+// ---- device ----
 async function loadDev(){
   try{
     const [api,varnt,ver,build,name]=await Promise.all([msp(1),msp(2),msp(3),msp(5).catch(()=>null),msp(10).catch(()=>null)]);
@@ -404,7 +417,7 @@ async function loadDev(){
     if(name) document.getElementById('d_name').textContent=new TextDecoder().decode(name).replace(/\0+$/,'');
   }catch(e){document.getElementById('d_ver').textContent='读取失败 '+e.message;}
 }
-// ---- 切换 ----
+// ---- switch ----
 let loaded={};
 document.querySelectorAll('nav button').forEach(b=>{
   b.onclick=()=>{
@@ -430,9 +443,9 @@ public:
         _out += static_cast<char>(c);
         return 1;
     }
-    size_t write(const uint8_t* buffer, size_t size) override
+    size_t write(const uint8_t *buffer, size_t size) override
     {
-        _out.append(reinterpret_cast<const char*>(buffer), size);
+        _out.append(reinterpret_cast<const char *>(buffer), size);
         return size;
     }
     int availableForWrite() override
@@ -444,7 +457,7 @@ public:
     {
         return true;
     }
-    const std::string& str() const
+    const std::string &str() const
     {
         return _out;
     }
@@ -453,7 +466,7 @@ private:
     std::string _out;
 };
 
-Model* g_cliModel = nullptr;
+Model *g_cliModel = nullptr;
 
 void onCli()
 {
@@ -468,17 +481,22 @@ void onCli()
     Cli shell(*g_cliModel);
     CliCmd cmd;
     shell.process('#', cmd, printer);
-    for (size_t i = 0; i < line.length(); i++)
+    for (size_t i = 0; i < line.length(); i++) {
         shell.process(line[i], cmd, printer);
+    }
     shell.process('\n', cmd, printer);
     shell.process(0x04, cmd, printer);
     server->send(200, "text/plain", sink.str().c_str());
 }
 
-int WebConfig::start(Model& model)
+int WebConfig::start(Model &model)
 {
-    if (active) return 1;
-    if (server) return 0;
+    if (active) {
+        return 1;
+    }
+    if (server) {
+        return 0;
+    }
 
     g_cliModel = &model;
     processor = new MspProcessor(model); // kept alive, the parser holds partial state
@@ -505,7 +523,9 @@ bool WebConfig::isActive()
 
 int WebConfig::update()
 {
-    if (!active) return 0;
+    if (!active) {
+        return 0;
+    }
     server->handleClient();
     return 1;
 }

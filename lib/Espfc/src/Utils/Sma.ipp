@@ -19,13 +19,15 @@ void Sma<SampleType, MaxSize>::begin(size_t count)
 }
 
 template<typename SampleType, size_t MaxSize>
-SampleType Sma<SampleType, MaxSize>::update(const SampleType& input)
+SampleType Sma<SampleType, MaxSize>::update(const SampleType &input)
 {
     if (_count > 1) {
         _sum -= _samples[_idx];
         _sum += input;
         _samples[_idx] = input;
-        if (++_idx >= _count) _idx = 0;
+        if (++_idx >= _count) {
+            _idx = 0;
+        }
         return _sum * _inv_count;
     }
     return input;

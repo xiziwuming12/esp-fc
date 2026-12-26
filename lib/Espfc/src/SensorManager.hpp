@@ -15,7 +15,7 @@ namespace Espfc {
 class SensorManager
 {
 public:
-    SensorManager(Model& model);
+    SensorManager(Model &model);
 
     int begin();
     int read();
@@ -30,7 +30,7 @@ public:
     int reload(ModelChangeEvent event);
 
 private:
-    Model& _model;
+    Model &_model;
     Sensor::GyroSensor _gyro;
     Sensor::AccelSensor _accel;
     Sensor::MagSensor _mag;

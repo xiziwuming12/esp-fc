@@ -10,7 +10,7 @@ class Sma
 public:
     Sma();
     void begin(size_t count);
-    SampleType update(const SampleType& input);
+    SampleType update(const SampleType &input);
 
 private:
     SampleType _samples[MaxSize];

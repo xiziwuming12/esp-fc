@@ -102,19 +102,16 @@ For further details see source code.
 regs Kusti, 23.10.2004
 */
 
-#ifndef __TFP_PRINTF__
-#define __TFP_PRINTF__
+#pragma once
 
 #include <stdarg.h>
 
-void init_printf(void* putp, void (*putf)(void*, char));
+void init_printf(void *putp, void (*putf)(void *, char));
 
-void tfp_printf(char* fmt, ...);
-void tfp_sprintf(char* s, char* fmt, ...);
+void tfp_printf(char *fmt, ...);
+void tfp_sprintf(char *s, char *fmt, ...);
 
-int tfp_format(void* putp, void (*putf)(void*, char), const char* fmt, va_list va);
+int tfp_format(void *putp, void (*putf)(void *, char), const char *fmt, va_list va);
 
 // #define printf tfp_printf
 // #define sprintf tfp_sprintf
-
-#endif

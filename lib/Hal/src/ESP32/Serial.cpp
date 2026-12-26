@@ -53,16 +53,16 @@ static Hal::SerialUart uart2(2);
 
 } // namespace
 
-static inline HardwareSerial& getPort(int index)
+static inline HardwareSerial &getPort(int index)
 {
     switch (index) {
 #if SOC_UART_NUM > 1
-        case 1:
-            return Serial1;
+    case 1:
+        return Serial1;
 #endif
 #if SOC_UART_NUM > 2
-        case 2:
-            return Serial2;
+    case 2:
+        return Serial2;
 #endif
     }
 #if defined(ESPFC_HAL_USB_CDC) // Serial used for USB CDC
@@ -76,24 +76,24 @@ namespace Hal {
 
 static_assert(SERIAL_TX_BUF_LEN == SOC_UART_FIFO_LEN * 4);
 
-SerialUart* getSerialUart(int index)
+SerialUart *getSerialUart(int index)
 {
     switch (index) {
-        case 0:
-            return &uart0;
+    case 0:
+        return &uart0;
 #if SOC_UART_NUM > 1
-        case 1:
-            return &uart1;
+    case 1:
+        return &uart1;
 #endif
 #if SOC_UART_NUM > 2
-        case 2:
-            return &uart2;
+    case 2:
+        return &uart2;
 #endif
     }
     return nullptr;
 }
 
-static inline uint32_t targetSerialConfigFlags(const Hal::SerialDeviceConfig& conf)
+static inline uint32_t targetSerialConfigFlags(const Hal::SerialDeviceConfig &conf)
 {
     uint32_t sc = 0x8000000;
     // clang-format off
@@ -122,7 +122,7 @@ static inline uint32_t targetSerialConfigFlags(const Hal::SerialDeviceConfig& co
     return sc;
 }
 
-void SerialUart::begin(const SerialDeviceConfig& conf)
+void SerialUart::begin(const SerialDeviceConfig &conf)
 {
     uint32_t sc = targetSerialConfigFlags(conf);
     getPort(_index).end();
@@ -145,9 +145,9 @@ int FAST_CODE_ATTR SerialUart::read()
     return getPort(_index).read();
 }
 
-size_t FAST_CODE_ATTR SerialUart::readMany(uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUart::readMany(uint8_t *c, size_t l)
 {
-    return getPort(_index).read((char*)c, l);
+    return getPort(_index).read((char *)c, l);
 }
 
 int FAST_CODE_ATTR SerialUart::peek()
@@ -162,7 +162,7 @@ size_t FAST_CODE_ATTR SerialUart::write(uint8_t c)
     return getPort(_index).write(c);
 }
 
-size_t FAST_CODE_ATTR SerialUart::write(const uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUart::write(const uint8_t *c, size_t l)
 {
     return getPort(_index).write(c, l);
 }
@@ -179,12 +179,12 @@ bool FAST_CODE_ATTR SerialUart::isTxFifoEmpty()
 
 #if defined(ESPFC_HAL_USB_CDC)
 
-SerialUsb* getSerialUsb()
+SerialUsb *getSerialUsb()
 {
     return &usb;
 }
 
-void SerialUsb::begin(const SerialDeviceConfig& conf)
+void SerialUsb::begin(const SerialDeviceConfig &conf)
 {
 #if defined(ARDUINO_USB_MODE) && ARDUINO_USB_MODE
     Serial.setTxBufferSize(SERIAL_TX_BUF_LEN);
@@ -228,9 +228,9 @@ int FAST_CODE_ATTR SerialUsb::read()
     return Serial.read();
 }
 
-size_t FAST_CODE_ATTR SerialUsb::readMany(uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUsb::readMany(uint8_t *c, size_t l)
 {
-    return Serial.read((char*)c, l);
+    return Serial.read((char *)c, l);
 }
 
 int FAST_CODE_ATTR SerialUsb::peek()
@@ -245,7 +245,7 @@ size_t FAST_CODE_ATTR SerialUsb::write(uint8_t c)
     return write(&c, 1);
 }
 
-size_t FAST_CODE_ATTR SerialUsb::write(const uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUsb::write(const uint8_t *c, size_t l)
 {
 #ifdef ESPFC_SERIAL_HWCDC
     usbTxPending = true;
@@ -269,13 +269,17 @@ bool FAST_CODE_ATTR SerialUsb::isTxFifoEmpty()
 void FAST_CODE_ATTR SerialUsb::completeTx()
 {
 #ifdef ESPFC_SERIAL_HWCDC
-    if (!usbTxPending || !Serial.isPlugged()) return;
+    if (!usbTxPending || !Serial.isPlugged()) {
+        return;
+    }
     if (Serial.availableForWrite() < HWCDC_TX_BUFFER_SIZE) {
         usb_serial_jtag_ll_txfifo_flush();
         usb_serial_jtag_ll_ena_intr_mask(USB_SERIAL_JTAG_INTR_SERIAL_IN_EMPTY);
         return;
     }
-    if (!usb_serial_jtag_ll_txfifo_writable()) return;
+    if (!usb_serial_jtag_ll_txfifo_writable()) {
+        return;
+    }
     usb_serial_jtag_ll_txfifo_flush();
     usbTxPending = false;
 #endif

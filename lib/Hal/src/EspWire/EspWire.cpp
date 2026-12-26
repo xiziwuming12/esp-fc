@@ -36,7 +36,9 @@
 void EspTwoWire::begin(int sda, int scl, uint32_t frequency)
 {
     esp_twi_init(sda, scl);
-    if (frequency) setClock(frequency);
+    if (frequency) {
+        setClock(frequency);
+    }
     flush();
 }
 
@@ -128,11 +130,13 @@ size_t IRAM_ATTR EspTwoWire::write(uint8_t data)
     return 1;
 }
 
-size_t IRAM_ATTR EspTwoWire::write(const uint8_t* data, size_t quantity)
+size_t IRAM_ATTR EspTwoWire::write(const uint8_t *data, size_t quantity)
 {
     if (transmitting) {
         for (size_t i = 0; i < quantity; ++i) {
-            if (!write(data[i])) return i;
+            if (!write(data[i])) {
+                return i;
+            }
         }
     } else {
         // i2c_slave_transmit(data, quantity);

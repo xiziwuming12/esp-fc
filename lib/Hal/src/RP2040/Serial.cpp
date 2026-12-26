@@ -13,29 +13,29 @@ static Hal::SerialUart _uart1(1);
 
 } // namespace
 
-static inline SerialUART& getPort(int index)
+static inline SerialUART &getPort(int index)
 {
     switch (index) {
-        case 1:
-            return Serial2;
+    case 1:
+        return Serial2;
     }
     return Serial1;
 }
 
 namespace Hal {
 
-SerialUart* getSerialUart(int index)
+SerialUart *getSerialUart(int index)
 {
     switch (index) {
-        case 0:
-            return &_uart0;
-        case 1:
-            return &_uart1;
+    case 0:
+        return &_uart0;
+    case 1:
+        return &_uart1;
     }
     return nullptr;
 }
 
-static inline uint16_t targetSerialConfigFlags(const Hal::SerialDeviceConfig& conf)
+static inline uint16_t targetSerialConfigFlags(const Hal::SerialDeviceConfig &conf)
 {
     uint16_t flags = 0;
     // clang-format off
@@ -66,10 +66,10 @@ static inline uint16_t targetSerialConfigFlags(const Hal::SerialDeviceConfig& co
 
 static SerialDeviceConfig _configs[NUM_UARTS];
 
-void SerialUart::begin(const SerialDeviceConfig& conf)
+void SerialUart::begin(const SerialDeviceConfig &conf)
 {
     _configs[_index] = conf;
-    auto& p = getPort(_index);
+    auto &p = getPort(_index);
     uint16_t sc = targetSerialConfigFlags(conf);
     p.setFIFOSize(SERIAL_TX_BUF_LEN);
     p.setPinout(conf.tx_pin, conf.rx_pin);
@@ -84,7 +84,7 @@ void SerialUart::begin(const SerialDeviceConfig& conf)
 
 void SerialUart::updateBaudRate(int baud)
 {
-    auto& p = getPort(_index);
+    auto &p = getPort(_index);
     p.end();
     auto cfg = _configs[_index];
     cfg.baud = baud;
@@ -101,9 +101,9 @@ int FAST_CODE_ATTR SerialUart::read()
     return getPort(_index).read();
 }
 
-size_t FAST_CODE_ATTR SerialUart::readMany(uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUart::readMany(uint8_t *c, size_t l)
 {
-    auto& p = getPort(_index);
+    auto &p = getPort(_index);
     auto len = std::min<size_t>(l, p.available());
     for (size_t i = 0; i < len; i++) {
         c[i] = p.read();
@@ -123,7 +123,7 @@ size_t FAST_CODE_ATTR SerialUart::write(uint8_t c)
     return getPort(_index).write(c);
 }
 
-size_t FAST_CODE_ATTR SerialUart::write(const uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUart::write(const uint8_t *c, size_t l)
 {
     return getPort(_index).write(c, l);
 }
@@ -140,12 +140,12 @@ bool FAST_CODE_ATTR SerialUart::isTxFifoEmpty()
     return getPort(_index).availableForWrite() == 1;
 }
 
-SerialUsb* getSerialUsb()
+SerialUsb *getSerialUsb()
 {
     return &usb;
 }
 
-void SerialUsb::begin(const SerialDeviceConfig& conf)
+void SerialUsb::begin(const SerialDeviceConfig &conf)
 {
     Serial.begin(conf.baud);
 }
@@ -167,9 +167,9 @@ int FAST_CODE_ATTR SerialUsb::read()
     return Serial.read();
 }
 
-size_t FAST_CODE_ATTR SerialUsb::readMany(uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUsb::readMany(uint8_t *c, size_t l)
 {
-    auto& p = Serial;
+    auto &p = Serial;
     auto len = std::min<size_t>(l, p.available());
     for (size_t i = 0; i < len; i++) {
         c[i] = p.read();
@@ -189,7 +189,7 @@ size_t FAST_CODE_ATTR SerialUsb::write(uint8_t c)
     return Serial.write(c);
 }
 
-size_t FAST_CODE_ATTR SerialUsb::write(const uint8_t* c, size_t l)
+size_t FAST_CODE_ATTR SerialUsb::write(const uint8_t *c, size_t l)
 {
     return Serial.write(c, l);
 }

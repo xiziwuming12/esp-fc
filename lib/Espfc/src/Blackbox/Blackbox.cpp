@@ -5,7 +5,7 @@
 
 namespace Espfc::Blackbox {
 
-static void updateModeFlag(boxBitmask_t* mask, boxId_e id, bool value)
+static void updateModeFlag(boxBitmask_t *mask, boxId_e id, bool value)
 {
     if (value) {
         bitArraySet(mask, id);
@@ -14,7 +14,7 @@ static void updateModeFlag(boxBitmask_t* mask, boxId_e id, bool value)
     }
 }
 
-Blackbox::Blackbox(Model& model): _model(model) {}
+Blackbox::Blackbox(Model &model): _model(model) {}
 
 int Blackbox::begin()
 {
@@ -25,13 +25,17 @@ int Blackbox::begin()
     _model.logger.info().log("FLASHFS").log(res).log(flashfsGetOffset()).logln(flashfsGetSize());
 #endif
 
-    if (!_model.blackboxEnabled()) return 0;
+    if (!_model.blackboxEnabled()) {
+        return 0;
+    }
 
     int serialIdx = _model.getSerialIndex(SERIAL_FUNCTION_BLACKBOX);
 
     if (_model.config.blackbox.dev == BLACKBOX_DEV_SERIAL && serialIdx >= 0 && serialIdx < SERIAL_UART_COUNT) {
         _serial = _model.state.serial[serialIdx].stream;
-        if (!_serial) return 0;
+        if (!_serial) {
+            return 0;
+        }
 
         _buffer.wrap(_serial);
         serialDeviceInit(&_buffer, 0);
@@ -49,11 +53,11 @@ int Blackbox::begin()
 
     armingConfigMutable()->gyro_cal_on_first_arm = 0;
 
-    auto* pc = pilotConfigMutable();
+    auto *pc = pilotConfigMutable();
     std::fill_n(pc->craftName, MAX_NAME_LENGTH + 1, 0);
     std::copy_n(_model.config.modelName, std::min<size_t>(MODEL_NAME_LEN, MAX_NAME_LENGTH), pc->craftName);
 
-    auto* rp = controlRateProfilesMutable(systemConfig()->activeRateProfile);
+    auto *rp = controlRateProfilesMutable(systemConfig()->activeRateProfile);
     for (int i = 0; i < AXIS_COUNT_RPY; i++) {
         rp->rcRates[i] = _model.config.input.rate[i];
         rp->rcExpo[i] = _model.config.input.expo[i];
@@ -69,7 +73,7 @@ int Blackbox::begin()
     rp->throttle_limit_type = _model.config.output.throttleLimitType;
     rp->throttle_limit_percent = _model.config.output.throttleLimitPercent;
 
-    auto* cp = currentPidProfile = pidProfilesMutable(systemConfig()->pidProfileIndex);
+    auto *cp = currentPidProfile = pidProfilesMutable(systemConfig()->pidProfileIndex);
     for (size_t i = 0; i < PID_ITEM_COUNT; i++) {
         cp->pid[i].P = _model.config.pid[i].P;
         cp->pid[i].I = _model.config.pid[i].I;
@@ -125,7 +129,7 @@ int Blackbox::begin()
     cp->yawRateAccelLimit = 0;
     cp->rateAccelLimit = 0;
 
-    auto* bp = currentBatteryProfile = batteryProfilesMutable(systemConfig()->activeBatteryProfile);
+    auto *bp = currentBatteryProfile = batteryProfilesMutable(systemConfig()->activeBatteryProfile);
     bp->vbatmaxcellvoltage = 430;
     bp->vbatmincellvoltage = 330;
     bp->vbatwarningcellvoltage = _model.config.vbat.cellWarning;
@@ -174,9 +178,15 @@ int Blackbox::begin()
 
     mixerConfigMutable()->mixer_type = 0;
 
-    if (_model.accelActive()) sensorsSet(SENSOR_ACC);
-    if (_model.magActive()) sensorsSet(SENSOR_MAG);
-    if (_model.baroActive()) sensorsSet(SENSOR_BARO);
+    if (_model.accelActive()) {
+        sensorsSet(SENSOR_ACC);
+    }
+    if (_model.magActive()) {
+        sensorsSet(SENSOR_MAG);
+    }
+    if (_model.baroActive()) {
+        sensorsSet(SENSOR_BARO);
+    }
 
     blackboxConfigMutable()->sample_rate = _model.config.blackbox.pDenom;
     blackboxConfigMutable()->device = _model.config.blackbox.dev;
@@ -254,8 +264,12 @@ int Blackbox::begin()
 
 int FAST_CODE_ATTR Blackbox::update()
 {
-    if (!_model.blackboxEnabled()) return 0;
-    if (_model.config.blackbox.dev == BLACKBOX_DEV_SERIAL && !_serial) return 0;
+    if (!_model.blackboxEnabled()) {
+        return 0;
+    }
+    if (_model.config.blackbox.dev == BLACKBOX_DEV_SERIAL && !_serial) {
+        return 0;
+    }
 
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_BLACKBOX);
 
@@ -298,7 +312,7 @@ void FAST_CODE_ATTR Blackbox::updateData()
     baro.altitude = _model.baroActive() ? lrintf(_model.state.baro.altitudeGround * 100.f) : 0; // cm
     rcCommand[AXIS_THRUST] = _model.state.input.buffer[AXIS_THRUST];
 
-    const auto& q = _model.state.attitude.quaternion;
+    const auto &q = _model.state.attitude.quaternion;
     imuAttitudeQuaternion.w = q.w;
     imuAttitudeQuaternion.x = q.x;
     imuAttitudeQuaternion.y = q.y;
@@ -337,7 +351,7 @@ void FAST_CODE_ATTR Blackbox::updateData()
         gpsSol.hdop = _model.state.gps.accuracy.pDop; // (1e2)
         gpsSol.time = _model.state.gps.time;
 
-        const GpsDateTime& dt = _model.state.gps.dateTime;
+        const GpsDateTime &dt = _model.state.gps.dateTime;
         gpsSol.dateTime.year = dt.year;
         gpsSol.dateTime.month = dt.month;
         gpsSol.dateTime.day = dt.day;
@@ -367,7 +381,9 @@ void FAST_CODE_ATTR Blackbox::updateArmed()
     }
 
     bool armed = _model.isModeActive(MODE_ARMED);
-    if (armed == ARMING_FLAG(ARMED)) return;
+    if (armed == ARMING_FLAG(ARMED)) {
+        return;
+    }
     if (armed) {
         ENABLE_ARMING_FLAG(ARMED);
         beep = _model.state.loopTimer.last + 200000; // schedule arming beep event ~200ms

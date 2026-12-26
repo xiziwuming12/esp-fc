@@ -29,13 +29,13 @@ class GyroDevice : public BusAwareDevice
 public:
     typedef GyroDeviceType DeviceType;
 
-    virtual int begin(Hal::BusDevice* bus) = 0;
-    virtual int begin(Hal::BusDevice* bus, uint8_t addr) = 0;
+    virtual int begin(Hal::BusDevice *bus) = 0;
+    virtual int begin(Hal::BusDevice *bus, uint8_t addr) = 0;
 
     virtual DeviceType getType() const = 0;
 
-    virtual int readGyro(VectorInt16& v) = 0;
-    virtual int readAccel(VectorInt16& v) = 0;
+    virtual int readGyro(VectorInt16 &v) = 0;
+    virtual int readAccel(VectorInt16 &v) = 0;
 
     virtual void setDLPFMode(uint8_t mode) = 0;
     virtual int getRate() const = 0;
@@ -48,8 +48,8 @@ public:
         return false;
     }
 
-    static const char** getNames();
-    static const char* getName(DeviceType type);
+    static const char **getNames();
+    static const char *getName(DeviceType type);
 };
 
 } // namespace Device

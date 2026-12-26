@@ -19,7 +19,7 @@ namespace Control {
 class Rates
 {
 public:
-    void begin(const InputConfig& config);
+    void begin(const InputConfig &config);
     float getSetpoint(const int axis, float input) const;
 
 private:

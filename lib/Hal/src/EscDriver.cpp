@@ -24,58 +24,74 @@ Detail::EscDriverImpl escDriverImpls[ESC_ROLE_COUNT];
 
 } // namespace
 
-bool EscDriver::begin(const EscConfig& conf)
+bool EscDriver::begin(const EscConfig &conf)
 {
-    if (conf.role >= ESC_ROLE_COUNT) return false;
+    if (conf.role >= ESC_ROLE_COUNT) {
+        return false;
+    }
     _impl = &escDriverImpls[conf.role];
     return _impl->begin(conf);
 }
 
 void EscDriver::end()
 {
-    if (_impl) _impl->end();
+    if (_impl) {
+        _impl->end();
+    }
 }
 
 bool EscDriver::attach(size_t channel, int pin, int pulse)
 {
-    if (!_impl || channel >= CHANNEL_COUNT || pin < 0) return false;
+    if (!_impl || channel >= CHANNEL_COUNT || pin < 0) {
+        return false;
+    }
     return _impl->attach(channel, pin, pulse);
 }
 
 bool ISR_CODE_ATTR EscDriver::write(size_t channel, int pulse)
 {
-    if (!_impl || channel >= CHANNEL_COUNT) return false;
+    if (!_impl || channel >= CHANNEL_COUNT) {
+        return false;
+    }
     _impl->write(channel, pulse);
     return true;
 }
 
 void ISR_CODE_ATTR EscDriver::apply()
 {
-    if (_impl) _impl->apply();
+    if (_impl) {
+        _impl->apply();
+    }
 }
 
 int EscDriver::pin(size_t channel) const
 {
-    if (!_impl || channel >= CHANNEL_COUNT) return -1;
+    if (!_impl || channel >= CHANNEL_COUNT) {
+        return -1;
+    }
     return _impl->pin(channel);
 }
 
 uint32_t ISR_CODE_ATTR EscDriver::telemetry(size_t channel) const
 {
-    if (!_impl || channel >= CHANNEL_COUNT) return 0;
+    if (!_impl || channel >= CHANNEL_COUNT) {
+        return 0;
+    }
     return _impl->telemetry(channel);
 }
 
-const char* const* EscDriver::getProtocolNames()
+const char *const *EscDriver::getProtocolNames()
 {
-    static const char* const protocols[] = {"PWM",      "ONESHOT125", "ONESHOT42",   "MULTISHOT", "BRUSHED", "DSHOT150",
+    static const char *const protocols[] = {"PWM",      "ONESHOT125", "ONESHOT42",   "MULTISHOT", "BRUSHED", "DSHOT150",
                                             "DSHOT300", "DSHOT600",   "PROSHOT1000", "DISABLED",  nullptr};
     return protocols;
 }
 
-const char* EscDriver::getProtocolName(EscProtocol protocol)
+const char *EscDriver::getProtocolName(EscProtocol protocol)
 {
-    if (protocol < 0 || protocol >= ESC_PROTOCOL_COUNT) return "?";
+    if (protocol < 0 || protocol >= ESC_PROTOCOL_COUNT) {
+        return "?";
+    }
     return getProtocolNames()[protocol];
 }
 
@@ -123,13 +139,15 @@ uint32_t FAST_CODE_ATTR EscDriver::pushBits(uint32_t value, uint32_t bitVal, siz
  * @param bitLen duration of single bit
  * @return uint32_t raw gcr value
  */
-uint32_t FAST_CODE_ATTR EscDriver::extractTelemetryGcr(uint32_t* data, size_t len, uint32_t bitLen)
+uint32_t FAST_CODE_ATTR EscDriver::extractTelemetryGcr(uint32_t *data, size_t len, uint32_t bitLen)
 {
     int bitCount = 0;
     uint32_t value = 0;
     for (size_t i = 0; i < len; i++) {
         uint32_t duration0 = data[i] & 0x7fff;
-        if (!duration0) break;
+        if (!duration0) {
+            break;
+        }
         uint32_t level0 = (data[i] >> 15) & 0x01;
         uint32_t len0 = durationToBitLen(duration0, bitLen);
         if (len0) {
@@ -138,7 +156,9 @@ uint32_t FAST_CODE_ATTR EscDriver::extractTelemetryGcr(uint32_t* data, size_t le
         }
 
         uint32_t duration1 = (data[i] >> 16) & 0x7fff;
-        if (!duration1) break;
+        if (!duration1) {
+            break;
+        }
         uint32_t level1 = (data[i] >> 31) & 0x01;
         uint32_t len1 = durationToBitLen(duration1, bitLen);
         if (len1) {
@@ -162,7 +182,9 @@ float FAST_CODE_ATTR EscDriver::getErpmToHzRatio(int poles)
 
 uint32_t FAST_CODE_ATTR EscDriver::convertToErpm(uint32_t value)
 {
-    if (!value) return 0;
+    if (!value) {
+        return 0;
+    }
 
     if (!value || value == INVALID_TELEMETRY_VALUE) {
         return INVALID_TELEMETRY_VALUE;

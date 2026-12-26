@@ -6,12 +6,12 @@ namespace Hal {
 
 static SerialUart uart0(0);
 
-SerialUart* getSerialUart(int index)
+SerialUart *getSerialUart(int index)
 {
     return index == 0 ? &uart0 : nullptr;
 }
 
-void SerialUart::begin(const SerialDeviceConfig& conf) {}
+void SerialUart::begin(const SerialDeviceConfig &conf) {}
 
 void SerialUart::updateBaudRate(int baud) {}
 
@@ -25,7 +25,7 @@ int SerialUart::read()
     return -1;
 }
 
-size_t SerialUart::readMany(uint8_t* c, size_t l)
+size_t SerialUart::readMany(uint8_t *c, size_t l)
 {
     return 0;
 }
@@ -42,7 +42,7 @@ size_t SerialUart::write(uint8_t c)
     return 1;
 }
 
-size_t SerialUart::write(const uint8_t* c, size_t l)
+size_t SerialUart::write(const uint8_t *c, size_t l)
 {
     return l;
 }

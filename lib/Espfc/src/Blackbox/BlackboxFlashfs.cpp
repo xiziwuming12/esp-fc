@@ -17,7 +17,7 @@ static BufferType buff;
 
 static FlashfsRuntime flashfs;
 
-const FlashfsRuntime* flashfsGetRuntime()
+const FlashfsRuntime *flashfsGetRuntime()
 {
     return &flashfs;
 }
@@ -28,10 +28,10 @@ static uint32_t FAST_CODE_ATTR flashfsJournalAddress(size_t index, bool getEnd =
     return journalBase + (index * sizeof(FlashfsJournalItem)) + (getEnd * sizeof(uint32_t));
 }
 
-void flashfsJournalLoad(FlashfsJournalItem* data, size_t start, size_t num)
+void flashfsJournalLoad(FlashfsJournalItem *data, size_t start, size_t num)
 {
     size_t size = num * sizeof(FlashfsJournalItem);
-    flashfsReadAbs(flashfsJournalAddress(start), (uint8_t*)data, size);
+    flashfsReadAbs(flashfsJournalAddress(start), (uint8_t *)data, size);
 }
 
 static void FAST_CODE_ATTR flashfsLogBegin()
@@ -41,11 +41,13 @@ static void FAST_CODE_ATTR flashfsLogBegin()
 
     flashfs.journal[idx].logBegin = beginAddr;
 
-    if (!flashfs.partition) return;
+    if (!flashfs.partition) {
+        return;
+    }
 
     size_t address = flashfsJournalAddress(idx);
 
-    flashfsWriteAbs(address, (uint8_t*)&beginAddr, sizeof(uint32_t));
+    flashfsWriteAbs(address, (uint8_t *)&beginAddr, sizeof(uint32_t));
 }
 
 static bool FAST_CODE_ATTR flashfsLogStarted()
@@ -62,14 +64,16 @@ static void FAST_CODE_ATTR flashfsLogEnd()
 
     flashfs.journalIdx++;
 
-    if (!flashfs.partition) return;
+    if (!flashfs.partition) {
+        return;
+    }
 
     size_t address = flashfsJournalAddress(idx, true);
 
-    flashfsWriteAbs(address, (uint8_t*)&endAddr, sizeof(uint32_t));
+    flashfsWriteAbs(address, (uint8_t *)&endAddr, sizeof(uint32_t));
 }
 
-void flashfsJournalFix(FlashfsJournalItem* data, size_t num)
+void flashfsJournalFix(FlashfsJournalItem *data, size_t num)
 {
     uint8_t buff[4];
     for (size_t i = 0; i < num; i++) {
@@ -78,7 +82,7 @@ void flashfsJournalFix(FlashfsJournalItem* data, size_t num)
             uint32_t end = flashfsGetSize();
             while (addr < end) {
                 flashfsReadAbs(addr, buff, 4);
-                if (*reinterpret_cast<uint32_t*>(&buff[0]) == FLASHFS_ERASED_VAL) {
+                if (*reinterpret_cast<uint32_t *>(&buff[0]) == FLASHFS_ERASED_VAL) {
                     flashfs.address = addr;
                     flashfsLogEnd();
                     break;
@@ -93,16 +97,20 @@ void flashfsJournalFix(FlashfsJournalItem* data, size_t num)
 int flashfsInit(void)
 {
     flashfs.partition = Hal::Flash::findPartition();
-    if (!flashfs.partition) return 0;
+    if (!flashfs.partition) {
+        return 0;
+    }
 
-    flashfs.buffer = (void*)&buff;
+    flashfs.buffer = (void *)&buff;
     flashfs.journalIdx = 0;
     flashfs.address = 0;
 
     flashfsJournalLoad(flashfs.journal, 0, FLASHFS_JOURNAL_ITEMS);
     for (size_t i = 0; i < FLASHFS_JOURNAL_ITEMS; i++) {
-        const auto& it = flashfs.journal[i];
-        if (it.logEnd == FLASHFS_ERASED_VAL) break;
+        const auto &it = flashfs.journal[i];
+        if (it.logEnd == FLASHFS_ERASED_VAL) {
+            break;
+        }
         flashfs.address = it.logEnd;
         flashfs.journalIdx++;
     }
@@ -113,9 +121,11 @@ int flashfsInit(void)
 
 bool FAST_CODE_ATTR flashfsFlushAsync(bool force)
 {
-    if (!flashfsLogStarted()) flashfsLogBegin();
+    if (!flashfsLogStarted()) {
+        flashfsLogBegin();
+    }
 
-    auto buffer = reinterpret_cast<BufferType*>(flashfs.buffer);
+    auto buffer = reinterpret_cast<BufferType *>(flashfs.buffer);
     const size_t size = buffer->size();
     if (flashfs.partition && size > 0) {
         // uint32_t newAddress = force ? (flashfs.address + size) : Espfc::Utils::alignAddressToWrite(flashfs.address,
@@ -134,9 +144,11 @@ bool FAST_CODE_ATTR flashfsFlushAsync(bool force)
 
 void FAST_CODE_ATTR flashfsWriteByte(uint8_t byte)
 {
-    if (flashfsIsEOF()) return;
+    if (flashfsIsEOF()) {
+        return;
+    }
 
-    auto buffer = reinterpret_cast<BufferType*>(flashfs.buffer);
+    auto buffer = reinterpret_cast<BufferType *>(flashfs.buffer);
     buffer->push(byte);
     const size_t size = buffer->size();
 
@@ -155,7 +167,7 @@ void FAST_CODE_ATTR flashfsWriteByte(uint8_t byte)
     }
 }
 
-void FAST_CODE_ATTR flashfsWrite(const uint8_t* data, unsigned int len, bool sync)
+void FAST_CODE_ATTR flashfsWrite(const uint8_t *data, unsigned int len, bool sync)
 {
     (void)sync;
     while (len) {
@@ -165,12 +177,12 @@ void FAST_CODE_ATTR flashfsWrite(const uint8_t* data, unsigned int len, bool syn
     }
 }
 
-void FAST_CODE_ATTR flashfsWriteAbs(uint32_t address, const uint8_t* data, unsigned int len)
+void FAST_CODE_ATTR flashfsWriteAbs(uint32_t address, const uint8_t *data, unsigned int len)
 {
     Hal::Flash::write(flashfs.partition, address, data, len);
 }
 
-int flashfsReadAbs(uint32_t address, uint8_t* data, unsigned int len)
+int flashfsReadAbs(uint32_t address, uint8_t *data, unsigned int len)
 {
     return Hal::Flash::read(flashfs.partition, address, data, len);
 }
@@ -204,7 +216,7 @@ void FAST_CODE_ATTR flashfsClose(void)
 
 uint32_t FAST_CODE_ATTR flashfsGetWriteBufferFreeSpace(void)
 {
-    auto buffer = reinterpret_cast<BufferType*>(flashfs.buffer);
+    auto buffer = reinterpret_cast<BufferType *>(flashfs.buffer);
     return buffer->available();
 }
 

@@ -24,29 +24,29 @@ static Hal::SerialUart uart1(1);
 
 } // namespace
 
-static inline HardwareSerial& getPort(int index)
+static inline HardwareSerial &getPort(int index)
 {
     switch (index) {
-        case 1:
-            return Serial1;
+    case 1:
+        return Serial1;
     }
     return Serial;
 }
 
 namespace Hal {
 
-SerialUart* getSerialUart(int index)
+SerialUart *getSerialUart(int index)
 {
     switch (index) {
-        case 0:
-            return &uart0;
-        case 1:
-            return &uart1;
+    case 0:
+        return &uart0;
+    case 1:
+        return &uart1;
     }
     return nullptr;
 }
 
-static inline uint32_t targetSerialConfigFlags(const SerialDeviceConfig& conf)
+static inline uint32_t targetSerialConfigFlags(const SerialDeviceConfig &conf)
 {
     uint32_t sc = 0;
     // clang-format off
@@ -75,7 +75,7 @@ static inline uint32_t targetSerialConfigFlags(const SerialDeviceConfig& conf)
     return sc;
 }
 
-void SerialUart::begin(const SerialDeviceConfig& conf)
+void SerialUart::begin(const SerialDeviceConfig &conf)
 {
     uint32_t sc = targetSerialConfigFlags(conf);
     const bool isUart0 = _index == 0;
@@ -98,9 +98,9 @@ int SerialUart::read()
     return getPort(_index).read();
 }
 
-size_t SerialUart::readMany(uint8_t* c, size_t l)
+size_t SerialUart::readMany(uint8_t *c, size_t l)
 {
-    return getPort(_index).read((char*)c, l);
+    return getPort(_index).read((char *)c, l);
 }
 
 int SerialUart::peek()
@@ -115,7 +115,7 @@ size_t SerialUart::write(uint8_t c)
     return getPort(_index).write(c);
 }
 
-size_t SerialUart::write(const uint8_t* c, size_t l)
+size_t SerialUart::write(const uint8_t *c, size_t l)
 {
     return getPort(_index).write(c, l);
 }
@@ -132,12 +132,12 @@ bool SerialUart::isTxFifoEmpty()
 
 #if defined(ESPFC_HAL_USB_CDC)
 
-SerialUsb* getSerialUsb()
+SerialUsb *getSerialUsb()
 {
     return &usb;
 }
 
-void SerialUsb::begin(const SerialDeviceConfig& conf)
+void SerialUsb::begin(const SerialDeviceConfig &conf)
 {
     Serial.begin(conf.baud);
 }
@@ -159,9 +159,9 @@ int SerialUsb::read()
     return Serial.read();
 }
 
-size_t SerialUsb::readMany(uint8_t* c, size_t l)
+size_t SerialUsb::readMany(uint8_t *c, size_t l)
 {
-    return Serial.read((char*)c, l);
+    return Serial.read((char *)c, l);
 }
 
 int SerialUsb::peek()
@@ -176,7 +176,7 @@ size_t SerialUsb::write(uint8_t c)
     return Serial.write(c);
 }
 
-size_t SerialUsb::write(const uint8_t* c, size_t l)
+size_t SerialUsb::write(const uint8_t *c, size_t l)
 {
     return Serial.write(c, l);
 }

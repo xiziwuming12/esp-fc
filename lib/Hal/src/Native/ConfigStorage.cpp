@@ -18,7 +18,9 @@ static std::array<uint8_t, MAX_SIZE> _data{};
 
 bool ConfigStorage::begin(size_t size)
 {
-    if (size > MAX_SIZE) return false;
+    if (size > MAX_SIZE) {
+        return false;
+    }
     _size = size;
     return true;
 }
@@ -30,27 +32,35 @@ size_t ConfigStorage::size() const
 
 uint8_t ConfigStorage::readByte(size_t addr) const
 {
-    if (addr >= _size) return 0;
+    if (addr >= _size) {
+        return 0;
+    }
     return _data[addr];
 }
 
 void ConfigStorage::writeByte(size_t addr, uint8_t value)
 {
-    if (addr >= _size) return;
+    if (addr >= _size) {
+        return;
+    }
     _data[addr] = value;
 }
 
-size_t ConfigStorage::read(size_t addr, uint8_t* data, size_t len) const
+size_t ConfigStorage::read(size_t addr, uint8_t *data, size_t len) const
 {
-    if (addr >= _size) return 0;
+    if (addr >= _size) {
+        return 0;
+    }
     len = std::min(len, _size - addr);
     std::memcpy(data, _data.data() + addr, len);
     return len;
 }
 
-size_t ConfigStorage::write(size_t addr, const uint8_t* data, size_t len)
+size_t ConfigStorage::write(size_t addr, const uint8_t *data, size_t len)
 {
-    if (addr >= _size) return 0;
+    if (addr >= _size) {
+        return 0;
+    }
     len = std::min(len, _size - addr);
     std::memcpy(_data.data() + addr, data, len);
     return len;

@@ -5,13 +5,15 @@
 
 namespace Espfc::Connect {
 
-Buzzer::Buzzer(Model& model): _model(model), _status(BUZZER_STATUS_IDLE), _wait(0), _scheme(nullptr), _e(BUZZER_SILENCE)
+Buzzer::Buzzer(Model &model): _model(model), _status(BUZZER_STATUS_IDLE), _wait(0), _scheme(nullptr), _e(BUZZER_SILENCE)
 {
 }
 
 int Buzzer::begin()
 {
-    if (_model.config.pin[PIN_BUZZER] == -1) return 0;
+    if (_model.config.pin[PIN_BUZZER] == -1) {
+        return 0;
+    }
     Hal::Gpio::pinMode(_model.config.pin[PIN_BUZZER], Hal::Gpio::Output);
     Hal::Gpio::digitalWrite(_model.config.pin[PIN_BUZZER],
                             _model.config.buzzer.inverted ? Hal::Gpio::High : Hal::Gpio::Low);
@@ -26,34 +28,40 @@ int FAST_CODE_ATTR Buzzer::update()
     //_model.state.debug[1] = _status;
     //_model.state.debug[2] = (int16_t)(millis() - _wait);
 
-    if (_model.config.pin[PIN_BUZZER] == -1) return 0;
-    if (!_model.state.buzzer.timer.check()) return 0;
-    if (_wait > millis()) return 0;
+    if (_model.config.pin[PIN_BUZZER] == -1) {
+        return 0;
+    }
+    if (!_model.state.buzzer.timer.check()) {
+        return 0;
+    }
+    if (_wait > millis()) {
+        return 0;
+    }
 
     switch (_status) {
-        case BUZZER_STATUS_IDLE: // wait for command
-            if (!_model.state.buzzer.empty()) {
-                _e = _model.state.buzzer.pop();
-                _scheme = schemes()[_e];
-                _status = BUZZER_STATUS_TEST;
-            }
-            break;
-        case BUZZER_STATUS_TEST: // test for end or continue
-            if (!_scheme || *_scheme == 0) {
-                _play(false, 10, BUZZER_STATUS_IDLE);
-                _scheme = nullptr;
-                _e = BUZZER_SILENCE;
-            } else {
-                _play(true, *_scheme, BUZZER_STATUS_ON); // start playing
-            }
-            break;
-        case BUZZER_STATUS_ON: // end playing with pause, same length as on
-            _play(false, (*_scheme) / 2, BUZZER_STATUS_OFF);
-            break;
-        case BUZZER_STATUS_OFF: // move to next cycle
-            _scheme++;
+    case BUZZER_STATUS_IDLE: // wait for command
+        if (!_model.state.buzzer.empty()) {
+            _e = _model.state.buzzer.pop();
+            _scheme = schemes()[_e];
             _status = BUZZER_STATUS_TEST;
-            break;
+        }
+        break;
+    case BUZZER_STATUS_TEST: // test for end or continue
+        if (!_scheme || *_scheme == 0) {
+            _play(false, 10, BUZZER_STATUS_IDLE);
+            _scheme = nullptr;
+            _e = BUZZER_SILENCE;
+        } else {
+            _play(true, *_scheme, BUZZER_STATUS_ON); // start playing
+        }
+        break;
+    case BUZZER_STATUS_ON: // end playing with pause, same length as on
+        _play(false, (*_scheme) / 2, BUZZER_STATUS_OFF);
+        break;
+    case BUZZER_STATUS_OFF: // move to next cycle
+        _scheme++;
+        _status = BUZZER_STATUS_TEST;
+        break;
     }
 
     return 1;
@@ -77,7 +85,7 @@ void Buzzer::_delay(int time)
     _wait = millis() + time * 10;
 }
 
-const uint8_t** Buzzer::schemes()
+const uint8_t **Buzzer::schemes()
 {
     static const uint8_t beeperSilence[] = {0};
     static const uint8_t beeperGyroCalibrated[] = {10, 10, 10, 0};
@@ -88,7 +96,7 @@ const uint8_t** Buzzer::schemes()
     static const uint8_t beeperBatteryLow[] = {30, 0};
     static const uint8_t beeperBatteryCritical[] = {50, 0};
 
-    static const uint8_t* beeperSchemes[] = {
+    static const uint8_t *beeperSchemes[] = {
         // BUZZER_SILENCE
         beeperSilence,
         // BUZZER_GYRO_CALIBRATED,

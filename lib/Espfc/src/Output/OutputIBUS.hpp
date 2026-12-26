@@ -10,11 +10,11 @@ class OutputIBUS
 public:
     OutputIBUS();
 
-    int begin(Stream::ReadWritable* serial);
+    int begin(Stream::ReadWritable *serial);
     int update();
 
 private:
-    Stream::ReadWritable* _serial;
+    Stream::ReadWritable *_serial;
     Utils::Timer _timer;
 };
 

@@ -13,7 +13,7 @@ static inline UBaseType_t taskPriority(Task::Priority priority)
     return priority == Task::Priority::High ? configMAX_PRIORITIES - 1 : 1;
 }
 
-bool Task::create(Function function, const char* name, size_t stackSize, void* arg, Priority priority, uint8_t core)
+bool Task::create(Function function, const char *name, size_t stackSize, void *arg, Priority priority, uint8_t core)
 {
     TaskHandle_t task = nullptr;
     // FreeRTOS takes the stack depth in words

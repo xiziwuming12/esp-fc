@@ -28,7 +28,7 @@ static Espfc::Device::SerialDeviceAdapter<Hal::SerialUsb> _usb(*Hal::getSerialUs
 
 namespace Espfc {
 
-SerialManager::SerialManager(Model& model, TelemetryManager& telemetry)
+SerialManager::SerialManager(Model &model, TelemetryManager &telemetry)
     : _model(model), _current(0), _msp(model), _cli(model), _vtx(model), _osd(model), _telemetry(telemetry), _gps(model)
 #ifdef ESPFC_SERIAL_SOFT_0_WIFI
       ,
@@ -50,7 +50,7 @@ int SerialManager::begin()
 #if defined(ESPFC_OSD) && defined(ESPFC_OSD_PORT)
     _osdPort = ESPFC_OSD_PORT;
     for (int i = 0; i < SERIAL_UART_COUNT; i++) {
-        const SerialPortConfig& spc = _model.config.serial[i];
+        const SerialPortConfig &spc = _model.config.serial[i];
         if (!(spc.functionMask & SERIAL_FUNCTION_MSP_DISPLAYPORT)) {
             continue;
         }
@@ -69,8 +69,8 @@ int SerialManager::begin()
 #endif
 
     for (int i = 0; i < SERIAL_UART_COUNT; i++) {
-        auto* port = getSerialPortById((SerialPort)i);
-        const auto& spc = _model.config.serial[i];
+        auto *port = getSerialPortById((SerialPort)i);
+        const auto &spc = _model.config.serial[i];
 
         // the displayport channel must exist even if the port function was cleared in
         // the configurator, otherwise OsdLite::update() is never reached and the goggles
@@ -110,20 +110,20 @@ int SerialManager::begin()
 
         if (spc.functionMask & SERIAL_FUNCTION_RX_SERIAL) {
             switch (_model.config.input.serialRxProvider) {
-                case SERIALRX_SBUS:
-                    sdc.baud = 100000ul;
-                    sdc.parity = Hal::SDC_SERIAL_PARITY_EVEN;
-                    sdc.stop_bits = Hal::SDC_SERIAL_STOP_BITS_2;
-                    sdc.inverted = true;
-                    break;
-                case SERIALRX_IBUS:
-                    sdc.baud = 115200ul;
-                    break;
-                case SERIALRX_CRSF:
-                    sdc.baud = 420000ul;
-                    break;
-                default:
-                    break;
+            case SERIALRX_SBUS:
+                sdc.baud = 100000ul;
+                sdc.parity = Hal::SDC_SERIAL_PARITY_EVEN;
+                sdc.stop_bits = Hal::SDC_SERIAL_STOP_BITS_2;
+                sdc.inverted = true;
+                break;
+            case SERIALRX_IBUS:
+                sdc.baud = 115200ul;
+                break;
+            case SERIALRX_CRSF:
+                sdc.baud = 420000ul;
+                break;
+            default:
+                break;
             }
         } else if (spc.functionMask & SERIAL_FUNCTION_BLACKBOX) {
             // sdc.baud = spc.blackboxBaud;
@@ -186,7 +186,9 @@ int SerialManager::begin()
 int SerialManager::reload(ModelChangeEvent event)
 {
     // upstream #285: guard against an out of range current serial index
-    if (_current >= SERIAL_UART_COUNT) return 0;
+    if (_current >= SERIAL_UART_COUNT) {
+        return 0;
+    }
     _gps.reload(event);
     return 1;
 }
@@ -202,10 +204,12 @@ int FAST_CODE_ATTR SerialManager::update()
 #endif
 
     // upstream #285: never index serial[] with an out of range slot
-    if (_current >= SERIAL_UART_COUNT) return 0;
+    if (_current >= SERIAL_UART_COUNT) {
+        return 0;
+    }
 
-    const SerialPortConfig& sc = _model.config.serial[_current];
-    SerialPortState& ss = _model.state.serial[_current];
+    const SerialPortConfig &sc = _model.config.serial[_current];
+    SerialPortState &ss = _model.state.serial[_current];
 
 #if defined(ESPFC_OSD) && defined(ESPFC_OSD_PORT)
     // the OSD port keeps running even if it is (mis)configured as RX_SERIAL
@@ -264,15 +268,17 @@ int FAST_CODE_ATTR SerialManager::update()
     return 1;
 }
 
-void SerialManager::processMsp(SerialPortState& ss)
+void SerialManager::processMsp(SerialPortState &ss)
 {
     size_t len = ss.stream->available();
-    if (!len) return;
+    if (!len) {
+        return;
+    }
 
     uint8_t buff[64] = {0};
     len = std::min(len, (size_t)sizeof(buff));
     ss.stream->readMany(buff, len);
-    const uint8_t* c = &buff[0];
+    const uint8_t *c = &buff[0];
     while (len--) {
         bool consumed = _msp.parse(*c, ss.mspRequest);
         if (consumed) {
@@ -293,7 +299,7 @@ void SerialManager::processMsp(SerialPortState& ss)
     }
 }
 
-Stream::ReadWritable* SerialManager::getSerialPortById(SerialPort portId)
+Stream::ReadWritable *SerialManager::getSerialPortById(SerialPort portId)
 {
     // clang-format off
   switch (portId)

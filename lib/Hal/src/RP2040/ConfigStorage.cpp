@@ -20,19 +20,25 @@ size_t ConfigStorage::size() const
 
 uint8_t ConfigStorage::readByte(size_t addr) const
 {
-    if (addr >= _size) return 0;
+    if (addr >= _size) {
+        return 0;
+    }
     return EEPROM.read(addr);
 }
 
 void ConfigStorage::writeByte(size_t addr, uint8_t value)
 {
-    if (addr >= _size) return;
+    if (addr >= _size) {
+        return;
+    }
     EEPROM.write(addr, value);
 }
 
-size_t ConfigStorage::read(size_t addr, uint8_t* data, size_t len) const
+size_t ConfigStorage::read(size_t addr, uint8_t *data, size_t len) const
 {
-    if (addr >= _size) return 0;
+    if (addr >= _size) {
+        return 0;
+    }
     len = std::min(len, _size - addr);
     for (size_t i = 0; i < len; i++) {
         data[i] = EEPROM.read(addr + i);
@@ -40,9 +46,11 @@ size_t ConfigStorage::read(size_t addr, uint8_t* data, size_t len) const
     return len;
 }
 
-size_t ConfigStorage::write(size_t addr, const uint8_t* data, size_t len)
+size_t ConfigStorage::write(size_t addr, const uint8_t *data, size_t len)
 {
-    if (addr >= _size) return 0;
+    if (addr >= _size) {
+        return 0;
+    }
     len = std::min(len, _size - addr);
     for (size_t i = 0; i < len; i++) {
         EEPROM.write(addr + i, data[i]);

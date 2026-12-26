@@ -28,34 +28,42 @@ namespace {
 
 // split an NMEA payload in place: "GNGGA,123519,4807.038,N,...*47"
 // the checksum tail is cut off, fields are comma separated
-size_t splitNmea(char* s, char* out[], size_t max)
+size_t splitNmea(char *s, char *out[], size_t max)
 {
     size_t n = 0;
     out[n++] = s;
-    for (char* p = s; *p; p++) {
+    for (char *p = s; *p; p++) {
         if (*p == '*') {
             *p = '\0';
             break;
         }
         if (*p == ',') {
             *p = '\0';
-            if (n < max) out[n++] = p + 1;
+            if (n < max) {
+                out[n++] = p + 1;
+            }
         }
     }
     return n;
 }
 
 // ddmm.mmmm (lat) or dddmm.mmmm (lon) into 1e-7 degrees, matching the UBX unit
-bool parseNmeaCoord(const char* v, bool neg, int32_t& out)
+bool parseNmeaCoord(const char *v, bool neg, int32_t &out)
 {
-    if (!v || !*v) return false;
-    char* end = nullptr;
+    if (!v || !*v) {
+        return false;
+    }
+    char *end = nullptr;
     const double raw = std::strtod(v, &end);
-    if (end == v) return false;
+    if (end == v) {
+        return false;
+    }
     const double deg = std::floor(raw / 100.0);
     const double min = raw - deg * 100.0;
     double d = deg + min / 60.0;
-    if (neg) d = -d;
+    if (neg) {
+        d = -d;
+    }
     out = (int32_t)llround(d * 1e7);
     return true;
 }
@@ -65,9 +73,9 @@ constexpr uint8_t NMEA_SATS_UNSET = 0xFF;
 
 } // namespace
 
-GpsSensor::GpsSensor(Model& model): _model(model) {}
+GpsSensor::GpsSensor(Model &model): _model(model) {}
 
-int GpsSensor::begin(Stream::ReadWritable* port, int baud)
+int GpsSensor::begin(Stream::ReadWritable *port, int baud)
 {
     _port = port;
     _targetBaud = _currentBaud = baud;
@@ -88,11 +96,17 @@ int GpsSensor::reload(ModelChangeEvent event)
 
 int GpsSensor::update()
 {
-    if (!_model.isFeatureActive(FEATURE_GPS)) return 0;
+    if (!_model.isFeatureActive(FEATURE_GPS)) {
+        return 0;
+    }
 
-    if (!_port) return 0;
+    if (!_port) {
+        return 0;
+    }
 
-    if (!_timer.check()) return 0;
+    if (!_timer.check()) {
+        return 0;
+    }
 
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_GPS_READ);
 
@@ -106,7 +120,9 @@ int GpsSensor::update()
         }
     }
 
-    if (!updated) handle();
+    if (!updated) {
+        handle();
+    }
 
     return 1;
 }
@@ -114,7 +130,9 @@ int GpsSensor::update()
 bool GpsSensor::processUbx(uint8_t c)
 {
     _ubxParser.parse(c, _ubxMsg);
-    if (!_ubxMsg.isReady()) return false;
+    if (!_ubxMsg.isReady()) {
+        return false;
+    }
 
     onMessage();
 
@@ -127,14 +145,18 @@ bool GpsSensor::processUbx(uint8_t c)
 void GpsSensor::processNmea(uint8_t c)
 {
     _nmeaParser.parse(c, _nmeaMsg);
-    if (!_nmeaMsg.isReady()) return;
+    if (!_nmeaMsg.isReady()) {
+        return;
+    }
 
     //$GNTXT,01,01,01,More than 100 frame errors, UART RX was disabled*70
-    static const char* msg = "GNTXT,01,01,01,More than 100 frame errors";
+    static const char *msg = "GNTXT,01,01,01,More than 100 frame errors";
 
     if (!_model.state.gps.frameError && std::strncmp(_nmeaMsg.payload, msg, std::strlen(msg)) == 0) {
         _model.state.gps.frameError = true;
-        if (!_model.isModeActive(MODE_ARMED)) _model.logger.err().logln("GPS RX Frame Err");
+        if (!_model.isModeActive(MODE_ARMED)) {
+            _model.logger.err().logln("GPS RX Frame Err");
+        }
     }
 
     if (handleNmeaSentence()) {
@@ -158,68 +180,68 @@ void GpsSensor::onMessage()
 void GpsSensor::handle()
 {
     switch (_state) {
-        case DETECT_BAUD:
-            detectBaud();
-            break;
+    case DETECT_BAUD:
+        detectBaud();
+        break;
 
-        case GET_VERSION:
-            readVersion();
-            break;
+    case GET_VERSION:
+        readVersion();
+        break;
 
-        case CONFIGURE_BAUD:
-            configureBaud();
-            break;
+    case CONFIGURE_BAUD:
+        configureBaud();
+        break;
 
-        case DISABLE_NMEA:
-            disableNmea();
-            break;
+    case DISABLE_NMEA:
+        disableNmea();
+        break;
 
-        case ENABLE_UBX:
-            enableUbx();
-            break;
+    case ENABLE_UBX:
+        enableUbx();
+        break;
 
-        case ENABLE_NAV5:
-            enableNav5();
-            break;
+    case ENABLE_NAV5:
+        enableNav5();
+        break;
 
-        case ENABLE_SBAS:
-            enableSbas();
-            break;
+    case ENABLE_SBAS:
+        enableSbas();
+        break;
 
-        case DETECT_GPS_L5:
-            detectGpsL5();
-            break;
+    case DETECT_GPS_L5:
+        detectGpsL5();
+        break;
 
-        case CONFIGURE_GNSS:
-            configureGnss();
-            break;
+    case CONFIGURE_GNSS:
+        configureGnss();
+        break;
 
-        case CONFIGURE_NAV_RATE:
-            configureRate();
-            break;
+    case CONFIGURE_NAV_RATE:
+        configureRate();
+        break;
 
-        case PERSIST_MSGOUT:
-            persistMsgs();
-            break;
+    case PERSIST_MSGOUT:
+        persistMsgs();
+        break;
 
-        case PERSIST_GNSS:
-            persistGnss();
-            break;
+    case PERSIST_GNSS:
+        persistGnss();
+        break;
 
-        case ERROR:
-            handleError();
-            break;
+    case ERROR:
+        handleError();
+        break;
 
-        case NMEA_RECEIVE:
-            // nothing to schedule: sentences arrive on their own, the WAIT timeouts of
-            // the UBX state machine must not fire here
-            break;
+    case NMEA_RECEIVE:
+        // nothing to schedule: sentences arrive on their own, the WAIT timeouts of
+        // the UBX state machine must not fire here
+        break;
 
-        case RECEIVE:
-        case WAIT:
-        default:
-            handleReceive();
-            break;
+    case RECEIVE:
+    case WAIT:
+    default:
+        handleReceive();
+        break;
     }
 }
 
@@ -443,8 +465,12 @@ void GpsSensor::detectGpsL5()
 void GpsSensor::configureRate()
 {
     uint16_t mRate = 200;
-    if (_currentBaud > 100000) mRate = 100;
-    if (_model.state.gps.support.version == GPS_M10 && _currentBaud > 200000) mRate = 40; // (proto<24 => >50ms)
+    if (_currentBaud > 100000) {
+        mRate = 100;
+    }
+    if (_model.state.gps.support.version == GPS_M10 && _currentBaud > 200000) {
+        mRate = 40; // (proto<24 => >50ms)
+    }
     const uint16_t nRate = 1;
 
     if (isLegacyProto()) {
@@ -474,10 +500,14 @@ void GpsSensor::persistMsgs()
     // NMEA quietly keeps the position alive. Re-send the output set with the flash
     // layer so a reset cannot lose it. A rejection (clone firmware without a flash
     // layer) is harmless: RAM is already configured for this session.
-    const auto& support = _model.state.gps.support;
+    const auto &support = _model.state.gps.support;
     uint16_t mRate = 200;
-    if (_currentBaud > 100000) mRate = 100;
-    if (support.version == GPS_M10 && _currentBaud > 200000) mRate = 40;
+    if (_currentBaud > 100000) {
+        mRate = 100;
+    }
+    if (support.version == GPS_M10 && _currentBaud > 200000) {
+        mRate = 40;
+    }
 
     Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
     req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = UBX_LAYERS_PERSIST});
@@ -498,19 +528,33 @@ void GpsSensor::persistMsgs()
 void GpsSensor::persistGnss()
 {
     // same constellation set as configureGnss, this time into flash
-    const auto& support = _model.state.gps.support;
+    const auto &support = _model.state.gps.support;
     const bool useDualBand = _model.config.gps.enableDualBand && support.gpsL5;
     const GnssEnable sel = selectGnss();
 
     Gps::UbxRequest req(Gps::UBX_CFG_VALSET);
     req.write(Gps::UbxCfgValsetHeader{.version = 0, .layers = UBX_LAYERS_PERSIST});
-    if (support.gps) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_ENA, bool>(sel.gps));
-    if (support.sbas) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_SBAS_ENA, bool>(sel.sbas));
-    if (support.galileo) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GAL_ENA, bool>(sel.gal));
-    if (support.qzss) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_QZSS_ENA, bool>(sel.qzss));
-    if (support.glonass) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GLO_ENA, bool>(sel.glo));
-    if (support.beidou) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_BDS_ENA, bool>(sel.bds));
-    if (useDualBand) req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_L5, bool>(true));
+    if (support.gps) {
+        req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_ENA, bool>(sel.gps));
+    }
+    if (support.sbas) {
+        req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_SBAS_ENA, bool>(sel.sbas));
+    }
+    if (support.galileo) {
+        req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GAL_ENA, bool>(sel.gal));
+    }
+    if (support.qzss) {
+        req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_QZSS_ENA, bool>(sel.qzss));
+    }
+    if (support.glonass) {
+        req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GLO_ENA, bool>(sel.glo));
+    }
+    if (support.beidou) {
+        req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_BDS_ENA, bool>(sel.bds));
+    }
+    if (useDualBand) {
+        req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_L5, bool>(true));
+    }
     send(req, RECEIVE, RECEIVE);
     _model.logger.info().logln("GPS CFG PERSIST");
 }
@@ -553,34 +597,34 @@ GpsSensor::GnssEnable GpsSensor::selectGnss() const
         _model.config.gps.enableBeiDou, _model.config.gps.enableQZSS, _model.config.gps.enableGLONASS,
     };
 
-    const auto& support = _model.state.gps.support;
+    const auto &support = _model.state.gps.support;
     switch (_model.config.gps.gnssMode) {
-        case 1:
-            sel.gps = support.gps;
-            sel.glo = sel.gal = sel.bds = sel.qzss = false;
-            break;
-        case 2:
-            sel.gps = support.gps;
-            sel.glo = support.glonass;
-            sel.gal = sel.bds = sel.qzss = false;
-            break;
-        case 3:
-            sel.gps = support.gps;
-            sel.gal = support.galileo;
-            sel.glo = sel.bds = sel.qzss = false;
-            break;
-        case 4:
-            sel.gps = support.gps;
-            sel.bds = support.beidou;
-            sel.glo = sel.gal = sel.qzss = false;
-            break;
-        case 5:
-            sel.gps = support.gps;
-            sel.glo = support.glonass;
-            sel.gal = support.galileo;
-            sel.bds = support.beidou;
-            sel.qzss = support.qzss;
-            break;
+    case 1:
+        sel.gps = support.gps;
+        sel.glo = sel.gal = sel.bds = sel.qzss = false;
+        break;
+    case 2:
+        sel.gps = support.gps;
+        sel.glo = support.glonass;
+        sel.gal = sel.bds = sel.qzss = false;
+        break;
+    case 3:
+        sel.gps = support.gps;
+        sel.gal = support.galileo;
+        sel.glo = sel.bds = sel.qzss = false;
+        break;
+    case 4:
+        sel.gps = support.gps;
+        sel.bds = support.beidou;
+        sel.glo = sel.gal = sel.qzss = false;
+        break;
+    case 5:
+        sel.gps = support.gps;
+        sel.glo = support.glonass;
+        sel.gal = support.galileo;
+        sel.bds = support.beidou;
+        sel.qzss = support.qzss;
+        break;
     }
     return sel;
 }
@@ -596,7 +640,7 @@ void GpsSensor::configureGnss()
     const bool enableQZSS = sel.qzss;
     const bool enableSBAS = sel.sbas;
 
-    const auto& support = _model.state.gps.support;
+    const auto &support = _model.state.gps.support;
 
     size_t written = 0;
     if (isLegacyProto()) {
@@ -721,14 +765,30 @@ void GpsSensor::configureGnss()
     }
 
     _model.logger.info().log("GPS GNSS");
-    if (isLegacyProto()) _model.logger.log("LEGACY");
-    if (enableGPS) _model.logger.log("GPS");
-    if (useDualBand) _model.logger.log("L1+L5");
-    if (enableGLO) _model.logger.log("GLO");
-    if (enableGAL) _model.logger.log("GAL");
-    if (enableBDS) _model.logger.log("BDS");
-    if (enableSBAS) _model.logger.log("SBAS");
-    if (enableQZSS) _model.logger.log("QZSS");
+    if (isLegacyProto()) {
+        _model.logger.log("LEGACY");
+    }
+    if (enableGPS) {
+        _model.logger.log("GPS");
+    }
+    if (useDualBand) {
+        _model.logger.log("L1+L5");
+    }
+    if (enableGLO) {
+        _model.logger.log("GLO");
+    }
+    if (enableGAL) {
+        _model.logger.log("GAL");
+    }
+    if (enableBDS) {
+        _model.logger.log("BDS");
+    }
+    if (enableSBAS) {
+        _model.logger.log("SBAS");
+    }
+    if (enableQZSS) {
+        _model.logger.log("QZSS");
+    }
     _model.logger.logln(written);
 }
 
@@ -753,7 +813,9 @@ void GpsSensor::calculateHomeVector() const
 
 void GpsSensor::handleCfgValGet() const
 {
-    if (_ubxMsg.length < sizeof(Gps::UbxCfgValsetHeader) + sizeof(uint32_t)) return;
+    if (_ubxMsg.length < sizeof(Gps::UbxCfgValsetHeader) + sizeof(uint32_t)) {
+        return;
+    }
     uint32_t key = 0;
     std::memcpy(&key, _ubxMsg.payload + sizeof(Gps::UbxCfgValsetHeader), sizeof(key));
     if (key == Gps::CFG_SIGNAL_GPS_L5) {
@@ -764,16 +826,20 @@ void GpsSensor::handleCfgValGet() const
 
 bool GpsSensor::handleNmeaSentence()
 {
-    char* p = _nmeaMsg.payload;
+    char *p = _nmeaMsg.payload;
     const size_t len = _nmeaMsg.length;
-    if (len < 7) return false;
+    if (len < 7) {
+        return false;
+    }
 
     // talker is GP/GN/GL/GA/GB/BD, so only the sentence type at [2..4] matters
     const bool isGga = (p[2] == 'G' && p[3] == 'G' && p[4] == 'A');
     const bool isRmc = (p[2] == 'R' && p[3] == 'M' && p[4] == 'C');
-    if (!isGga && !isRmc) return false;
+    if (!isGga && !isRmc) {
+        return false;
+    }
 
-    char* f[24] = {nullptr};
+    char *f[24] = {nullptr};
     const size_t n = splitNmea(p, f, 24);
 
     if (isGga && n >= 10) {
@@ -781,8 +847,12 @@ bool GpsSensor::handleNmeaSentence()
         const uint8_t sats = (uint8_t)std::atoi(f[7]);
         int32_t lat = 0;
         int32_t lon = 0;
-        if (!parseNmeaCoord(f[2], f[3][0] == 'S', lat)) return false;
-        if (!parseNmeaCoord(f[4], f[5][0] == 'W', lon)) return false;
+        if (!parseNmeaCoord(f[2], f[3][0] == 'S', lat)) {
+            return false;
+        }
+        if (!parseNmeaCoord(f[4], f[5][0] == 'W', lon)) {
+            return false;
+        }
         const float altM = std::strtof(f[9], nullptr);
         applyNmeaFix(lat, lon, (int32_t)llround(altM * 1000.0f), NMEA_UNSET, NMEA_UNSET, sats, quality > 0);
         return true;
@@ -791,8 +861,12 @@ bool GpsSensor::handleNmeaSentence()
     if (isRmc && n >= 9) {
         int32_t lat = 0;
         int32_t lon = 0;
-        if (!parseNmeaCoord(f[3], f[4][0] == 'S', lat)) return false;
-        if (!parseNmeaCoord(f[5], f[6][0] == 'W', lon)) return false;
+        if (!parseNmeaCoord(f[3], f[4][0] == 'S', lat)) {
+            return false;
+        }
+        if (!parseNmeaCoord(f[5], f[6][0] == 'W', lon)) {
+            return false;
+        }
         const float knots = std::strtof(f[7], nullptr);
         const float courseDeg = std::strtof(f[8], nullptr);
         const bool active = f[2][0] == 'A';
@@ -809,7 +883,7 @@ bool GpsSensor::handleNmeaSentence()
 void GpsSensor::applyNmeaFix(int32_t lat, int32_t lon, int32_t altMm, int32_t speedMmS, int32_t courseE5, uint8_t sats,
                              bool fix)
 {
-    auto& gps = _model.state.gps;
+    auto &gps = _model.state.gps;
 
     if (_state != NMEA_RECEIVE) {
         // a live sentence means this receiver does not speak UBX (or was never going to
@@ -823,23 +897,35 @@ void GpsSensor::applyNmeaFix(int32_t lat, int32_t lon, int32_t altMm, int32_t sp
     gps.present = true;
     gps.fix = fix;
     gps.fixType = fix ? 3 : 0;
-    if (sats != NMEA_SATS_UNSET) gps.numSats = sats;
+    if (sats != NMEA_SATS_UNSET) {
+        gps.numSats = sats;
+    }
 
-    if (!fix) return;
+    if (!fix) {
+        return;
+    }
 
     gps.location.raw.lat = lat;
     gps.location.raw.lon = lon;
-    if (altMm != NMEA_UNSET) gps.location.raw.height = altMm;
-    if (speedMmS != NMEA_UNSET) gps.velocity.raw.groundSpeed = speedMmS;
-    if (courseE5 != NMEA_UNSET) gps.velocity.raw.heading = courseE5;
+    if (altMm != NMEA_UNSET) {
+        gps.location.raw.height = altMm;
+    }
+    if (speedMmS != NMEA_UNSET) {
+        gps.velocity.raw.groundSpeed = speedMmS;
+    }
+    if (courseE5 != NMEA_UNSET) {
+        gps.velocity.raw.heading = courseE5;
+    }
 
     calculateHomeVector();
 }
 
 void GpsSensor::handleNavPvt() const
 {
-    if (_ubxMsg.length < sizeof(Gps::UbxNavPvt92)) return;
-    const auto& m = *_ubxMsg.getAs<Gps::UbxNavPvt92>();
+    if (_ubxMsg.length < sizeof(Gps::UbxNavPvt92)) {
+        return;
+    }
+    const auto &m = *_ubxMsg.getAs<Gps::UbxNavPvt92>();
 
     _model.state.gps.fix = m.fixType == 3 && m.flags.gnssFixOk;
     _model.state.gps.fixType = m.fixType;
@@ -890,8 +976,10 @@ void GpsSensor::handleNavPvt() const
 void GpsSensor::handleNavSat() const
 {
     constexpr size_t headerSize = offsetof(Gps::UbxNavSat, sats);
-    if (_ubxMsg.length < headerSize) return;
-    const auto& m = *_ubxMsg.getAs<Gps::UbxNavSat>();
+    if (_ubxMsg.length < headerSize) {
+        return;
+    }
+    const auto &m = *_ubxMsg.getAs<Gps::UbxNavSat>();
     const size_t numSvs = std::min<size_t>(m.numSvs, (_ubxMsg.length - headerSize) / sizeof(m.sats[0]));
     _model.state.gps.numCh = std::min<size_t>(numSvs, SAT_MAX);
     for (uint8_t i = 0; i < SAT_MAX; i++) {
@@ -908,8 +996,10 @@ void GpsSensor::handleNavSat() const
 
 void GpsSensor::handleVersion() const
 {
-    if (_ubxMsg.length < 40) return;
-    const char* payload = (const char*)_ubxMsg.payload;
+    if (_ubxMsg.length < 40) {
+        return;
+    }
+    const char *payload = (const char *)_ubxMsg.payload;
 
     _model.logger.info().log("GPS VER").logln(payload);
     _model.logger.info().log("GPS VER").logln(payload + 30);
@@ -942,7 +1032,7 @@ void GpsSensor::handleVersion() const
     }
 }
 
-void GpsSensor::checkSupport(const char* payload) const
+void GpsSensor::checkSupport(const char *payload) const
 {
     if (std::strstr(payload, "GPS") != nullptr) {
         _model.state.gps.support.gps = true;
@@ -965,7 +1055,7 @@ void GpsSensor::checkSupport(const char* payload) const
     if (std::strstr(payload, "IMES") != nullptr) {
         _model.state.gps.support.imes = true;
     }
-    const char* pv = std::strstr(payload, "PROTVER=");
+    const char *pv = std::strstr(payload, "PROTVER=");
     if (pv != nullptr) {
         _model.state.gps.support.protVerMajor = (uint8_t)std::atoi(pv + 8);
     }

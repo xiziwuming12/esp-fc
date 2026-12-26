@@ -29,10 +29,10 @@ struct WifiStatus
 class WifiListener
 {
 public:
-    virtual void onStaConnected(const char* ssid, int channel) = 0;
-    virtual void onStaGotIp(const char* ip) = 0;
+    virtual void onStaConnected(const char *ssid, int channel) = 0;
+    virtual void onStaGotIp(const char *ip) = 0;
     virtual void onStaDisconnected() = 0;
-    virtual void onApStaConnected(const uint8_t* mac) = 0;
+    virtual void onApStaConnected(const uint8_t *mac) = 0;
 
 protected:
     ~WifiListener() = default;
@@ -42,15 +42,15 @@ protected:
 class WifiClient
 {
 public:
-    void begin(const SerialDeviceConfig& conf);
+    void begin(const SerialDeviceConfig &conf);
     void updateBaudRate(int baud);
     int available();
     int read();
-    size_t readMany(uint8_t* c, size_t l);
+    size_t readMany(uint8_t *c, size_t l);
     int peek();
     void flush();
     size_t write(uint8_t c);
-    size_t write(const uint8_t* c, size_t l);
+    size_t write(const uint8_t *c, size_t l);
     int availableForWrite();
     bool isTxFifoEmpty();
 };
@@ -59,17 +59,17 @@ class Wifi
 {
 public:
     static bool begin();
-    static void setListener(WifiListener* listener);
-    static bool startAp(const char* ssid);
-    static bool startSta(const char* ssid, const char* pass);
+    static void setListener(WifiListener *listener);
+    static bool startAp(const char *ssid);
+    static bool startSta(const char *ssid, const char *pass);
     static bool isApActive();
-    static void getStatus(WifiStatus& status);
+    static void getStatus(WifiStatus &status);
     static void stop();
 
     static bool listen(uint16_t port);
     static bool accept();
 };
 
-WifiClient* getWifiClient();
+WifiClient *getWifiClient();
 
 } // namespace Hal

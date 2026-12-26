@@ -13,7 +13,7 @@ public:
         return 1;
     }
 
-    size_t write(const uint8_t* data, size_t len) override
+    size_t write(const uint8_t *data, size_t len) override
     {
         return len;
     }

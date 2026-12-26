@@ -81,7 +81,7 @@ public:
     };
 
     EscDriverImpl();
-    bool begin(const EscConfig& conf);
+    bool begin(const EscConfig &conf);
     void end();
     bool attach(size_t channel, int pin, int pulse);
     void write(size_t channel, int pulse);
@@ -97,7 +97,7 @@ private:
     void enableRx(rmt_channel_t channel);
     void disableTx(rmt_channel_t channel);
     void disableRx(rmt_channel_t channel);
-    static void txDoneCallback(rmt_channel_t channel, void* arg);
+    static void txDoneCallback(rmt_channel_t channel, void *arg);
     void transmitOne(uint32_t i);
     void transmitAll();
     void readTelemetry();
@@ -129,7 +129,7 @@ private:
     uint32_t _channel_mask;
 
     static bool _tx_end_installed;
-    static EscDriverImpl* instances[RMT_CHANNEL_MAX];
+    static EscDriverImpl *instances[RMT_CHANNEL_MAX];
 };
 
 } // namespace Hal::Detail

@@ -21,11 +21,11 @@ void Gpio::pinMode(uint8_t pin, Gpio::PinMode mode)
     return;
 }
 
-void Gpio::attachInterrupt(uint8_t pin, InterruptHandler handler, void* arg, InterruptMode mode) {}
+void Gpio::attachInterrupt(uint8_t pin, InterruptHandler handler, void *arg, InterruptMode mode) {}
 
 void Gpio::detachInterrupt(uint8_t pin) {}
 
-bool Gpio::attachCaptureInterrupt(uint8_t pin, CaptureHandler handler, void* arg, InterruptMode mode)
+bool Gpio::attachCaptureInterrupt(uint8_t pin, CaptureHandler handler, void *arg, InterruptMode mode)
 {
     return false;
 }

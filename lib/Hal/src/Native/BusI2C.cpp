@@ -11,15 +11,15 @@ Hal::BusI2C busI2C1(1);
 
 namespace Hal {
 
-BusI2C* getBusI2C(size_t index)
+BusI2C *getBusI2C(size_t index)
 {
     switch (index) {
-        case 0:
-            return &busI2C0;
-        case 1:
-            return &busI2C1;
-        default:
-            return nullptr;
+    case 0:
+        return &busI2C0;
+    case 1:
+        return &busI2C1;
+    default:
+        return nullptr;
     }
 }
 
@@ -36,19 +36,19 @@ int BusI2C::begin(int sda, int scl, uint32_t speed)
     return 1;
 }
 
-int8_t BusI2C::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t BusI2C::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     // do nothing
     return 0;
 }
 
-int8_t BusI2C::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t BusI2C::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     // do nothing
     return 0;
 }
 
-bool BusI2C::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t* data)
+bool BusI2C::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t *data)
 {
     // do nothing
     return false;

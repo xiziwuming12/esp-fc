@@ -65,19 +65,21 @@ namespace Espfc::Device::Baro {
 
 static const uint32_t scaleFactor[8] = {524288, 1572864, 3670016, 7864320, 253952, 516096, 1040384, 2088960};
 
-int BaroSPL06::begin(Hal::BusDevice* bus)
+int BaroSPL06::begin(Hal::BusDevice *bus)
 {
     return begin(bus, SPL06_ADDRESS_FIRST) ? 1 : begin(bus, SPL06_ADDRESS_SECOND) ? 1 : 0;
 }
 
-int BaroSPL06::begin(Hal::BusDevice* bus, uint8_t addr)
+int BaroSPL06::begin(Hal::BusDevice *bus, uint8_t addr)
 {
 
     uint8_t buffer[SPL06_CALIB_REG_COEF_LEN] = {0};
 
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
     writeReg(SPL06_RESET_REG, SPL06_RESET_VAL); // device reset
     delay(50);
@@ -163,28 +165,34 @@ void BaroSPL06::setMode(BaroDeviceMode mode)
 int BaroSPL06::getDelay(BaroDeviceMode mode) const
 {
     switch (mode) {
-        case BARO_MODE_TEMP:
-            return 0;
-        default:
-            // return 5500; // if sapling X1
-            // return 7500; // if sampling X2
-            return 11500; // if sampling X4
+    case BARO_MODE_TEMP:
+        return 0;
+    default:
+        // return 5500; // if sapling X1
+        // return 7500; // if sampling X2
+        return 11500; // if sampling X4
     }
 }
 
 bool BaroSPL06::testConnection()
 {
     uint8_t whoami = 0;
-    if (_bus->read(_addr, SPL06_WHOAMI_REG, 1, &whoami) != 1) return false;
+    if (_bus->read(_addr, SPL06_WHOAMI_REG, 1, &whoami) != 1) {
+        return false;
+    }
     setChipId(whoami);
-    if (whoami != SPL06_WHOAMI_ID) return false;
+    if (whoami != SPL06_WHOAMI_ID) {
+        return false;
+    }
     return true;
 }
 
 void BaroSPL06::readMesurment()
 {
     uint8_t buffer[6] = {};
-    if (_bus->readFast(_addr, SPL06_PRESSURE_REG, 6, buffer) != 6) return;
+    if (_bus->readFast(_addr, SPL06_PRESSURE_REG, 6, buffer) != 6) {
+        return;
+    }
 
     _raw_pressure = buffer[2] | (buffer[1] << 8) | (buffer[0] << 16);
     _raw_pressure = (_raw_pressure & 0x800000) ? (0xFF000000 | _raw_pressure) : _raw_pressure;

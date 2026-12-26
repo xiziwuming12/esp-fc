@@ -11,7 +11,7 @@ namespace Espfc::Control {
 class Fusion
 {
 public:
-    Fusion(Model& model);
+    Fusion(Model &model);
     int begin();
     int reload(ModelChangeEvent event);
     int update();
@@ -21,9 +21,9 @@ private:
     Quaternion madgwickFusion(VectorFloat g, VectorFloat a, VectorFloat m);
     Quaternion mahonyFusion(VectorFloat g, VectorFloat a, VectorFloat m);
     Quaternion rtqfFusion(VectorFloat g, VectorFloat a, VectorFloat m);
-    Quaternion filterQuaternion(const Quaternion& q);
+    Quaternion filterQuaternion(const Quaternion &q);
 
-    Model& _model;
+    Model &_model;
     Madgwick _madgwick;
     Mahony _mahony;
     Rtqf _rtqf;

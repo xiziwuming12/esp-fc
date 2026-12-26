@@ -23,12 +23,12 @@ public:
     FFTAnalyzer();
     ~FFTAnalyzer();
 
-    FFTAnalyzer(const FFTAnalyzer&) = delete;
-    FFTAnalyzer& operator=(const FFTAnalyzer&) = delete;
-    FFTAnalyzer(FFTAnalyzer&&) = delete;
-    FFTAnalyzer& operator=(FFTAnalyzer&&) = delete;
+    FFTAnalyzer(const FFTAnalyzer &) = delete;
+    FFTAnalyzer &operator=(const FFTAnalyzer &) = delete;
+    FFTAnalyzer(FFTAnalyzer &&) = delete;
+    FFTAnalyzer &operator=(FFTAnalyzer &&) = delete;
 
-    int begin(int16_t rate, const DynamicFilterConfig& config, size_t axis);
+    int begin(int16_t rate, const DynamicFilterConfig &config, size_t axis);
     int update(float v);
 
     static constexpr size_t PEAKS_MAX = 8;

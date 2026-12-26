@@ -38,12 +38,12 @@ namespace Hal::Detail {
 #if defined(ESPFC_ESP32_IDF6)
 static gptimer_handle_t s_gptimer[2] = {};
 
-static bool IRAM_ATTR escDriverTimerCallback(gptimer_handle_t, const gptimer_alarm_event_data_t*, void* context)
+static bool IRAM_ATTR escDriverTimerCallback(gptimer_handle_t, const gptimer_alarm_event_data_t *, void *context)
 {
     return EscDriverImpl::handle(context);
 }
 
-static void escDriverTimerInit(EscDriverTimer timer, void* driver)
+static void escDriverTimerInit(EscDriverTimer timer, void *driver)
 {
     gptimer_handle_t handle = nullptr;
     gptimer_config_t config = {};
@@ -66,7 +66,9 @@ static void escDriverTimerInit(EscDriverTimer timer, void* driver)
 static void IRAM_ATTR escDriverTimerArm(EscDriverTimer timer, uint32_t ticks)
 {
     gptimer_handle_t handle = s_gptimer[timer];
-    if (!handle) return;
+    if (!handle) {
+        return;
+    }
 
     uint64_t value = 0;
     gptimer_get_raw_count(handle, &value);
@@ -80,7 +82,9 @@ static void IRAM_ATTR escDriverTimerArm(EscDriverTimer timer, uint32_t ticks)
 static void escDriverTimerDeinit(EscDriverTimer timer)
 {
     gptimer_handle_t handle = s_gptimer[timer];
-    if (!handle) return;
+    if (!handle) {
+        return;
+    }
 
     gptimer_stop(handle);
     gptimer_disable(handle);
@@ -90,7 +94,7 @@ static void escDriverTimerDeinit(EscDriverTimer timer)
 #endif
 
 // std::sort instantiations would be placed in flash, unsafe in IRAM ISR
-static void IRAM_ATTR _sortSlots(EscDriverImpl::Slot* slots, size_t count)
+static void IRAM_ATTR _sortSlots(EscDriverImpl::Slot *slots, size_t count)
 {
     for (size_t i = 1; i < count; i++) {
         const EscDriverImpl::Slot key = slots[i];
@@ -103,7 +107,7 @@ static void IRAM_ATTR _sortSlots(EscDriverImpl::Slot* slots, size_t count)
     }
 }
 
-void EscDriverImpl::_isr_init(EscDriverTimer timer, void* driver)
+void EscDriverImpl::_isr_init(EscDriverTimer timer, void *driver)
 {
 #if defined(ESPFC_ESP32_IDF6)
     escDriverTimerInit(timer, driver);
@@ -158,7 +162,7 @@ void IRAM_ATTR EscDriverImpl::_isr_start(EscDriverTimer timer)
     // timer_start((timer_group_t)timer, ESC_TIMER_IDX);
 }
 
-void EscDriverImpl::_isr_end(EscDriverTimer timer, void* p)
+void EscDriverImpl::_isr_end(EscDriverTimer timer, void *p)
 {
 #if defined(ESPFC_ESP32_IDF6)
     escDriverTimerDeinit(timer);
@@ -195,19 +199,23 @@ uint32_t IRAM_ATTR EscDriverImpl::telemetry(size_t channel) const
 
 void IRAM_ATTR EscDriverImpl::apply()
 {
-    if (_protocol == ESC_PROTOCOL_DISABLED) return;
+    if (_protocol == ESC_PROTOCOL_DISABLED) {
+        return;
+    }
     if (_protocol >= ESC_PROTOCOL_DSHOT150) {
         dshotWrite();
         return;
     }
-    if (_async || _busy) return;
+    if (_async || _busy) {
+        return;
+    }
     _isr_start(_timer);
 }
 
-bool IRAM_ATTR EscDriverImpl::handle(void* p)
+bool IRAM_ATTR EscDriverImpl::handle(void *p)
 {
     // Time critical section
-    auto* instance = static_cast<EscDriverImpl*>(p);
+    auto *instance = static_cast<EscDriverImpl *>(p);
 
     // instance->_it = nullptr;
 
@@ -229,11 +237,15 @@ bool IRAM_ATTR EscDriverImpl::handle(void* p)
         if (instance->_it->last) {
             instance->_it = nullptr;
             instance->_busy = false;
-            if (ticks) _isr_wait(instance->_timer, ticks);
+            if (ticks) {
+                _isr_wait(instance->_timer, ticks);
+            }
             break;
         }
         instance->_it++;
-        if (_isr_wait(instance->_timer, ticks)) break;
+        if (_isr_wait(instance->_timer, ticks)) {
+            break;
+        }
     }
     // return whether we need to yield at the end of ISR
     return false;
@@ -247,25 +259,31 @@ void IRAM_ATTR EscDriverImpl::commit()
     }
     _sortSlots(sorted, EscDriver::CHANNEL_COUNT);
 
-    Slot* end = sorted + EscDriver::CHANNEL_COUNT;
+    Slot *end = sorted + EscDriver::CHANNEL_COUNT;
 
-    for (Item* it = _items; it != _items + EscDriver::CHANNEL_COUNT * 2; ++it) {
+    for (Item *it = _items; it != _items + EscDriver::CHANNEL_COUNT * 2; ++it) {
         *it = {};
     }
-    Item* item = _items;
+    Item *item = _items;
 
-    for (Slot* it = sorted; it != end; ++it) {
-        if (!it->active()) break;
+    for (Slot *it = sorted; it != end; ++it) {
+        if (!it->active()) {
+            break;
+        }
         if (!(_protocol == ESC_PROTOCOL_BRUSHED && it->pulse <= _intervalMin)) {
             item->set_mask |= (1 << it->pin) & 0xffff;
         }
-        if (it == sorted) item->ticks = it->pulse;
+        if (it == sorted) {
+            item->ticks = it->pulse;
+        }
     }
     item++;
 
-    Slot* last = nullptr;
-    for (Slot* it = sorted; it != end; ++it) {
-        if (!it->active()) break;
+    Slot *last = nullptr;
+    for (Slot *it = sorted; it != end; ++it) {
+        if (!it->active()) {
+            break;
+        }
         if (last) {
             if (!(_protocol == ESC_PROTOCOL_BRUSHED && last->pulse >= _intervalMax)) {
                 item->clr_mask |= (1 << last->pin) & 0xffff;
@@ -313,27 +331,27 @@ uint32_t IRAM_ATTR EscDriverImpl::usToTicks(uint32_t us)
 {
     uint32_t ticks = 0;
     switch (_protocol) {
-        case ESC_PROTOCOL_ONESHOT125:
-            ticks = escMap(us, 1000, 2000, usToTicksReal(_timer, 125), usToTicksReal(_timer, 250));
-            break;
-        case ESC_PROTOCOL_ONESHOT42:
-            ticks = escMap(us, 1000, 2000, usToTicksReal(_timer, 42), usToTicksReal(_timer, 84));
-            break;
-        case ESC_PROTOCOL_MULTISHOT:
-            ticks = escMap(us, 1000, 2000, usToTicksReal(_timer, 5), usToTicksReal(_timer, 25));
-            break;
-        case ESC_PROTOCOL_BRUSHED:
-            ticks = escMap(std::clamp<uint32_t>(us, 1000, 2000), 1000, 2000, 0,
-                           _interval); // strange behaviour at bonduaries
-            break;
-        case ESC_PROTOCOL_DSHOT150:
-        case ESC_PROTOCOL_DSHOT300:
-        case ESC_PROTOCOL_DSHOT600:
-            ticks = us;
-            break;
-        default:
-            ticks = usToTicksReal(_timer, us); // PWM
-            break;
+    case ESC_PROTOCOL_ONESHOT125:
+        ticks = escMap(us, 1000, 2000, usToTicksReal(_timer, 125), usToTicksReal(_timer, 250));
+        break;
+    case ESC_PROTOCOL_ONESHOT42:
+        ticks = escMap(us, 1000, 2000, usToTicksReal(_timer, 42), usToTicksReal(_timer, 84));
+        break;
+    case ESC_PROTOCOL_MULTISHOT:
+        ticks = escMap(us, 1000, 2000, usToTicksReal(_timer, 5), usToTicksReal(_timer, 25));
+        break;
+    case ESC_PROTOCOL_BRUSHED:
+        ticks = escMap(std::clamp<uint32_t>(us, 1000, 2000), 1000, 2000, 0,
+                       _interval); // strange behaviour at bonduaries
+        break;
+    case ESC_PROTOCOL_DSHOT150:
+    case ESC_PROTOCOL_DSHOT300:
+    case ESC_PROTOCOL_DSHOT600:
+        ticks = us;
+        break;
+    default:
+        ticks = usToTicksReal(_timer, us); // PWM
+        break;
     }
     return ticks;
 }
@@ -350,7 +368,7 @@ EscDriverImpl::EscDriverImpl()
     }
 }
 
-bool EscDriverImpl::begin(const EscConfig& conf)
+bool EscDriverImpl::begin(const EscConfig &conf)
 {
     _protocol = EscDriver::sanitizeProtocol(conf.protocol);
     _async = _protocol == ESC_PROTOCOL_BRUSHED ? true : conf.async; // force async for brushed
@@ -360,25 +378,27 @@ bool EscDriverImpl::begin(const EscConfig& conf)
     _intervalMin = _interval / 500;          // do not generate brushed pulses if duty < ~0.2%  (1002)
     _intervalMax = _interval - _intervalMin; // set brushed output hi if duty > ~99.8% (1998)
     switch (_protocol) {
-        // pulse delays experimentally selected
-        case ESC_PROTOCOL_DSHOT150:
-            _dh = 69;
-            _dl = 57;
-            break;
-        case ESC_PROTOCOL_DSHOT300:
-            _dh = 32;
-            _dl = 26;
-            break;
-        case ESC_PROTOCOL_DSHOT600:
-        case ESC_PROTOCOL_PROSHOT:
-            _dh = 14;
-            _dl = 10;
-            break;
-        case ESC_PROTOCOL_DISABLED:
-            break;
-        default: // analog
-            _isr_init(_timer, this);
-            if (_async) _isr_start(_timer);
+    // pulse delays experimentally selected
+    case ESC_PROTOCOL_DSHOT150:
+        _dh = 69;
+        _dl = 57;
+        break;
+    case ESC_PROTOCOL_DSHOT300:
+        _dh = 32;
+        _dl = 26;
+        break;
+    case ESC_PROTOCOL_DSHOT600:
+    case ESC_PROTOCOL_PROSHOT:
+        _dh = 14;
+        _dl = 10;
+        break;
+    case ESC_PROTOCOL_DISABLED:
+        break;
+    default: // analog
+        _isr_init(_timer, this);
+        if (_async) {
+            _isr_start(_timer);
+        }
     }
     return true;
 }
@@ -390,7 +410,9 @@ void EscDriverImpl::end()
         _isr_end(_timer, this);
     }
     for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; ++i) {
-        if (_slots[i].pin == -1) continue;
+        if (_slots[i].pin == -1) {
+            continue;
+        }
         gpio_set_level((gpio_num_t)_slots[i].pin, 0);
     }
     _protocol = ESC_PROTOCOL_DISABLED;
@@ -398,15 +420,16 @@ void EscDriverImpl::end()
 
 static inline void dshotDelay(int delay)
 {
-    while (delay--)
+    while (delay--) {
         __asm__ __volatile__("nop");
+    }
 }
 
 void IRAM_ATTR EscDriverImpl::dshotWrite()
 {
     // zero mask arrays
-    mask_t* sm = dshotSetMask;
-    mask_t* cm = dshotClrMask;
+    mask_t *sm = dshotSetMask;
+    mask_t *cm = dshotClrMask;
     for (size_t i = 0; i < EscDriver::DSHOT_BIT_COUNT; i++) {
         // clang-format off
     *sm = 0; sm++;
@@ -417,7 +440,9 @@ void IRAM_ATTR EscDriverImpl::dshotWrite()
 
     // compute bits
     for (size_t c = 0; c < EscDriver::CHANNEL_COUNT; c++) {
-        if (_slots[c].pin > 16 || _slots[c].pin < 0) continue;
+        if (_slots[c].pin > 16 || _slots[c].pin < 0) {
+            continue;
+        }
         mask_t mask = (1U << _slots[c].pin);
         int pulse = std::clamp(_slots[c].pulse, 0, 2000);
         // scale to dshot commands (0 or 48-2047)

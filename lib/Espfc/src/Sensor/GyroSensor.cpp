@@ -11,14 +11,16 @@ namespace Espfc::Sensor {
 static constexpr float ESPFC_FUZZY_ACCEL_ZERO = 0.05f;
 static constexpr float ESPFC_FUZZY_GYRO_ZERO = 0.20f;
 
-GyroSensor::GyroSensor(Model& model): _dyn_notch_denom(1), _model(model) {}
+GyroSensor::GyroSensor(Model &model): _dyn_notch_denom(1), _model(model) {}
 
 GyroSensor::~GyroSensor() {}
 
 int GyroSensor::begin()
 {
     _gyro = _model.state.gyro.dev;
-    if (!_gyro) return 0;
+    if (!_gyro) {
+        return 0;
+    }
 
     _gyro->setDLPFMode(_model.config.gyro.dlpf);
     _gyro->setRate(_gyro->getRate());
@@ -45,73 +47,71 @@ int GyroSensor::reload(ModelChangeEvent event)
 {
     const uint32_t gyroFilterRate = _model.state.gyro.timer.rate;
     const uint32_t loopFilterRate = _model.state.loopTimer.rate;
-    auto& gyroState = _model.state.gyro;
+    auto &gyroState = _model.state.gyro;
 
     switch (event) {
-        case MODEL_CHANGE_FILTER:
-            _model.state.gyro.scale = Utils::toRad(2000.f) / 32768.f;
+    case MODEL_CHANGE_FILTER:
+        _model.state.gyro.scale = Utils::toRad(2000.f) / 32768.f;
 
-            _sma.begin(_model.config.loopSync);
-            _dyn_notch_denom = std::max((uint32_t)1, _model.state.loopTimer.rate / 1000);
-            _dyn_notch_sma.begin(_dyn_notch_denom);
-            _dyn_notch_count = std::min((size_t)_model.config.gyro.dynamicFilter.count, DYN_NOTCH_COUNT_MAX);
-            _dyn_notch_enabled = _dyn_notch_count > 0 && _model.state.loopTimer.rate >= DynamicFilterConfig::MIN_FREQ;
-            _dyn_notch_debug = _model.config.debug.mode == DEBUG_FFT_FREQ || _model.config.debug.mode == DEBUG_FFT_TIME;
+        _sma.begin(_model.config.loopSync);
+        _dyn_notch_denom = std::max((uint32_t)1, _model.state.loopTimer.rate / 1000);
+        _dyn_notch_sma.begin(_dyn_notch_denom);
+        _dyn_notch_count = std::min((size_t)_model.config.gyro.dynamicFilter.count, DYN_NOTCH_COUNT_MAX);
+        _dyn_notch_enabled = _dyn_notch_count > 0 && _model.state.loopTimer.rate >= DynamicFilterConfig::MIN_FREQ;
+        _dyn_notch_debug = _model.config.debug.mode == DEBUG_FFT_FREQ || _model.config.debug.mode == DEBUG_FFT_TIME;
 
-            _rpm_enabled = _model.config.gyro.rpmFilter.harmonics > 0 && _model.config.output.dshotTelemetry;
-            _rpm_motor_index = 0;
-            _rpm_fade_inv = 1.0f / _model.config.gyro.rpmFilter.fade;
-            _rpm_min_freq = _model.config.gyro.rpmFilter.minFreq;
-            _rpm_max_freq = 0.48f * _model.state.loopTimer.rate;
-            _rpm_q = _model.config.gyro.rpmFilter.q * 0.01f;
+        _rpm_enabled = _model.config.gyro.rpmFilter.harmonics > 0 && _model.config.output.dshotTelemetry;
+        _rpm_motor_index = 0;
+        _rpm_fade_inv = 1.0f / _model.config.gyro.rpmFilter.fade;
+        _rpm_min_freq = _model.config.gyro.rpmFilter.minFreq;
+        _rpm_max_freq = 0.48f * _model.state.loopTimer.rate;
+        _rpm_q = _model.config.gyro.rpmFilter.q * 0.01f;
 
-            for (size_t i = 0; i < RPM_FILTER_HARMONICS_COUNT; i++) {
-                _rpm_weights[i] = std::clamp(0.01f * _model.config.gyro.rpmFilter.weights[i], 0.0f, 1.0f);
+        for (size_t i = 0; i < RPM_FILTER_HARMONICS_COUNT; i++) {
+            _rpm_weights[i] = std::clamp(0.01f * _model.config.gyro.rpmFilter.weights[i], 0.0f, 1.0f);
+        }
+
+        for (size_t i = 0; i < AXIS_COUNT_RPY; i++) {
+            // lpf filters
+            if (_model.config.gyro.dynLpfFilter.cutoff > 0) {
+                gyroState.filter[i].begin(
+                    {(FilterType)_model.config.gyro.filter.type, _model.config.gyro.dynLpfFilter.cutoff},
+                    loopFilterRate);
+            } else {
+                gyroState.filter[i].begin(_model.config.gyro.filter, loopFilterRate);
             }
-
-            for (size_t i = 0; i < AXIS_COUNT_RPY; i++) {
-                // lpf filters
-                if (_model.config.gyro.dynLpfFilter.cutoff > 0) {
-                    gyroState.filter[i].begin(
-                        {(FilterType)_model.config.gyro.filter.type, _model.config.gyro.dynLpfFilter.cutoff},
-                        loopFilterRate);
-                } else {
-                    gyroState.filter[i].begin(_model.config.gyro.filter, loopFilterRate);
+            gyroState.filter2[i].begin(_model.config.gyro.filter2, loopFilterRate);
+            gyroState.filter3[i].begin(_model.config.gyro.filter3, gyroFilterRate);
+            // rpm filters
+            for (size_t m = 0; m < RPM_FILTER_MOTOR_MAX; m++) {
+                gyroState.rpmFreqFilter[m].begin({FILTER_PT1, _model.config.gyro.rpmFilter.freqLpf}, loopFilterRate);
+                for (size_t n = 0; n < _model.config.gyro.rpmFilter.harmonics; n++) {
+                    int center = Utils::mapi(m * RPM_FILTER_HARMONICS_COUNT + n, 0,
+                                             RPM_FILTER_MOTOR_MAX * _model.config.gyro.rpmFilter.harmonics,
+                                             _model.config.gyro.rpmFilter.minFreq, loopFilterRate / 2);
+                    gyroState.rpmFilter[m][n][i].begin(FilterConfig(FILTER_NOTCH_DF1, center, center * 0.98f),
+                                                       loopFilterRate);
                 }
-                gyroState.filter2[i].begin(_model.config.gyro.filter2, loopFilterRate);
-                gyroState.filter3[i].begin(_model.config.gyro.filter3, gyroFilterRate);
-                // rpm filters
-                for (size_t m = 0; m < RPM_FILTER_MOTOR_MAX; m++) {
-                    gyroState.rpmFreqFilter[m].begin({FILTER_PT1, _model.config.gyro.rpmFilter.freqLpf},
-                                                     loopFilterRate);
-                    for (size_t n = 0; n < _model.config.gyro.rpmFilter.harmonics; n++) {
-                        int center = Utils::mapi(m * RPM_FILTER_HARMONICS_COUNT + n, 0,
-                                                 RPM_FILTER_MOTOR_MAX * _model.config.gyro.rpmFilter.harmonics,
-                                                 _model.config.gyro.rpmFilter.minFreq, loopFilterRate / 2);
-                        gyroState.rpmFilter[m][n][i].begin(FilterConfig(FILTER_NOTCH_DF1, center, center * 0.98f),
-                                                           loopFilterRate);
-                    }
+            }
+            // dynamic notch filters
+            if (_dyn_notch_enabled) {
+                for (size_t p = 0; p < _dyn_notch_count; p++) {
+                    gyroState.dynNotchFilter[p][i].begin(FilterConfig(FILTER_NOTCH_DF1, 400, 380), gyroFilterRate);
                 }
-                // dynamic notch filters
-                if (_dyn_notch_enabled) {
-                    for (size_t p = 0; p < _dyn_notch_count; p++) {
-                        gyroState.dynNotchFilter[p][i].begin(FilterConfig(FILTER_NOTCH_DF1, 400, 380), gyroFilterRate);
-                    }
-                }
-                // static notches
-                gyroState.notch1Filter[i].begin(_model.config.gyro.notch1Filter, gyroFilterRate);
-                gyroState.notch2Filter[i].begin(_model.config.gyro.notch2Filter, gyroFilterRate);
+            }
+            // static notches
+            gyroState.notch1Filter[i].begin(_model.config.gyro.notch1Filter, gyroFilterRate);
+            gyroState.notch2Filter[i].begin(_model.config.gyro.notch2Filter, gyroFilterRate);
 
 #ifdef ESPFC_HAL_DSP
-                _fft[i].begin(_model.state.loopTimer.rate / _dyn_notch_denom, _model.config.gyro.dynamicFilter, i);
+            _fft[i].begin(_model.state.loopTimer.rate / _dyn_notch_denom, _model.config.gyro.dynamicFilter, i);
 #else
-                _freqAnalyzer[i].begin(_model.state.loopTimer.rate / _dyn_notch_denom,
-                                       _model.config.gyro.dynamicFilter);
+            _freqAnalyzer[i].begin(_model.state.loopTimer.rate / _dyn_notch_denom, _model.config.gyro.dynamicFilter);
 #endif
-            }
-            break;
-        default:
-            break;
+        }
+        break;
+    default:
+        break;
     }
 
     return 1;
@@ -119,7 +119,9 @@ int GyroSensor::reload(ModelChangeEvent event)
 
 int FAST_CODE_ATTR GyroSensor::read()
 {
-    if (!_model.gyroActive()) return 0;
+    if (!_model.gyroActive()) {
+        return 0;
+    }
 
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_GYRO_READ);
 
@@ -140,7 +142,9 @@ int FAST_CODE_ATTR GyroSensor::read()
 
 int FAST_CODE_ATTR GyroSensor::filter()
 {
-    if (!_model.gyroActive()) return 0;
+    if (!_model.gyroActive()) {
+        return 0;
+    }
 
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_GYRO_FILTER);
 
@@ -205,7 +209,9 @@ void FAST_CODE_ATTR GyroSensor::postLoop()
 
 void FAST_CODE_ATTR GyroSensor::rpmFilterUpdate()
 {
-    if (!_rpm_enabled) return;
+    if (!_rpm_enabled) {
+        return;
+    }
 
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_RPM_UPDATE);
 
@@ -235,8 +241,12 @@ void FAST_CODE_ATTR GyroSensor::rpmFilterUpdate()
 
 void FAST_CODE_ATTR GyroSensor::dynNotchFilterUpdate()
 {
-    if (!_model.gyroActive()) return;
-    if (_model.state.loopTimer.rate < DynamicFilterConfig::MIN_FREQ) return;
+    if (!_model.gyroActive()) {
+        return;
+    }
+    if (_model.state.loopTimer.rate < DynamicFilterConfig::MIN_FREQ) {
+        return;
+    }
 
     if (_dyn_notch_enabled || _dyn_notch_debug) {
         Utils::Stats::Measure measure(_model.state.stats, COUNTER_GYRO_FFT);
@@ -252,7 +262,9 @@ void FAST_CODE_ATTR GyroSensor::dynNotchFilterUpdate()
                 uint32_t startTime = micros();
                 int status = _fft[i].update(_model.state.gyro.dynNotch[i]);
                 if (_model.config.debug.mode == DEBUG_FFT_TIME) {
-                    if (i == 0) _model.state.debug[0] = status;
+                    if (i == 0) {
+                        _model.state.debug[0] = status;
+                    }
                     _model.state.debug[i + 1] = micros() - startTime;
                 }
                 if (_model.config.debug.mode == DEBUG_FFT_FREQ && i == _model.config.debug.axis) {
@@ -277,11 +289,15 @@ void FAST_CODE_ATTR GyroSensor::dynNotchFilterUpdate()
                 _freqAnalyzer[i].update(_model.state.gyro.dynNotch[i]);
                 float freq = _freqAnalyzer[i].freq;
                 if (_model.config.debug.mode == DEBUG_FFT_TIME) {
-                    if (i == 0) _model.state.debug[0] = update;
+                    if (i == 0) {
+                        _model.state.debug[0] = update;
+                    }
                     _model.state.debug[i + 1] = micros() - startTime;
                 }
                 if (_model.config.debug.mode == DEBUG_FFT_FREQ) {
-                    if (update) _model.state.debug[i] = lrintf(freq);
+                    if (update) {
+                        _model.state.debug[i] = lrintf(freq);
+                    }
                     if (i == _model.config.debug.axis) {
                         _model.state.debug[3] = lrintf(Utils::toDeg(_model.state.gyro.dynNotch[i]));
                     }
@@ -308,36 +324,37 @@ void FAST_CODE_ATTR GyroSensor::dynNotchFilterUpdate()
 void FAST_CODE_ATTR GyroSensor::calibrate()
 {
     switch (_model.state.gyro.calibrationState) {
-        case CALIBRATION_IDLE:
-            _model.state.gyro.adc -= _model.state.gyro.bias;
-            break;
-        case CALIBRATION_START:
-            //_model.state.gyro.bias = VectorFloat();
-            _model.state.gyro.biasSamples = 2 * _model.state.gyro.calibrationRate;
-            _model.state.gyro.calibrationState = CALIBRATION_UPDATE;
-            break;
-        case CALIBRATION_UPDATE: {
-            auto accel = _model.state.accel.adc.fetch();
-            VectorFloat deltaAccel = accel - _model.state.accel.prev;
-            _model.state.accel.prev = accel;
-            if (deltaAccel.getMagnitude() < ESPFC_FUZZY_ACCEL_ZERO &&
-                _model.state.gyro.adc.getMagnitude() < ESPFC_FUZZY_GYRO_ZERO) {
-                _model.state.gyro.bias +=
-                    (_model.state.gyro.adc - _model.state.gyro.bias) * _model.state.gyro.biasAlpha;
-                _model.state.gyro.biasSamples--;
-            }
-            if (_model.state.gyro.biasSamples <= 0) _model.state.gyro.calibrationState = CALIBRATION_APPLY;
-        } break;
-        case CALIBRATION_APPLY:
-            _model.state.gyro.calibrationState = CALIBRATION_SAVE;
-            break;
-        case CALIBRATION_SAVE:
-            _model.finishCalibration();
-            _model.state.gyro.calibrationState = CALIBRATION_IDLE;
-            break;
-        default:
-            _model.state.gyro.calibrationState = CALIBRATION_IDLE;
-            break;
+    case CALIBRATION_IDLE:
+        _model.state.gyro.adc -= _model.state.gyro.bias;
+        break;
+    case CALIBRATION_START:
+        //_model.state.gyro.bias = VectorFloat();
+        _model.state.gyro.biasSamples = 2 * _model.state.gyro.calibrationRate;
+        _model.state.gyro.calibrationState = CALIBRATION_UPDATE;
+        break;
+    case CALIBRATION_UPDATE: {
+        auto accel = _model.state.accel.adc.fetch();
+        VectorFloat deltaAccel = accel - _model.state.accel.prev;
+        _model.state.accel.prev = accel;
+        if (deltaAccel.getMagnitude() < ESPFC_FUZZY_ACCEL_ZERO &&
+            _model.state.gyro.adc.getMagnitude() < ESPFC_FUZZY_GYRO_ZERO) {
+            _model.state.gyro.bias += (_model.state.gyro.adc - _model.state.gyro.bias) * _model.state.gyro.biasAlpha;
+            _model.state.gyro.biasSamples--;
+        }
+        if (_model.state.gyro.biasSamples <= 0) {
+            _model.state.gyro.calibrationState = CALIBRATION_APPLY;
+        }
+    } break;
+    case CALIBRATION_APPLY:
+        _model.state.gyro.calibrationState = CALIBRATION_SAVE;
+        break;
+    case CALIBRATION_SAVE:
+        _model.finishCalibration();
+        _model.state.gyro.calibrationState = CALIBRATION_IDLE;
+        break;
+    default:
+        _model.state.gyro.calibrationState = CALIBRATION_IDLE;
+        break;
     }
 }
 

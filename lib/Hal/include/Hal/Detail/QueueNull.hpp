@@ -18,12 +18,12 @@ public:
 
     void begin() {}
 
-    bool push(const T&)
+    bool push(const T &)
     {
         return false;
     }
 
-    bool pop(T&)
+    bool pop(T &)
     {
         return false;
     }

@@ -45,7 +45,7 @@ public:
     uint8_t requestFrom(int, int, int);
 
     size_t write(uint8_t);
-    size_t write(const uint8_t*, size_t);
+    size_t write(const uint8_t *, size_t);
     int available(void);
     int read(void);
     int peek(void);

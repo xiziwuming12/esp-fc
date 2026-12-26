@@ -17,7 +17,7 @@ static inline UBaseType_t taskPriority(Task::Priority priority)
     return priority == Task::Priority::High ? 24 : 1;
 }
 
-bool Task::create(Function function, const char* name, size_t stackSize, void* arg, Priority priority, uint8_t core)
+bool Task::create(Function function, const char *name, size_t stackSize, void *arg, Priority priority, uint8_t core)
 {
     // xTaskCreateUniversal takes the stack size in bytes and pins the task on multi core targets
     return xTaskCreateUniversal(function, name, stackSize, arg, taskPriority(priority), nullptr, core) == pdPASS;

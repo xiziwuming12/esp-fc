@@ -47,7 +47,9 @@ uint32_t Stats::loopTime() const
 
 void FAST_CODE_ATTR Stats::update()
 {
-    if (!timer.check()) return;
+    if (!timer.check()) {
+        return;
+    }
     for (size_t i = 0; i < COUNTER_COUNT; i++) {
         _avg[i] = (float)(_sum[i] + (_count[i] >> 1)) / timer.delta;
         _freq[i] = (float)_count[i] * 1e6 / timer.delta;
@@ -84,7 +86,9 @@ float Stats::getTotalLoad() const
 {
     float ret = 0;
     for (size_t i = 0; i < COUNTER_COUNT; i++) {
-        if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) continue;
+        if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) {
+            continue;
+        }
         ret += getLoad((StatCounter)i);
     }
     return ret;
@@ -94,7 +98,9 @@ float Stats::getTotalTime() const
 {
     float ret = 0;
     for (size_t i = 0; i < COUNTER_COUNT; i++) {
-        if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) continue;
+        if (i == COUNTER_CPU_0 || i == COUNTER_CPU_1) {
+            continue;
+        }
         ret += getTime((StatCounter)i);
     }
     return ret;
@@ -115,7 +121,7 @@ float Stats::getCpuTime() const
     return getTime(COUNTER_CPU_0) + getTime(COUNTER_CPU_1);
 }
 
-const char* Stats::getName(StatCounter c) const
+const char *Stats::getName(StatCounter c) const
 {
     // clang-format off
   switch (c)

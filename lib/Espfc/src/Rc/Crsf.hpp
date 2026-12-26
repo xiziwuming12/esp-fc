@@ -140,7 +140,9 @@ struct CrsfMessage
 
     void writeU8(uint8_t v)
     {
-        if (size - 2 >= CRSF_PAYLOAD_SIZE_MAX) return;
+        if (size - 2 >= CRSF_PAYLOAD_SIZE_MAX) {
+            return;
+        }
         payload[size++ - 2] = v;
     }
 
@@ -158,17 +160,21 @@ struct CrsfMessage
         writeU8(v >> 24);
     }
 
-    void write(const uint8_t* v, size_t len)
+    void write(const uint8_t *v, size_t len)
     {
-        while (len--)
+        while (len--) {
             writeU8(*v++);
+        }
     }
 
-    void writeString(const char* v, bool terminate = false)
+    void writeString(const char *v, bool terminate = false)
     {
-        while (*v)
+        while (*v) {
             writeU8(*v++);
-        if (terminate) writeU8(0);
+        }
+        if (terminate) {
+            writeU8(0);
+        }
     }
 
     void writeCRC(uint8_t v)
@@ -188,15 +194,15 @@ static_assert(sizeof(CrsfMessage) == CRSF_FRAME_SIZE_MAX, "CrsfMessage must fit 
 class Crsf
 {
 public:
-    static void decodeRcData(uint16_t* channels, const CrsfData* frame);
-    static void decodeRcDataShift8(uint16_t* channels, const CrsfData* frame);
+    static void decodeRcData(uint16_t *channels, const CrsfData *frame);
+    static void decodeRcDataShift8(uint16_t *channels, const CrsfData *frame);
     // static void decodeRcDataShift32(uint16_t* channels, const CrsfData* frame);
-    static void encodeRcData(CrsfMessage& frame, const CrsfData& data);
-    static const uint8_t* encodeMspData(CrsfMessage& msg, uint8_t origin, uint8_t version, uint8_t seq, bool start,
-                                        const uint8_t* begin, const uint8_t* end);
-    static int decodeMsp(const CrsfMessage& frame, Connect::MspMessage& m, uint8_t& origin);
+    static void encodeRcData(CrsfMessage &frame, const CrsfData &data);
+    static const uint8_t *encodeMspData(CrsfMessage &msg, uint8_t origin, uint8_t version, uint8_t seq, bool start,
+                                        const uint8_t *begin, const uint8_t *end);
+    static int decodeMsp(const CrsfMessage &frame, Connect::MspMessage &m, uint8_t &origin);
     static uint16_t convert(int v);
-    static uint8_t crc(const CrsfMessage& frame);
+    static uint8_t crc(const CrsfMessage &frame);
 
     static constexpr uint8_t CRSF_MSP_STATUS_SEQ_MASK = 0x0F;
     static constexpr uint8_t CRSF_MSP_STATUS_START_MASK = 0x10;

@@ -22,8 +22,8 @@ public:
         int16_t md;
     } __attribute__((__packed__));
 
-    int begin(Hal::BusDevice* bus) final;
-    int begin(Hal::BusDevice* bus, uint8_t addr) final;
+    int begin(Hal::BusDevice *bus) final;
+    int begin(Hal::BusDevice *bus, uint8_t addr) final;
     BaroDeviceType getType() const final;
 
     float readTemperature() final;

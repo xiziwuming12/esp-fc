@@ -9,7 +9,7 @@ namespace Espfc::Blackbox {
 class Blackbox
 {
 public:
-    Blackbox(Model& model);
+    Blackbox(Model &model);
     int begin();
     int update();
 
@@ -18,8 +18,8 @@ private:
     void updateArmed();
     void updateMode();
 
-    Model& _model;
-    Stream::ReadWritable* _serial;
+    Model &_model;
+    Stream::ReadWritable *_serial;
     BlackboxSerialBuffer _buffer;
     uint32_t _lastGpsTs = 0;
 };

@@ -12,14 +12,14 @@ namespace {
 
 // Nordic UART Service, the de-facto standard for MSP over BLE (SpeedyBee, BF
 // configurator mobile apps and most serial bridges speak it)
-const char* NUS_SERVICE = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
-const char* NUS_RX_CHAR = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"; // client -> FC (write)
-const char* NUS_TX_CHAR = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"; // FC -> client (notify)
+const char *NUS_SERVICE = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
+const char *NUS_RX_CHAR = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"; // client -> FC (write)
+const char *NUS_TX_CHAR = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"; // FC -> client (notify)
 
 // name handed to begin(); the advertising name must match it or scanners see a
 // GAP name and an advertisement name that disagree
-const char* DEFAULT_NAME = "ESPFC-AIO";
-const char* devName = DEFAULT_NAME;
+const char *DEFAULT_NAME = "ESPFC-AIO";
+const char *devName = DEFAULT_NAME;
 
 constexpr size_t BUF_SIZE = 4096;
 // Upper bound only: the real chunk is min(this, mtu - 3). The GATT default MTU is
@@ -41,32 +41,36 @@ uint16_t connHandle = 0xFFFF;
 volatile bool advertising = false;
 bool advEnabled = true;     // user switch, bt on / bt off
 bool advSuppressed = false; // armed suppression, transient
-NimBLECharacteristic* txChar = nullptr;
-NimBLEServer* bleServer = nullptr;
+NimBLECharacteristic *txChar = nullptr;
+NimBLEServer *bleServer = nullptr;
 bool stackReady = false;
 
-size_t ringCount(volatile size_t& head, volatile size_t& tail)
+size_t ringCount(volatile size_t &head, volatile size_t &tail)
 {
     const size_t h = head;
     const size_t t = tail;
     return (h >= t) ? (h - t) : (BUF_SIZE - t + h);
 }
 
-size_t ringPut(uint8_t* buf, volatile size_t& head, volatile size_t& tail, const uint8_t* data, size_t len)
+size_t ringPut(uint8_t *buf, volatile size_t &head, volatile size_t &tail, const uint8_t *data, size_t len)
 {
     size_t written = 0;
     while (written < len) {
         const size_t next = (head + 1) % BUF_SIZE;
-        if (next == tail) break; // full
+        if (next == tail) {
+            break; // full
+        }
         buf[head] = data[written++];
         head = next;
     }
     return written;
 }
 
-int ringPop(uint8_t* buf, volatile size_t& head, volatile size_t& tail)
+int ringPop(uint8_t *buf, volatile size_t &head, volatile size_t &tail)
 {
-    if (head == tail) return -1;
+    if (head == tail) {
+        return -1;
+    }
     const uint8_t c = buf[tail];
     tail = (tail + 1) % BUF_SIZE;
     return c;
@@ -74,9 +78,13 @@ int ringPop(uint8_t* buf, volatile size_t& head, volatile size_t& tail)
 
 void startAdvertising()
 {
-    if (!bleServer || !stackReady) return;
-    if (!advEnabled || advSuppressed) return;
-    NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+    if (!bleServer || !stackReady) {
+        return;
+    }
+    if (!advEnabled || advSuppressed) {
+        return;
+    }
+    NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
     adv->addServiceUUID(NUS_SERVICE);
     adv->setName(devName);
     adv->enableScanResponse(true);
@@ -87,16 +95,18 @@ void startAdvertising()
 class ServerCallbacks : public NimBLEServerCallbacks
 {
 public:
-    void onConnect(NimBLEServer* server, NimBLEConnInfo& info) override
+    void onConnect(NimBLEServer *server, NimBLEConnInfo &info) override
     {
         linkUp = true;
         connHandle = info.getConnHandle();
         connMtu = server->getPeerMTU(connHandle);
-        if (connMtu == 0) connMtu = 23;
+        if (connMtu == 0) {
+            connMtu = 23;
+        }
         NimBLEDevice::getServer()->updateConnParams(connHandle, 12, 24, 0, 400); // 15..30 ms
     }
 
-    void onDisconnect(NimBLEServer* server, NimBLEConnInfo& info, int reason) override
+    void onDisconnect(NimBLEServer *server, NimBLEConnInfo &info, int reason) override
     {
         (void)server;
         (void)info;
@@ -113,10 +123,10 @@ public:
 class RxCallbacks : public NimBLECharacteristicCallbacks
 {
 public:
-    void onWrite(NimBLECharacteristic* chr, NimBLEConnInfo& info) override
+    void onWrite(NimBLECharacteristic *chr, NimBLEConnInfo &info) override
     {
         (void)info;
-        const NimBLEAttValue& value = chr->getValue();
+        const NimBLEAttValue &value = chr->getValue();
         if (value.size()) {
             Bt::pushRx(value.data(), value.size());
         }
@@ -129,27 +139,33 @@ BtClient btClient;
 
 } // namespace
 
-size_t Bt::pushRx(const uint8_t* data, size_t len)
+size_t Bt::pushRx(const uint8_t *data, size_t len)
 {
     return ringPut(rxBuf, rxHead, rxTail, data, len);
 }
 
-bool Bt::begin(const char* name)
+bool Bt::begin(const char *name)
 {
-    if (stackReady) return true;
+    if (stackReady) {
+        return true;
+    }
 
     devName = name ? name : DEFAULT_NAME;
     NimBLEDevice::init(devName);
     // ask for a 247 byte MTU so MSP replies larger than 20 bytes fit in one notify
     NimBLEDevice::setMTU(247);
     bleServer = NimBLEDevice::createServer();
-    if (!bleServer) return false;
+    if (!bleServer) {
+        return false;
+    }
     bleServer->setCallbacks(&serverCallbacks);
 
-    NimBLEService* service = bleServer->createService(NUS_SERVICE);
-    if (!service) return false;
+    NimBLEService *service = bleServer->createService(NUS_SERVICE);
+    if (!service) {
+        return false;
+    }
 
-    NimBLECharacteristic* rxChar =
+    NimBLECharacteristic *rxChar =
         service->createCharacteristic(NUS_RX_CHAR, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
     rxChar->setCallbacks(&rxCallbacks);
 
@@ -163,9 +179,15 @@ bool Bt::begin(const char* name)
 
 void Bt::poll()
 {
-    if (!stackReady || !txChar) return;
-    if (!linkUp) return;
-    if (rxHead == txTail && txHead == txTail) return;
+    if (!stackReady || !txChar) {
+        return;
+    }
+    if (!linkUp) {
+        return;
+    }
+    if (rxHead == txTail && txHead == txTail) {
+        return;
+    }
 
     const size_t chunkMax = std::min<size_t>(NOTIFY_CHUNK, (connMtu > 3) ? (connMtu - 3) : 20);
 
@@ -173,7 +195,9 @@ void Bt::poll()
         const size_t head = txHead;
         const size_t tail = txTail;
         size_t len = (head >= tail) ? (head - tail) : (BUF_SIZE - tail);
-        if (len > chunkMax) len = chunkMax;
+        if (len > chunkMax) {
+            len = chunkMax;
+        }
 
         uint8_t chunk[NOTIFY_CHUNK];
         for (size_t i = 0; i < len; i++) {
@@ -194,7 +218,9 @@ bool Bt::isConnected()
 void Bt::setAdvertising(bool on)
 {
     advEnabled = on;
-    if (!bleServer || !stackReady) return;
+    if (!bleServer || !stackReady) {
+        return;
+    }
     if (on && !advSuppressed) {
         startAdvertising();
         return;
@@ -232,12 +258,12 @@ void Bt::onConnected(bool connected)
     linkUp = connected;
 }
 
-BtClient* getBtClient()
+BtClient *getBtClient()
 {
     return &btClient;
 }
 
-void BtClient::begin(const SerialDeviceConfig& conf)
+void BtClient::begin(const SerialDeviceConfig &conf)
 {
     (void)conf;
 }
@@ -257,12 +283,14 @@ int BtClient::read()
     return ringPop(rxBuf, rxHead, rxTail);
 }
 
-size_t BtClient::readMany(uint8_t* c, size_t l)
+size_t BtClient::readMany(uint8_t *c, size_t l)
 {
     size_t n = 0;
     while (n < l) {
         const int v = ringPop(rxBuf, rxHead, rxTail);
-        if (v < 0) break;
+        if (v < 0) {
+            break;
+        }
         c[n++] = (uint8_t)v;
     }
     return n;
@@ -270,7 +298,9 @@ size_t BtClient::readMany(uint8_t* c, size_t l)
 
 int BtClient::peek()
 {
-    if (rxHead == rxTail) return -1;
+    if (rxHead == rxTail) {
+        return -1;
+    }
     return rxBuf[rxTail];
 }
 
@@ -285,7 +315,7 @@ size_t BtClient::write(uint8_t c)
     return ringPut(txBuf, txHead, txTail, &c, 1);
 }
 
-size_t BtClient::write(const uint8_t* c, size_t l)
+size_t BtClient::write(const uint8_t *c, size_t l)
 {
     return ringPut(txBuf, txHead, txTail, c, l);
 }

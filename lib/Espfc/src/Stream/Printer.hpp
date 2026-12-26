@@ -25,19 +25,19 @@ namespace Espfc::Stream {
 class Printer
 {
 public:
-    explicit Printer(Writable& out): _out(&out) {}
+    explicit Printer(Writable &out): _out(&out) {}
 
     size_t write(uint8_t c)
     {
         return _out->write(c);
     }
-    size_t write(const uint8_t* data, size_t len)
+    size_t write(const uint8_t *data, size_t len)
     {
         return _out->write(data, len);
     }
-    size_t write(const char* s);
+    size_t write(const char *s);
 
-    size_t print(const char* s)
+    size_t print(const char *s)
     {
         return write(s);
     }
@@ -79,7 +79,7 @@ public:
     }
 
     size_t println();
-    size_t println(const char* s)
+    size_t println(const char *s)
     {
         return print(s) + println();
     }
@@ -120,9 +120,9 @@ public:
         return print(v, digits) + println();
     }
 
-    size_t printf(const char* fmt, ...) __attribute__((format(printf, 2, 3)));
+    size_t printf(const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 
-    Writable& out() const
+    Writable &out() const
     {
         return *_out;
     }
@@ -136,7 +136,7 @@ private:
     size_t printSigned(long long v, int base, size_t bytes);
     size_t printFloat(double v, int digits);
 
-    Writable* _out;
+    Writable *_out;
 };
 
 } // namespace Espfc::Stream

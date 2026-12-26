@@ -31,18 +31,19 @@
 
 #include "printf.h"
 
-typedef void (*putcf)(void*, char);
+typedef void (*putcf)(void *, char);
 static putcf stdout_putf;
-static void* stdout_putp;
+static void *stdout_putp;
 
 #ifdef PRINTF_LONG_SUPPORT
 
-static void uli2a(unsigned long int num, unsigned int base, int uc, char* bf)
+static void uli2a(unsigned long int num, unsigned int base, int uc, char *bf)
 {
     int n = 0;
     unsigned int d = 1;
-    while (num / d >= base)
+    while (num / d >= base) {
         d *= base;
+    }
     while (d != 0) {
         int dgt = num / d;
         num %= d;
@@ -55,7 +56,7 @@ static void uli2a(unsigned long int num, unsigned int base, int uc, char* bf)
     *bf = 0;
 }
 
-static void li2a(long num, char* bf)
+static void li2a(long num, char *bf)
 {
     if (num < 0) {
         num = -num;
@@ -66,12 +67,13 @@ static void li2a(long num, char* bf)
 
 #endif
 
-static void ui2a(unsigned int num, unsigned int base, int uc, char* bf)
+static void ui2a(unsigned int num, unsigned int base, int uc, char *bf)
 {
     int n = 0;
     unsigned int d = 1;
-    while (num / d >= base)
+    while (num / d >= base) {
         d *= base;
+    }
     while (d != 0) {
         int dgt = num / d;
         num %= d;
@@ -84,7 +86,7 @@ static void ui2a(unsigned int num, unsigned int base, int uc, char* bf)
     *bf = 0;
 }
 
-static void i2a(int num, char* bf)
+static void i2a(int num, char *bf)
 {
     if (num < 0) {
         num = -num;
@@ -95,14 +97,15 @@ static void i2a(int num, char* bf)
 
 static int a2d(char ch)
 {
-    if (ch >= '0' && ch <= '9')
+    if (ch >= '0' && ch <= '9') {
         return ch - '0';
-    else if (ch >= 'a' && ch <= 'f')
+    } else if (ch >= 'a' && ch <= 'f') {
         return ch - 'a' + 10;
-    else if (ch >= 'A' && ch <= 'F')
+    } else if (ch >= 'A' && ch <= 'F') {
         return ch - 'A' + 10;
-    else
+    } else {
         return -1;
+    }
 }
 
 /*
@@ -122,13 +125,15 @@ static char a2i(char ch, char ** src, int base,int* nump)
     }
 */
 
-static char a2i(char ch, const char** src, int base, int* nump)
+static char a2i(char ch, const char **src, int base, int *nump)
 {
-    const char* p = *src;
+    const char *p = *src;
     int num = 0;
     int digit;
     while ((digit = a2d(ch)) >= 0) {
-        if (digit > base) break;
+        if (digit > base) {
+            break;
+        }
         num = num * base + digit;
         ch = *p++;
     }
@@ -151,14 +156,15 @@ static char a2i(char ch, const char** src, int base, int* nump)
     }
 */
 
-static int putchw(void* putp, putcf putf, int n, char z, char* bf)
+static int putchw(void *putp, putcf putf, int n, char z, char *bf)
 {
     int written = 0;
     char fc = z ? '0' : ' ';
     char ch;
-    char* p = bf;
-    while (*p++ && n > 0)
+    char *p = bf;
+    while (*p++ && n > 0) {
         n--;
+    }
     while (n-- > 0) {
         putf(putp, fc);
         written++;
@@ -182,7 +188,7 @@ void tfp_format(void* putp, putcf putf, const char *fmt, va_list va)
             putf(putp,ch);
         else {
             char lz=0;
-#ifdef 	PRINTF_LONG_SUPPORT
+#ifdef     PRINTF_LONG_SUPPORT
             char lng=0;
 #endif
             int w=0;
@@ -194,7 +200,7 @@ void tfp_format(void* putp, putcf putf, const char *fmt, va_list va)
             if (ch>='0' && ch<='9') {
                 ch=a2i(ch,&fmt,10,&w);
                 }
-#ifdef 	PRINTF_LONG_SUPPORT
+#ifdef     PRINTF_LONG_SUPPORT
             if (ch=='l') {
                 ch=*(fmt++);
                 lng=1;
@@ -204,7 +210,7 @@ void tfp_format(void* putp, putcf putf, const char *fmt, va_list va)
                 case 0:
                     goto abort;
                 case 'u' : {
-#ifdef 	PRINTF_LONG_SUPPORT
+#ifdef     PRINTF_LONG_SUPPORT
                     if (lng)
                         uli2a(va_arg(va, unsigned long int),10,0,bf);
                     else
@@ -214,7 +220,7 @@ void tfp_format(void* putp, putcf putf, const char *fmt, va_list va)
                     break;
                     }
                 case 'd' :  {
-#ifdef 	PRINTF_LONG_SUPPORT
+#ifdef     PRINTF_LONG_SUPPORT
                     if (lng)
                         li2a(va_arg(va, unsigned long int),bf);
                     else
@@ -224,7 +230,7 @@ void tfp_format(void* putp, putcf putf, const char *fmt, va_list va)
                     break;
                     }
                 case 'x': case 'X' :
-#ifdef 	PRINTF_LONG_SUPPORT
+#ifdef     PRINTF_LONG_SUPPORT
                     if (lng)
                         uli2a(va_arg(va, unsigned long int),16,(ch=='X'),bf);
                     else
@@ -250,7 +256,7 @@ void tfp_format(void* putp, putcf putf, const char *fmt, va_list va)
     }
 */
 
-int tfp_format(void* putp, putcf putf, const char* fmt, va_list va)
+int tfp_format(void *putp, putcf putf, const char *fmt, va_list va)
 {
     char bf[12];
     int written = 0;
@@ -281,54 +287,54 @@ int tfp_format(void* putp, putcf putf, const char* fmt, va_list va)
             }
 #endif
             switch (ch) {
-                case 0:
-                    goto abort;
-                case 'u': {
+            case 0:
+                goto abort;
+            case 'u': {
 #ifdef REQUIRE_PRINTF_LONG_SUPPORT
-                    if (lng)
-                        uli2a(va_arg(va, unsigned long int), 10, 0, bf);
-                    else
+                if (lng) {
+                    uli2a(va_arg(va, unsigned long int), 10, 0, bf);
+                } else
 #endif
-                        ui2a(va_arg(va, unsigned int), 10, 0, bf);
-                    written += putchw(putp, putf, w, lz, bf);
-                    break;
-                }
-                case 'd': {
+                    ui2a(va_arg(va, unsigned int), 10, 0, bf);
+                written += putchw(putp, putf, w, lz, bf);
+                break;
+            }
+            case 'd': {
 #ifdef REQUIRE_PRINTF_LONG_SUPPORT
-                    if (lng)
-                        li2a(va_arg(va, unsigned long int), bf);
-                    else
+                if (lng) {
+                    li2a(va_arg(va, unsigned long int), bf);
+                } else
 #endif
-                        i2a(va_arg(va, int), bf);
-                    written += putchw(putp, putf, w, lz, bf);
-                    break;
-                }
-                case 'x':
-                case 'X':
+                    i2a(va_arg(va, int), bf);
+                written += putchw(putp, putf, w, lz, bf);
+                break;
+            }
+            case 'x':
+            case 'X':
 #ifdef REQUIRE_PRINTF_LONG_SUPPORT
-                    if (lng)
-                        uli2a(va_arg(va, unsigned long int), 16, (ch == 'X'), bf);
-                    else
+                if (lng) {
+                    uli2a(va_arg(va, unsigned long int), 16, (ch == 'X'), bf);
+                } else
 #endif
-                        ui2a(va_arg(va, unsigned int), 16, (ch == 'X'), bf);
-                    written += putchw(putp, putf, w, lz, bf);
-                    break;
-                case 'c':
-                    putf(putp, (char)(va_arg(va, int)));
-                    written++;
-                    break;
-                case 's':
-                    written += putchw(putp, putf, w, 0, va_arg(va, char*));
-                    break;
-                case '%':
-                    putf(putp, ch);
-                    written++;
-                    break;
-                case 'n':
-                    *va_arg(va, int*) = written;
-                    break;
-                default:
-                    break;
+                    ui2a(va_arg(va, unsigned int), 16, (ch == 'X'), bf);
+                written += putchw(putp, putf, w, lz, bf);
+                break;
+            case 'c':
+                putf(putp, (char)(va_arg(va, int)));
+                written++;
+                break;
+            case 's':
+                written += putchw(putp, putf, w, 0, va_arg(va, char *));
+                break;
+            case '%':
+                putf(putp, ch);
+                written++;
+                break;
+            case 'n':
+                *va_arg(va, int *) = written;
+                break;
+            default:
+                break;
             }
         }
     }
@@ -336,13 +342,13 @@ abort:
     return written;
 }
 
-void init_printf(void* putp, void (*putf)(void*, char))
+void init_printf(void *putp, void (*putf)(void *, char))
 {
     stdout_putf = putf;
     stdout_putp = putp;
 }
 
-void tfp_printf(char* fmt, ...)
+void tfp_printf(char *fmt, ...)
 {
     va_list va;
     va_start(va, fmt);
@@ -350,12 +356,12 @@ void tfp_printf(char* fmt, ...)
     va_end(va);
 }
 
-static void putcp(void* p, char c)
+static void putcp(void *p, char c)
 {
-    *(*((char**)p))++ = c;
+    *(*((char **)p))++ = c;
 }
 
-void tfp_sprintf(char* s, char* fmt, ...)
+void tfp_sprintf(char *s, char *fmt, ...)
 {
     va_list va;
     va_start(va, fmt);

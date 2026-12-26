@@ -8,7 +8,7 @@ namespace Espfc::Control {
 class Controller
 {
 public:
-    Controller(Model& model);
+    Controller(Model &model);
     int begin();
     int reload(ModelChangeEvent event);
     int update();
@@ -27,7 +27,7 @@ private:
     void reloadFilter();
     void reloadPid();
 
-    Model& _model;
+    Model &_model;
     Rates _rates;
     Utils::Filter _speedFilter;
 };

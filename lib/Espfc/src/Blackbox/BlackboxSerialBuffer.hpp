@@ -16,13 +16,13 @@ public:
 
     BlackboxSerialBuffer(): _dev(nullptr), _idx(0) {}
 
-    void wrap(Stream::ReadWritable* s)
+    void wrap(Stream::ReadWritable *s)
     {
         _dev = s;
         _data.reset(new uint8_t[SIZE]);
     }
 
-    void begin(const Hal::SerialDeviceConfig& conf) override
+    void begin(const Hal::SerialDeviceConfig &conf) override
     {
         //_dev->begin(conf);
     }
@@ -35,13 +35,17 @@ public:
     size_t write(uint8_t c) override
     {
         _data[_idx++] = c;
-        if (_idx >= SIZE) flush();
+        if (_idx >= SIZE) {
+            flush();
+        }
         return 1;
     }
 
     void flush() override
     {
-        if (_dev) _dev->write(_data.get(), _idx);
+        if (_dev) {
+            _dev->write(_data.get(), _idx);
+        }
         _idx = 0;
     }
 
@@ -67,7 +71,7 @@ public:
         return _dev->read();
     }
 
-    size_t readMany(uint8_t* c, size_t l) override
+    size_t readMany(uint8_t *c, size_t l) override
     {
         return _dev->readMany(c, l);
     }
@@ -77,7 +81,7 @@ public:
         return _dev->peek();
     }
 
-    size_t write(const uint8_t* c, size_t l) override
+    size_t write(const uint8_t *c, size_t l) override
     {
         for (size_t i = 0; i < l; i++) {
             write(c[i]);
@@ -85,7 +89,7 @@ public:
         return l;
     }
 
-    Stream::ReadWritable* _dev;
+    Stream::ReadWritable *_dev;
     size_t _idx;
     std::unique_ptr<uint8_t[]> _data;
 };

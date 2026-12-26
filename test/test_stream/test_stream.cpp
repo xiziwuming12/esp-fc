@@ -37,8 +37,8 @@ void test_buffer_write_byte()
 
 void test_buffer_write_many()
 {
-    const char* text = "hello";
-    TEST_ASSERT_EQUAL(5, sink.write(reinterpret_cast<const uint8_t*>(text), 5));
+    const char *text = "hello";
+    TEST_ASSERT_EQUAL(5, sink.write(reinterpret_cast<const uint8_t *>(text), 5));
     TEST_ASSERT_EQUAL_STRING("hello", sink.c_str());
     TEST_ASSERT_EQUAL(sizeof(buff) - 1 - 5, sink.availableForWrite());
 }
@@ -49,7 +49,7 @@ void test_buffer_overflow()
     BufferWritable s{small, sizeof(small)};
 
     TEST_ASSERT_EQUAL(3, s.availableForWrite());
-    TEST_ASSERT_EQUAL(3, s.write(reinterpret_cast<const uint8_t*>("abcdef"), 6));
+    TEST_ASSERT_EQUAL(3, s.write(reinterpret_cast<const uint8_t *>("abcdef"), 6));
     TEST_ASSERT_EQUAL_STRING("abc", s.c_str());
     TEST_ASSERT_TRUE(s.overflow());
     TEST_ASSERT_EQUAL(0, s.availableForWrite());
@@ -72,7 +72,7 @@ void test_printer_write()
 void test_printer_print_string()
 {
     TEST_ASSERT_EQUAL(3, printer.print("abc"));
-    TEST_ASSERT_EQUAL(0, printer.print(static_cast<const char*>(nullptr)));
+    TEST_ASSERT_EQUAL(0, printer.print(static_cast<const char *>(nullptr)));
     TEST_ASSERT_EQUAL_STRING("abc", sink.c_str());
 }
 
@@ -264,9 +264,11 @@ public:
         _last = c;
         return 1;
     }
-    size_t write(const uint8_t* data, size_t len) override
+    size_t write(const uint8_t *data, size_t len) override
     {
-        if (len) _last = data[len - 1];
+        if (len) {
+            _last = data[len - 1];
+        }
         return len;
     }
     int availableForWrite() override
@@ -282,9 +284,11 @@ public:
     {
         return _last;
     }
-    size_t readMany(uint8_t* data, size_t len) override
+    size_t readMany(uint8_t *data, size_t len) override
     {
-        if (len) data[0] = _last;
+        if (len) {
+            data[0] = _last;
+        }
         return len ? 1 : 0;
     }
     int peek() override
@@ -295,7 +299,7 @@ public:
     {
         return true;
     }
-    void begin(const Hal::SerialDeviceConfig& config) override {}
+    void begin(const Hal::SerialDeviceConfig &config) override {}
     void updateBaudRate(int baud) override {}
 
     uint8_t _last = 0;
@@ -308,10 +312,10 @@ void test_readwritable_is_usable_by_printer()
 
     p.print(123);
     TEST_ASSERT_EQUAL('3', dev.read());
-    TEST_ASSERT_EQUAL_PTR(static_cast<Writable*>(&dev), &p.out());
+    TEST_ASSERT_EQUAL_PTR(static_cast<Writable *>(&dev), &p.out());
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
 

@@ -19,12 +19,12 @@ public:
 
     InputStatus update() override;
     uint16_t get(uint8_t channel) const override;
-    void get(uint16_t* data, size_t len) const override;
+    void get(uint16_t *data, size_t len) const override;
     size_t getChannelCount() const override;
     bool needAverage() const override;
 
     // called from the MSP command handler
-    static void setChannels(const uint16_t* data, size_t len);
+    static void setChannels(const uint16_t *data, size_t len);
 
 private:
     static uint16_t _channels[CHANNELS];

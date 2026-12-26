@@ -56,15 +56,17 @@ struct FusionConfig
     uint8_t gainI = 5;
     uint8_t useMag = 0;
 
-    static const char* getModeName(FusionMode mode)
+    static const char *getModeName(FusionMode mode)
     {
-        if (mode >= FUSION_MAX) return "?";
+        if (mode >= FUSION_MAX) {
+            return "?";
+        }
         return getModeNames()[mode];
     }
 
-    static const char** getModeNames()
+    static const char **getModeNames()
     {
-        static const char* modeChoices[] = {"NONE", "MADGWICK", "MAHONY", "RTQF", NULL};
+        static const char *modeChoices[] = {"NONE", "MADGWICK", "MAHONY", "RTQF", nullptr};
         return modeChoices;
     }
 };

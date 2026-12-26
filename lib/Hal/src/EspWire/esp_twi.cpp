@@ -78,8 +78,8 @@ static uint32_t esp_twi_clockStretchLimit;
   #define SDA_LOW()   //Enable SDA (becomes output and since GPO is 0 for the pin, it will pull the line low)
   #define SDA_HIGH()  //Disable SDA (becomes input and since it has pullup it will go high)
   #define SDA_READ()  (1)
-  #define SCL_LOW()   
-  #define SCL_HIGH()  
+  #define SCL_LOW()
+  #define SCL_HIGH()
   #define SCL_READ()  (1)
 #else
   #error "Unsupported platform"
@@ -187,7 +187,9 @@ void esp_twi_setClockStretchLimit(uint32_t limit)
 
 void esp_twi_init(unsigned char sda, unsigned char scl)
 {
-    if (sda > TWI_PIN_MAX || scl > TWI_PIN_MAX) return;
+    if (sda > TWI_PIN_MAX || scl > TWI_PIN_MAX) {
+        return;
+    }
     esp_twi_sda = sda;
     esp_twi_scl = scl;
     pinMode(esp_twi_sda, INPUT_PULLUP);
@@ -225,13 +227,15 @@ static inline IRAM_ATTR void esp_twi_delay(unsigned int v)
     unsigned int end;
     int maxCount = 200;
     switch (v) {
-        case 0:
-            break;
-        default:
-            end = _getCycleCount() + (v << 3); // * 8
-            while (_getCycleCount() <= end) {
-                if (--maxCount == 0) break; // counter wrap protection
+    case 0:
+        break;
+    default:
+        end = _getCycleCount() + (v << 3); // * 8
+        while (_getCycleCount() <= end) {
+            if (--maxCount == 0) {
+                break; // counter wrap protection
             }
+        }
     }
 }
 
@@ -239,7 +243,9 @@ static IRAM_ATTR bool esp_twi_write_start(void)
 {
     SCL_HIGH();
     SDA_HIGH();
-    if (SDA_READ() == 0) return false;
+    if (SDA_READ() == 0) {
+        return false;
+    }
     esp_twi_delay(esp_twi_dcount);
     SDA_LOW();
     esp_twi_delay(esp_twi_dcount);
@@ -316,22 +322,30 @@ static IRAM_ATTR unsigned char esp_twi_read_byte(bool nack)
     return byte;
 }
 
-unsigned char IRAM_ATTR esp_twi_writeTo(unsigned char address, unsigned char* buf, unsigned int len,
+unsigned char IRAM_ATTR esp_twi_writeTo(unsigned char address, unsigned char *buf, unsigned int len,
                                         unsigned char sendStop)
 {
     unsigned int i = 0;
-    if (!esp_twi_write_start()) return 4; // line busy
+    if (!esp_twi_write_start()) {
+        return 4; // line busy
+    }
     if (!esp_twi_write_byte(((address << 1) | 0) & 0xFF)) {
-        if (sendStop) esp_twi_write_stop();
+        if (sendStop) {
+            esp_twi_write_stop();
+        }
         return 2; // received NACK on transmit of address
     }
     for (i = 0; i < len; i++) {
         if (!esp_twi_write_byte(buf[i])) {
-            if (sendStop) esp_twi_write_stop();
+            if (sendStop) {
+                esp_twi_write_stop();
+            }
             return 3; // received NACK on transmit of data
         }
     }
-    if (sendStop) esp_twi_write_stop();
+    if (sendStop) {
+        esp_twi_write_stop();
+    }
     i = 0;
     while (SDA_READ() == 0 && (i++) < 10) {
         SCL_LOW();
@@ -342,20 +356,26 @@ unsigned char IRAM_ATTR esp_twi_writeTo(unsigned char address, unsigned char* bu
     return 0;
 }
 
-unsigned char IRAM_ATTR esp_twi_readFrom(unsigned char address, unsigned char* buf, unsigned int len,
+unsigned char IRAM_ATTR esp_twi_readFrom(unsigned char address, unsigned char *buf, unsigned int len,
                                          unsigned char sendStop)
 {
     unsigned int i = 0;
-    if (!esp_twi_write_start()) return 4; // line busy
+    if (!esp_twi_write_start()) {
+        return 4; // line busy
+    }
     if (!esp_twi_write_byte(((address << 1) | 1) & 0xFF)) {
-        if (sendStop) esp_twi_write_stop();
+        if (sendStop) {
+            esp_twi_write_stop();
+        }
         return 2; // received NACK on transmit of address
     }
     for (i = 0; i < (len - 1); i++) {
         buf[i] = esp_twi_read_byte(false);
     }
     buf[len - 1] = esp_twi_read_byte(true);
-    if (sendStop) esp_twi_write_stop();
+    if (sendStop) {
+        esp_twi_write_stop();
+    }
     i = 0;
     while (SDA_READ() == 0 && (i++) < 10) {
         SCL_LOW();
@@ -369,7 +389,9 @@ unsigned char IRAM_ATTR esp_twi_readFrom(unsigned char address, unsigned char* b
 uint8_t esp_twi_status()
 {
     // SCL held low by another device, no procedure available to recover
-    if (SCL_READ() == 0) return I2C_SCL_HELD_LOW;
+    if (SCL_READ() == 0) {
+        return I2C_SCL_HELD_LOW;
+    }
 
     int clockCount = 20;
 

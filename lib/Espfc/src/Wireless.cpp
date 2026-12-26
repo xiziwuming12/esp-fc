@@ -7,7 +7,7 @@
 
 namespace Espfc {
 
-Wireless::Wireless(Model& model)
+Wireless::Wireless(Model &model)
     : _model(model), _status(STOPPED), _adapter(*Hal::getWifiClient())
 #ifdef ESPFC_BT
       ,
@@ -66,19 +66,19 @@ int Wireless::connect()
     return 1;
 }
 
-void Wireless::onStaConnected(const char* ssid, int channel)
+void Wireless::onStaConnected(const char *ssid, int channel)
 {
     _model.logger.info().log("WIFI STA CONN").log(ssid).logln(channel);
 }
 
-void Wireless::onApStaConnected(const uint8_t* mac)
+void Wireless::onApStaConnected(const uint8_t *mac)
 {
     char buf[20];
     snprintf(buf, sizeof(buf), "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     _model.logger.info().log("WIFI AP CONNECT").logln(buf);
 }
 
-void Wireless::onStaGotIp(const char* ip)
+void Wireless::onStaGotIp(const char *ip)
 {
     _model.logger.info().log("WIFI STA IP").logln(ip);
 }
@@ -109,17 +109,16 @@ int Wireless::update()
 #endif
 
     switch (_status) {
-        case STOPPED:
-            if (_model.state.mode.rescueConfigMode == RESCUE_CONFIG_ACTIVE &&
-                _model.isFeatureActive(FEATURE_SOFTSERIAL)) {
-                connect();
-                _status = STARTED;
-                return 1;
-            }
-            break;
-        case STARTED:
-            Hal::Wifi::accept();
-            break;
+    case STOPPED:
+        if (_model.state.mode.rescueConfigMode == RESCUE_CONFIG_ACTIVE && _model.isFeatureActive(FEATURE_SOFTSERIAL)) {
+            connect();
+            _status = STARTED;
+            return 1;
+        }
+        break;
+    case STARTED:
+        Hal::Wifi::accept();
+        break;
     }
 
     return 1;

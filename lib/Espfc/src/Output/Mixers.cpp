@@ -2,7 +2,7 @@
 
 namespace Espfc::Output {
 
-MixerConfig Mixers::getMixer(MixerType mixer, const MixerConfig& custom)
+MixerConfig Mixers::getMixer(MixerType mixer, const MixerConfig &custom)
 {
     // clang-format off
   // default empty mixer
@@ -73,31 +73,31 @@ MixerConfig Mixers::getMixer(MixerType mixer, const MixerConfig& custom)
   };
     // clang-format on
     switch (mixer) {
-        case FC_MIXER_QUADX:
-            return {4, mixesQuadX};
+    case FC_MIXER_QUADX:
+        return {4, mixesQuadX};
 
-        case FC_MIXER_QUADX_1234:
-            return {4, mixesQuadX1234};
+    case FC_MIXER_QUADX_1234:
+        return {4, mixesQuadX1234};
 
-        case FC_MIXER_TRI:
-            return {4, mixesTricopter};
+    case FC_MIXER_TRI:
+        return {4, mixesTricopter};
 
-        case FC_MIXER_GIMBAL:
-            return {2, mixesGimbal};
+    case FC_MIXER_GIMBAL:
+        return {2, mixesGimbal};
 
-        case FC_MIXER_AIRPLANE:
-            return {5, mixesAirplane};
+    case FC_MIXER_AIRPLANE:
+        return {5, mixesAirplane};
 
-        case FC_MIXER_FLYING_WING:
-            return {3, mixesFlyingWing};
+    case FC_MIXER_FLYING_WING:
+        return {3, mixesFlyingWing};
 
-        case FC_MIXER_CUSTOM:
-        case FC_MIXER_CUSTOM_TRI:
-        case FC_MIXER_CUSTOM_AIRPLANE:
-            return custom;
+    case FC_MIXER_CUSTOM:
+    case FC_MIXER_CUSTOM_TRI:
+    case FC_MIXER_CUSTOM_AIRPLANE:
+        return custom;
 
-        default:
-            return {0, mixesEmpty};
+    default:
+        return {0, mixesEmpty};
     }
     return {0, mixesEmpty};
 }
@@ -107,13 +107,17 @@ bool Mixers::isFixedWing(MixerType mixer)
     return mixer == FC_MIXER_AIRPLANE || mixer == FC_MIXER_FLYING_WING || mixer == FC_MIXER_CUSTOM_AIRPLANE;
 }
 
-uint32_t Mixers::surfaceMask(MixerType mixer, const MixerConfig& custom)
+uint32_t Mixers::surfaceMask(MixerType mixer, const MixerConfig &custom)
 {
-    if (!isFixedWing(mixer)) return 0;
+    if (!isFixedWing(mixer)) {
+        return 0;
+    }
     const MixerConfig cfg = getMixer(mixer, custom);
     uint32_t mask = 0;
-    for (const MixerEntry* e = cfg.mixes; e && e->src != MIXER_SOURCE_NULL; e++) {
-        if (e->src == MIXER_SOURCE_THRUST || e->dst >= 32) continue;
+    for (const MixerEntry *e = cfg.mixes; e && e->src != MIXER_SOURCE_NULL; e++) {
+        if (e->src == MIXER_SOURCE_THRUST || e->dst >= 32) {
+            continue;
+        }
         mask |= 1u << e->dst;
     }
     return mask;

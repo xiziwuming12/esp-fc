@@ -18,7 +18,7 @@ namespace Sensor {
 class GyroSensor : public BaseSensor
 {
 public:
-    GyroSensor(Model& model);
+    GyroSensor(Model &model);
     ~GyroSensor();
 
     int begin();
@@ -47,8 +47,8 @@ private:
     float _rpm_max_freq;
     float _rpm_q;
 
-    Model& _model;
-    Device::GyroDevice* _gyro;
+    Model &_model;
+    Device::GyroDevice *_gyro;
 
 #ifdef ESPFC_HAL_DSP
     Utils::FFTAnalyzer _fft[3];

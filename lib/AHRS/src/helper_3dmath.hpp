@@ -14,9 +14,9 @@ inline float invSqrt(float x)
 #pragma GCC diagnostic ignored "-Wuninitialized"
     float halfx = 0.5f * x;
     float y = x;
-    int32_t i = *(int32_t*)&y;
+    int32_t i = *(int32_t *)&y;
     i = 0x5f3759df - (i >> 1);
-    y = *(float*)&i;
+    y = *(float *)&i;
     y = y * (1.5f - (halfx * y * y));
     y = y * (1.5f - (halfx * y * y));
 #pragma GCC diagnostic pop
@@ -35,10 +35,10 @@ public:
     float z = 0.f;
 
     Quaternion() = default;
-    Quaternion(const Quaternion&) = default;
-    Quaternion(Quaternion&&) noexcept = default;
-    Quaternion& operator=(const Quaternion&) = default;
-    Quaternion& operator=(Quaternion&&) noexcept = default;
+    Quaternion(const Quaternion &) = default;
+    Quaternion(Quaternion &&) noexcept = default;
+    Quaternion &operator=(const Quaternion &) = default;
+    Quaternion &operator=(Quaternion &&) noexcept = default;
     ~Quaternion() = default;
 
     Quaternion(float nw, float nx, float ny, float nz): w(nw), x(nx), y(ny), z(nz) {}
@@ -48,7 +48,7 @@ public:
      * @param q The other quaternion.
      * @return Quaternion The product.
      */
-    Quaternion getProduct(const Quaternion& q) const
+    Quaternion getProduct(const Quaternion &q) const
     {
         // Quaternion multiplication is defined by:
         //     (Q1 * Q2).w = (w1w2 - x1x2 - y1y2 - z1z2)
@@ -66,7 +66,7 @@ public:
      * @param q The other quaternion.
      * @return Quaternion The product.
      */
-    Quaternion operator*(const Quaternion& q) const
+    Quaternion operator*(const Quaternion &q) const
     {
         return getProduct(q);
     }
@@ -76,7 +76,7 @@ public:
      * @param q The other quaternion.
      * @return Quaternion& A reference to this quaternion.
      */
-    Quaternion& operator*=(const Quaternion& q)
+    Quaternion &operator*=(const Quaternion &q)
     {
         *this = getProduct(q);
         return *this;
@@ -140,7 +140,7 @@ public:
      * @param v The scalar.
      * @return Quaternion& A reference to this quaternion.
      */
-    Quaternion& operator*=(float v)
+    Quaternion &operator*=(float v)
     {
         w *= v;
         x *= v;
@@ -164,7 +164,7 @@ public:
      * @param q The other quaternion.
      * @return Quaternion The sum.
      */
-    Quaternion operator+(const Quaternion& q) const
+    Quaternion operator+(const Quaternion &q) const
     {
         return {w + q.w, x + q.x, y + q.y, z + q.z};
     }
@@ -175,7 +175,7 @@ public:
      * @param q2 The second quaternion.
      * @return float The dot product.
      */
-    float static dot(const Quaternion& q1, const Quaternion& q2)
+    float static dot(const Quaternion &q1, const Quaternion &q2)
     {
         return q1.w * q2.w + q1.x * q2.x + q1.y * q2.y + q1.z * q2.z;
     }
@@ -186,7 +186,7 @@ public:
      * @param reference The reference quaternion.
      * @return Quaternion The quaternion with the correct sign.
      */
-    Quaternion static ensureSign(const Quaternion& q, const Quaternion& reference)
+    Quaternion static ensureSign(const Quaternion &q, const Quaternion &reference)
     {
         if (dot(q, reference) < 0.0f) {
             return q * -1.f;
@@ -202,7 +202,7 @@ public:
      * @param t The interpolation parameter.
      * @return Quaternion The interpolated quaternion.
      */
-    Quaternion static lerp(const Quaternion& q1, const Quaternion& q2, float t)
+    Quaternion static lerp(const Quaternion &q1, const Quaternion &q2, float t)
     {
         return (q1 * (1.f - t) + ensureSign(q2, q1) * t).getNormalized();
     }
@@ -218,7 +218,7 @@ public:
      * @param pc The interpolation parameter.
      * @return Quaternion The interpolated quaternion.
      */
-    Quaternion static slerp(const Quaternion& q1, const Quaternion& q2, float pc)
+    Quaternion static slerp(const Quaternion &q1, const Quaternion &q2, float pc)
     {
         auto qb = q2;
 
@@ -259,7 +259,7 @@ public:
      * @param v The axis vector.
      */
     template<typename T>
-    void toAngleVector(float& angle, VectorBase<T>& v) const
+    void toAngleVector(float &angle, VectorBase<T> &v) const
     {
         float halfTheta = acosf(w);
         float sinHalfTheta = sinf(halfTheta);
@@ -281,7 +281,7 @@ public:
      * @param v The axis vector.
      */
     template<typename T>
-    void fromAngleVector(float angle, const VectorBase<T>& v)
+    void fromAngleVector(float angle, const VectorBase<T> &v)
     {
         float halfAngle = angle * 0.5f;
         float sinHalfTheta = sinf(halfAngle);
@@ -297,7 +297,7 @@ public:
      * @param dt The time step.
      */
     template<typename T>
-    void fromAngularVelocity(const VectorBase<T>& v, float dt)
+    void fromAngularVelocity(const VectorBase<T> &v, float dt)
     {
         float theta = v.getMagnitude() * dt;
         fromAngleVector(theta, v.getNormalized());
@@ -313,10 +313,10 @@ public:
     T z = T{};
 
     VectorBase() = default;
-    VectorBase(const VectorBase& o) = default;
-    VectorBase(VectorBase&& o) noexcept = default;
-    VectorBase& operator=(const VectorBase& o) = default;
-    VectorBase& operator=(VectorBase&& o) noexcept = default;
+    VectorBase(const VectorBase &o) = default;
+    VectorBase(VectorBase &&o) noexcept = default;
+    VectorBase &operator=(const VectorBase &o) = default;
+    VectorBase &operator=(VectorBase &&o) noexcept = default;
     ~VectorBase() = default;
 
     VectorBase(T nx, T ny, T nz): x{nx}, y{ny}, z{nz} {}
@@ -354,7 +354,7 @@ public:
      * @brief Normalizes this vector in place.
      * @return VectorBase<T>& A reference to this vector.
      */
-    VectorBase<T>& normalize()
+    VectorBase<T> &normalize()
     {
         float m = invSqrt(x * x + y * y + z * z);
         (*this) *= m;
@@ -376,7 +376,7 @@ public:
      * @brief Rotates this vector by the given quaternion.
      * @param q The quaternion to rotate by.
      */
-    void rotate(const Quaternion& q)
+    void rotate(const Quaternion &q)
     {
         // http://www.cprogramming.com/tutorial/3d/quaternions.html
         // http://www.euclideanspace.com/maths/algebra/realNormedAlgebra/quaternions/transforms/index.htm
@@ -410,7 +410,7 @@ public:
      * @param q The quaternion to rotate by.
      * @return VectorBase<T> The rotated vector.
      */
-    VectorBase<T> getRotated(const Quaternion& q) const
+    VectorBase<T> getRotated(const Quaternion &q) const
     {
         VectorBase<T> r(x, y, z);
         r.rotate(q);
@@ -423,7 +423,7 @@ public:
      * @param b The second vector.
      * @return float The dot product.
      */
-    float static dotProduct(const VectorBase<T>& a, const VectorBase<T>& b)
+    float static dotProduct(const VectorBase<T> &a, const VectorBase<T> &b)
     {
         return a.x * b.x + a.y * b.y + a.z * b.z;
     }
@@ -434,7 +434,7 @@ public:
      * @param b The second vector.
      * @return VectorBase<T> The cross product.
      */
-    VectorBase<T> static crossProduct(const VectorBase<T>& a, const VectorBase<T>& b)
+    VectorBase<T> static crossProduct(const VectorBase<T> &a, const VectorBase<T> &b)
     {
         VectorBase<T> r;
         r.x = a.y * b.z - a.z * b.y;
@@ -448,7 +448,7 @@ public:
      * @param v The other vector.
      * @return float The dot product.
      */
-    float dot(const VectorBase<T>& v) const
+    float dot(const VectorBase<T> &v) const
     {
         return dotProduct(*this, v);
     }
@@ -458,7 +458,7 @@ public:
      * @param v The other vector.
      * @return VectorBase<T> The cross product.
      */
-    VectorBase<T> cross(const VectorBase<T>& v) const
+    VectorBase<T> cross(const VectorBase<T> &v) const
     {
         return crossProduct(*this, v);
     }
@@ -493,7 +493,7 @@ public:
      * @param gain The gain to apply to the rotation angle.
      * @return Quaternion The shortest arc rotation.
      */
-    static Quaternion shortestArc(const VectorBase<T>& from, const VectorBase<T>& to, float gain = 1.f)
+    static Quaternion shortestArc(const VectorBase<T> &from, const VectorBase<T> &to, float gain = 1.f)
     {
         auto from_n = from.getNormalized();
         auto to_n = to.getNormalized();
@@ -533,7 +533,7 @@ public:
      * @param q The quaternion to convert.
      * @return VectorBase<T> The Euler angles.
      */
-    VectorBase<T> eulerFromQuaternion(const Quaternion& q)
+    VectorBase<T> eulerFromQuaternion(const Quaternion &q)
     {
         // x = atan2f(2.0f * (q.y * q.z + q.w * q.x), 1.f - 2.0f * (q.x * q.x + q.y * q.y));
         // y =  asinf(2.0f * (q.w * q.y - q.x * q.z));
@@ -545,7 +545,7 @@ public:
     }
 
     // vector arithmetics
-    VectorBase<T>& operator+=(const VectorBase<T>& o)
+    VectorBase<T> &operator+=(const VectorBase<T> &o)
     {
         x += o.x;
         y += o.y;
@@ -553,14 +553,14 @@ public:
         return *this;
     }
 
-    VectorBase<T> operator+(const VectorBase<T>& o)
+    VectorBase<T> operator+(const VectorBase<T> &o)
     {
         VectorBase<T> r(*this);
         r += o;
         return r;
     }
 
-    VectorBase<T>& operator-=(const VectorBase<T>& o)
+    VectorBase<T> &operator-=(const VectorBase<T> &o)
     {
         x -= o.x;
         y -= o.y;
@@ -568,14 +568,14 @@ public:
         return *this;
     }
 
-    VectorBase<T> operator-(const VectorBase<T>& o)
+    VectorBase<T> operator-(const VectorBase<T> &o)
     {
         VectorBase<T> r(*this);
         r -= o;
         return r;
     }
 
-    VectorBase<T>& operator*=(const VectorBase<T>& o)
+    VectorBase<T> &operator*=(const VectorBase<T> &o)
     {
         x *= o.x;
         y *= o.y;
@@ -583,7 +583,7 @@ public:
         return *this;
     }
 
-    VectorBase<T> operator*(const VectorBase<T>& o)
+    VectorBase<T> operator*(const VectorBase<T> &o)
     {
         VectorBase<T> r(*this);
         r *= o;
@@ -591,7 +591,7 @@ public:
     }
 
     // scalar operations
-    VectorBase<T>& operator*=(T o)
+    VectorBase<T> &operator*=(T o)
     {
         x *= o;
         y *= o;
@@ -606,7 +606,7 @@ public:
         return r;
     }
 
-    VectorBase<T>& operator/=(T o)
+    VectorBase<T> &operator/=(T o)
     {
         x /= o;
         y /= o;
@@ -628,7 +628,7 @@ class RotationMatrix
 public:
     RotationMatrix() = default;
 
-    void init(const VectorBase<T>& v)
+    void init(const VectorBase<T> &v)
     {
         const T cosx = cosf(v.x);
         const T sinx = sinf(v.x);
@@ -653,7 +653,7 @@ public:
         _m[2][2] = cosy * cosx;
     }
 
-    VectorBase<T> apply(const VectorBase<T>& v)
+    VectorBase<T> apply(const VectorBase<T> &v)
     {
         const T x = _m[0][0] * v.x + _m[1][0] * v.y + _m[2][0] * v.z;
         const T y = _m[0][1] * v.x + _m[1][1] * v.y + _m[2][1] * v.z;

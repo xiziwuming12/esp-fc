@@ -12,11 +12,13 @@ void setAbortHandler(AbortHandler handler)
 }
 #endif
 
-void abort(const char* msg)
+void abort(const char *msg)
 {
     (void)msg;
 #if defined(UNIT_TEST)
-    if (abortHandler) abortHandler(msg);
+    if (abortHandler) {
+        abortHandler(msg);
+    }
 #endif
     std::abort();
 }
@@ -24,12 +26,12 @@ void abort(const char* msg)
 bool isUnexpectedReset(ResetReason reason)
 {
     switch (reason) {
-        case ResetReason::SOFTWARE:
-        case ResetReason::WATCHDOG:
-        case ResetReason::PANIC:
-            return true;
-        default:
-            return false;
+    case ResetReason::SOFTWARE:
+    case ResetReason::WATCHDOG:
+    case ResetReason::PANIC:
+        return true;
+    default:
+        return false;
     }
 }
 

@@ -20,7 +20,7 @@ enum Warn : uint8_t
 };
 } // namespace
 
-OsdLite::OsdLite(Model& model)
+OsdLite::OsdLite(Model &model)
     : _model(model), _serial(nullptr), _ticks(0), _armedTicks(0), _elapsed(0.0f), _mahVoltRef(0.0f), _flightTime(0.0f),
       _lastFlight(0.0f), _wasArmed(false), _blinkOn(true), _lastCols(0), _lastRows(0), _armedElapsed(0.0f), _mah(0.0f),
       _dist(0.0f), _warnCache(0), _cols(SD_COLS), _rows(SD_ROWS)
@@ -31,10 +31,12 @@ OsdLite::OsdLite(Model& model)
     std::memset(_sentAttr, 0xFF, sizeof(_sentAttr));
 }
 
-int OsdLite::begin(Stream::ReadWritable* serial)
+int OsdLite::begin(Stream::ReadWritable *serial)
 {
     _serial = serial;
-    if (!_serial) return 0;
+    if (!_serial) {
+        return 0;
+    }
 
     setupCanvas();
 
@@ -75,7 +77,9 @@ void OsdLite::setupCanvas()
 
 int OsdLite::update()
 {
-    if (!_serial) return 0;
+    if (!_serial) {
+        return 0;
+    }
 
     // drain whatever the display port sends us (some goggles poll the fc, some send
     // their own displayport requests). nothing here needs a reply, but an unread rx
@@ -153,7 +157,9 @@ void OsdLite::updateCounters()
     // the OSD port is serviced by the serial round robin, so the real frame period
     // can be longer than the requested 125 ms; use the measured delta
     float dt = (float)_drawTimer.delta * 1e-6f;
-    if (dt < 0.005f || dt > 1.5f) dt = 0.125f;
+    if (dt < 0.005f || dt > 1.5f) {
+        dt = 0.125f;
+    }
 
     _elapsed += dt;
 
@@ -196,9 +202,13 @@ void OsdLite::updateCounters()
 bool OsdLite::visible(OsdItem item, bool ignoreProfile) const
 {
     const uint16_t p = _model.config.osdPositions[item];
-    if (ignoreProfile) return osdPosVisible(p);
+    if (ignoreProfile) {
+        return osdPosVisible(p);
+    }
     uint8_t profile = _model.config.osdProfile;
-    if (profile > 2) profile = 0;
+    if (profile > 2) {
+        profile = 0;
+    }
     return osdPosVisibleFor(p, profile);
 }
 
@@ -217,39 +227,43 @@ bool OsdLite::blinkFor(OsdItem item) const
     const uint8_t warn = _warnCache;
 
     switch (item) {
-        case OSD_WARNINGS:
-            return warn != WARN_NONE;
-        case OSD_MAIN_BATT_VOLTAGE:
-        case OSD_AVG_CELL_VOLTAGE:
-            // Betaflight blinks both voltmeters whenever the pack is not OK
-            return _model.state.battery.warn(_model.config.vbat.cellWarning);
-        case OSD_GPS_SATS:
-            return !_model.state.gps.fix || _model.state.gps.numSats < 4;
-        case OSD_MAH_DRAWN:
-        case OSD_REMAINING_TIME_ESTIMATE:
-            return _model.config.osdCapAlarm > 0 && _mah >= (float)_model.config.osdCapAlarm;
-        case OSD_MAIN_BATT_USAGE:
-            return (_model.config.osdCapAlarm > 0 && _mah >= (float)_model.config.osdCapAlarm) ||
-                   (_model.config.osdCapAlarm == 0 && _model.state.battery.warn(_model.config.vbat.cellWarning));
-        case OSD_ITEM_TIMER_1:
-            return timerBlink(0);
-        case OSD_ITEM_TIMER_2:
-            return timerBlink(1);
-        case OSD_ALTITUDE:
-            return _model.config.osdAltAlarm > 0 && _model.isModeActive(MODE_ARMED) &&
-                   _model.state.altitude.height >= (float)_model.config.osdAltAlarm;
-        default:
-            return false;
+    case OSD_WARNINGS:
+        return warn != WARN_NONE;
+    case OSD_MAIN_BATT_VOLTAGE:
+    case OSD_AVG_CELL_VOLTAGE:
+        // Betaflight blinks both voltmeters whenever the pack is not OK
+        return _model.state.battery.warn(_model.config.vbat.cellWarning);
+    case OSD_GPS_SATS:
+        return !_model.state.gps.fix || _model.state.gps.numSats < 4;
+    case OSD_MAH_DRAWN:
+    case OSD_REMAINING_TIME_ESTIMATE:
+        return _model.config.osdCapAlarm > 0 && _mah >= (float)_model.config.osdCapAlarm;
+    case OSD_MAIN_BATT_USAGE:
+        return (_model.config.osdCapAlarm > 0 && _mah >= (float)_model.config.osdCapAlarm) ||
+               (_model.config.osdCapAlarm == 0 && _model.state.battery.warn(_model.config.vbat.cellWarning));
+    case OSD_ITEM_TIMER_1:
+        return timerBlink(0);
+    case OSD_ITEM_TIMER_2:
+        return timerBlink(1);
+    case OSD_ALTITUDE:
+        return _model.config.osdAltAlarm > 0 && _model.isModeActive(MODE_ARMED) &&
+               _model.state.altitude.height >= (float)_model.config.osdAltAlarm;
+    default:
+        return false;
     }
 }
 
 // MSP v1 frame: '$' 'M' '<' size cmd payload... xor
-void OsdLite::send(uint8_t subcmd, const uint8_t* data, uint8_t len)
+void OsdLite::send(uint8_t subcmd, const uint8_t *data, uint8_t len)
 {
-    if (!_serial) return;
+    if (!_serial) {
+        return;
+    }
 
     // 3 header + size + cmd + subcmd + payload + checksum must fit buf[72]
-    if (len > 64) len = 64;
+    if (len > 64) {
+        len = 64;
+    }
 
     uint8_t buf[72];
     const uint8_t size = (uint8_t)(1 + len);
@@ -272,13 +286,17 @@ void OsdLite::send(uint8_t subcmd, const uint8_t* data, uint8_t len)
     _serial->write(buf, (size_t)(7 + len));
 }
 
-void OsdLite::putRaw(uint8_t y, uint8_t x, const char* text, uint8_t attr)
+void OsdLite::putRaw(uint8_t y, uint8_t x, const char *text, uint8_t attr)
 {
-    if (!text || y >= _rows) return;
+    if (!text || y >= _rows) {
+        return;
+    }
 
     // goggles that ignore ATTR_BLINK would never blink: blank the element during the
     // off phase instead (Betaflight does the same when useDeviceBlink is disabled)
-    if ((attr & ATTR_BLINK) && !_model.config.osdUseDeviceBlink && !_blinkOn) return;
+    if ((attr & ATTR_BLINK) && !_model.config.osdUseDeviceBlink && !_blinkOn) {
+        return;
+    }
     while (*text && x < _cols) {
         _chars[y][x] = *text++;
         _attr[y][x] = attr;
@@ -286,15 +304,19 @@ void OsdLite::putRaw(uint8_t y, uint8_t x, const char* text, uint8_t attr)
     }
 }
 
-void OsdLite::putAt(OsdItem item, const char* text)
+void OsdLite::putAt(OsdItem item, const char *text)
 {
-    if (!text || !visible(item)) return;
+    if (!text || !visible(item)) {
+        return;
+    }
     putRaw(posY(item), posX(item), text, attrOf(item));
 }
 
-void OsdLite::putAtUnitStr(OsdItem item, float value, uint8_t decimals, uint8_t width, uint8_t unit, const char* suffix)
+void OsdLite::putAtUnitStr(OsdItem item, float value, uint8_t decimals, uint8_t width, uint8_t unit, const char *suffix)
 {
-    if (!visible(item)) return;
+    if (!visible(item)) {
+        return;
+    }
 
     char tmp[20];
     if (decimals) {
@@ -314,14 +336,17 @@ void OsdLite::putAtUnitStr(OsdItem item, float value, uint8_t decimals, uint8_t 
     putAtRight(item, tmp);
 }
 
-void OsdLite::putAtRight(OsdItem item, const char* text)
+void OsdLite::putAtRight(OsdItem item, const char *text)
 {
-    if (!text || !visible(item)) return;
+    if (!text || !visible(item)) {
+        return;
+    }
     // Betaflight's osdPrintFloat never pads, so the number starts exactly at the
     // configured column; keep the printf widths for rounding but drop the leading
     // spaces, otherwise every element sits 1..5 cells right of its saved position
-    while (*text == ' ')
+    while (*text == ' ') {
         text++;
+    }
     putRaw(posY(item), posX(item), text, attrOf(item));
 }
 
@@ -345,7 +370,9 @@ void OsdLite::putAtFloat(OsdItem item, float value, uint8_t decimals, uint8_t wi
 
 void OsdLite::putAtUnit(OsdItem item, float value, uint8_t decimals, uint8_t width, uint8_t unit)
 {
-    if (!visible(item)) return;
+    if (!visible(item)) {
+        return;
+    }
 
     char tmp[20];
     if (decimals) {
@@ -365,7 +392,9 @@ void OsdLite::putAtUnit(OsdItem item, float value, uint8_t decimals, uint8_t wid
 
 void OsdLite::drawArtificialHorizon()
 {
-    if (!visible(OSD_ARTIFICIAL_HORIZON)) return;
+    if (!visible(OSD_ARTIFICIAL_HORIZON)) {
+        return;
+    }
 
     const uint8_t cx = posX(OSD_ARTIFICIAL_HORIZON);
     const uint8_t cy = posY(OSD_ARTIFICIAL_HORIZON);
@@ -382,11 +411,15 @@ void OsdLite::drawArtificialHorizon()
         const int x = i - 4;
         const int y = ((-roll10 * x) / 64) - pitchTerm;
 
-        if (y < 0 || y > 81) continue;
+        if (y < 0 || y > 81) {
+            continue;
+        }
 
         const int16_t px = (int16_t)cx + x;
         const int16_t py = (int16_t)cy + (y / (int)Sym::AH_SYMBOL_COUNT);
-        if (px < 0 || px >= (int16_t)_cols || py < 0 || py >= (int16_t)_rows) continue;
+        if (px < 0 || px >= (int16_t)_cols || py < 0 || py >= (int16_t)_rows) {
+            continue;
+        }
 
         _chars[py][px] = (char)(Sym::AH_BAR9_0 + (uint8_t)(y % (int)Sym::AH_SYMBOL_COUNT));
         _attr[py][px] = 0;
@@ -395,7 +428,9 @@ void OsdLite::drawArtificialHorizon()
 
 void OsdLite::drawHorizonSidebars()
 {
-    if (!visible(OSD_HORIZON_SIDEBARS)) return;
+    if (!visible(OSD_HORIZON_SIDEBARS)) {
+        return;
+    }
 
     const uint8_t cx = posX(OSD_HORIZON_SIDEBARS);
     const uint8_t cy = posY(OSD_HORIZON_SIDEBARS);
@@ -405,20 +440,30 @@ void OsdLite::drawHorizonSidebars()
 
     for (uint8_t dy = 0; dy <= halfHeight * 2; dy++) {
         const int16_t y = (int16_t)cy - (int16_t)halfHeight + (int16_t)dy;
-        if (y < 0 || y >= (int16_t)_rows) continue;
+        if (y < 0 || y >= (int16_t)_rows) {
+            continue;
+        }
 
         const int16_t left = (int16_t)cx - (int16_t)halfWidth;
         const int16_t right = (int16_t)cx + (int16_t)halfWidth;
-        if (left >= 0 && left < (int16_t)_cols) _chars[y][left] = (char)Sym::AH_DECORATION;
-        if (right >= 0 && right < (int16_t)_cols) _chars[y][right] = (char)Sym::AH_DECORATION;
+        if (left >= 0 && left < (int16_t)_cols) {
+            _chars[y][left] = (char)Sym::AH_DECORATION;
+        }
+        if (right >= 0 && right < (int16_t)_cols) {
+            _chars[y][right] = (char)Sym::AH_DECORATION;
+        }
     }
 
     const int16_t yLevel = (int16_t)cy;
     const int16_t leftLevel = (int16_t)cx - (int16_t)halfWidth + 1;
     const int16_t rightLevel = (int16_t)cx + (int16_t)halfWidth - 1;
     if (yLevel >= 0 && yLevel < (int16_t)_rows) {
-        if (leftLevel >= 0 && leftLevel < (int16_t)_cols) _chars[yLevel][leftLevel] = (char)Sym::AH_LEFT;
-        if (rightLevel >= 0 && rightLevel < (int16_t)_cols) _chars[yLevel][rightLevel] = (char)Sym::AH_RIGHT;
+        if (leftLevel >= 0 && leftLevel < (int16_t)_cols) {
+            _chars[yLevel][leftLevel] = (char)Sym::AH_LEFT;
+        }
+        if (rightLevel >= 0 && rightLevel < (int16_t)_cols) {
+            _chars[yLevel][rightLevel] = (char)Sym::AH_RIGHT;
+        }
     }
 }
 
@@ -429,10 +474,12 @@ float OsdLite::headingDeg() const
 {
     const float yaw = Utils::toDeg(_model.state.attitude.euler.z);
     float hdg = yaw;
-    while (hdg < 0.0f)
+    while (hdg < 0.0f) {
         hdg += 360.0f;
-    while (hdg >= 360.0f)
+    }
+    while (hdg >= 360.0f) {
         hdg -= 360.0f;
+    }
 
     if (_model.state.gps.fix) {
         const float course = (float)_model.state.gps.velocity.raw.heading * 1e-5f;
@@ -440,10 +487,12 @@ float OsdLite::headingDeg() const
         // heading is deg*1e5 and stays 0 when the module has no valid course
         if (gs > 3.0f && course > 0.01f && course < 360.0f) {
             hdg = course;
-            while (hdg < 0.0f)
+            while (hdg < 0.0f) {
                 hdg += 360.0f;
-            while (hdg >= 360.0f)
+            }
+            while (hdg >= 360.0f) {
                 hdg -= 360.0f;
+            }
         }
     }
 
@@ -452,11 +501,15 @@ float OsdLite::headingDeg() const
 
 void OsdLite::drawCompassBar()
 {
-    if (!visible(OSD_COMPASS_BAR)) return;
+    if (!visible(OSD_COMPASS_BAR)) {
+        return;
+    }
 
     const uint8_t y = posY(OSD_COMPASS_BAR);
     const uint8_t x0 = posX(OSD_COMPASS_BAR);
-    if (y >= _rows) return;
+    if (y >= _rows) {
+        return;
+    }
 
     // Betaflight splits the circle into 16 sectors (22.5 deg) and shows a 9 char
     // window whose left edge is the current sector; letters sit every 4 sectors.
@@ -480,15 +533,21 @@ void OsdLite::drawCompassBar()
 
 void OsdLite::drawHomeArrow()
 {
-    if (!visible(OSD_HOME_DIR)) return;
-    if (!_model.state.gps.isHomeValid()) return;
+    if (!visible(OSD_HOME_DIR)) {
+        return;
+    }
+    if (!_model.state.gps.isHomeValid()) {
+        return;
+    }
 
     // Betaflight draws the bearing relative to the craft: directionToHome - yaw
     float deg = Utils::toDeg(_model.state.gps.directionToHome - _model.state.attitude.euler.z);
-    while (deg < 0.0f)
+    while (deg < 0.0f) {
         deg += 360.0f;
-    while (deg >= 360.0f)
+    }
+    while (deg >= 360.0f) {
         deg -= 360.0f;
+    }
 
     if (_model.state.gps.distanceToHome <= 0.0f) {
         char home[2] = {(char)Sym::OVER_HOME, '\0'};
@@ -509,14 +568,18 @@ void OsdLite::drawHomeArrow()
 
 void OsdLite::drawStickOverlay(OsdItem item)
 {
-    if (!visible(item)) return;
+    if (!visible(item)) {
+        return;
+    }
 
     const uint8_t cx = posX(item);
     const uint8_t cy = posY(item);
 
     // Betaflight background: vertical bar in the middle column, horizontal bar in the middle row
     for (uint8_t r = 0; r < STICK_ROWS; r++) {
-        if (r == (STICK_ROWS - 1) / 2) continue;
+        if (r == (STICK_ROWS - 1) / 2) {
+            continue;
+        }
         const uint16_t y = (uint16_t)cy + r;
         const uint16_t x = (uint16_t)cx + (STICK_COLS - 1) / 2;
         if (y < _rows && x < _cols) {
@@ -557,15 +620,15 @@ void OsdLite::drawStickOverlay(OsdItem item)
     }
 }
 
-const char* OsdLite::unitAltSuffix() const
+const char *OsdLite::unitAltSuffix() const
 {
     return _model.config.osdUnits ? "m" : "ft";
 }
-const char* OsdLite::unitSpeedSuffix() const
+const char *OsdLite::unitSpeedSuffix() const
 {
     return _model.config.osdUnits ? "" : "";
 }
-const char* OsdLite::unitDistSuffix() const
+const char *OsdLite::unitDistSuffix() const
 {
     return _model.config.osdUnits ? "m" : "ft";
 }
@@ -589,29 +652,35 @@ float OsdLite::unitTemp(float celsius) const
 
 uint8_t OsdLite::stickPosition(float value, uint8_t positions) const
 {
-    if (value < -1.0f) value = -1.0f;
-    if (value > 1.0f) value = 1.0f;
+    if (value < -1.0f) {
+        value = -1.0f;
+    }
+    if (value > 1.0f) {
+        value = 1.0f;
+    }
     const float scaled = (value + 1.0f) * 0.5f * (float)positions;
     return (uint8_t)(scaled >= (float)positions ? positions - 1 : scaled);
 }
 
 float OsdLite::timerValue(uint8_t idx) const
 {
-    if (idx > 1) return 0.0f;
+    if (idx > 1) {
+        return 0.0f;
+    }
 
     const uint8_t src = (uint8_t)(_model.config.osdTimers[idx] & 0x0F);
 
     switch (src) {
-        case 1: // TOTAL_ARMED: sums every flight since power on
-        case 4: // LAUNCH_TIME: no launch detector, reuse the armed total
-            return _armedElapsed;
-        case 2: // LAST_ARMED: Betaflight reads the stats saved at the previous disarm
-            return _lastFlight;
-        case 3: // ON_OR_ARMED
-            return _model.isModeActive(MODE_ARMED) ? _armedElapsed : _elapsed;
-        case 0: // ON
-        default:
-            return _elapsed;
+    case 1: // TOTAL_ARMED: sums every flight since power on
+    case 4: // LAUNCH_TIME: no launch detector, reuse the armed total
+        return _armedElapsed;
+    case 2: // LAST_ARMED: Betaflight reads the stats saved at the previous disarm
+        return _lastFlight;
+    case 3: // ON_OR_ARMED
+        return _model.isModeActive(MODE_ARMED) ? _armedElapsed : _elapsed;
+    case 0: // ON
+    default:
+        return _elapsed;
     }
 }
 
@@ -621,7 +690,7 @@ uint32_t OsdLite::timerSeconds(uint8_t idx) const
 }
 
 // same shapes as Betaflight osdFormatTimer: 0 -> MM:SS, 1 -> MM:SS.hh, 2 -> MM:SS.t
-void OsdLite::formatTimer(uint8_t idx, char* out, size_t n) const
+void OsdLite::formatTimer(uint8_t idx, char *out, size_t n) const
 {
     const uint16_t word = _model.config.osdTimers[idx];
     const uint8_t precision = (uint8_t)((word >> 4) & 0x0F);
@@ -645,29 +714,35 @@ void OsdLite::formatTimer(uint8_t idx, char* out, size_t n) const
 
 uint8_t OsdLite::timerPrefix(uint8_t idx) const
 {
-    if (idx > 1) return Sym::ON_M;
+    if (idx > 1) {
+        return Sym::ON_M;
+    }
 
     const uint8_t src = (uint8_t)(_model.config.osdTimers[idx] & 0x0F);
     switch (src) {
-        case 1: // TOTAL_ARMED
-        case 2: // LAST_ARMED
-            return Sym::FLY_M;
-        case 3: // ON_OR_ARMED
-            return _model.isModeActive(MODE_ARMED) ? Sym::FLY_M : Sym::ON_M;
-        case 4: // LAUNCH_TIME
-            return (uint8_t)'L';
-        default:
-            return Sym::ON_M;
+    case 1: // TOTAL_ARMED
+    case 2: // LAST_ARMED
+        return Sym::FLY_M;
+    case 3: // ON_OR_ARMED
+        return _model.isModeActive(MODE_ARMED) ? Sym::FLY_M : Sym::ON_M;
+    case 4: // LAUNCH_TIME
+        return (uint8_t)'L';
+    default:
+        return Sym::ON_M;
     }
 }
 
 bool OsdLite::timerBlink(uint8_t idx) const
 {
-    if (idx > 1) return false;
+    if (idx > 1) {
+        return false;
+    }
 
     const uint16_t word = _model.config.osdTimers[idx];
     const uint8_t alarmMin = (uint8_t)((word >> 8) & 0xFF);
-    if (alarmMin == 0) return false;
+    if (alarmMin == 0) {
+        return false;
+    }
 
     return timerSeconds(idx) >= (uint32_t)alarmMin * 60u;
 }
@@ -682,34 +757,40 @@ uint8_t OsdLite::warning() const
     if (!_model.isModeActive(MODE_ARMED) && _model.state.mode.armingDisabledFlags && (mask & (1u << 0))) {
         return WARN_ARM_BLOCK;
     }
-    if (_model.state.input.rxFailSafe && (mask & (1u << 8))) return WARN_FAILSAFE;
-    if (_model.state.input.rxLoss && (mask & (1u << 12))) return WARN_RXLOSS;
-    if (_model.state.battery.warn(_model.config.vbat.cellWarning) && (mask & (1u << 2))) return WARN_BAT_LOW;
+    if (_model.state.input.rxFailSafe && (mask & (1u << 8))) {
+        return WARN_FAILSAFE;
+    }
+    if (_model.state.input.rxLoss && (mask & (1u << 12))) {
+        return WARN_RXLOSS;
+    }
+    if (_model.state.battery.warn(_model.config.vbat.cellWarning) && (mask & (1u << 2))) {
+        return WARN_BAT_LOW;
+    }
     return WARN_NONE;
 }
 
-const char* OsdLite::warningText(uint8_t warn) const
+const char *OsdLite::warningText(uint8_t warn) const
 {
     // wording follows Betaflight osd_warnings.c so the goggles show the same text
     switch (warn) {
-        case WARN_RXLOSS:
-            return "RSSI LOW";
-        case WARN_FAILSAFE:
-            return "FAIL SAFE";
-        case WARN_BAT_LOW:
-            return "LOW BATTERY";
-        case WARN_ARM_BLOCK:
-            return armBlockReason();
-        default:
-            return nullptr;
+    case WARN_RXLOSS:
+        return "RSSI LOW";
+    case WARN_FAILSAFE:
+        return "FAIL SAFE";
+    case WARN_BAT_LOW:
+        return "LOW BATTERY";
+    case WARN_ARM_BLOCK:
+        return armBlockReason();
+    default:
+        return nullptr;
     }
 }
 
 // Betaflight prints the name of the first arming disable flag instead of a generic
 // "cannot arm"; the bit order here is the same as ArmingDisabledFlags
-const char* OsdLite::armBlockReason() const
+const char *OsdLite::armBlockReason() const
 {
-    static const char* const names[] = {
+    static const char *const names[] = {
         "NOGYRO",      "FAILSAFE",    "RXLOSS",     "NOT_DISARMED", "BOXFAILSAFE", "RUNAWAY",     "CRASH",
         "THROTTLE",    "ANGLE",       "BOOTGRACE",  "NOPREARM",     "LOAD",        "CALIB",       "CLI",
         "CMS",         "BST",         "MSP",        "PARALYZE",     "GPS",         "RESCUE_SW",   "DSHOT_TELEM",
@@ -717,7 +798,9 @@ const char* OsdLite::armBlockReason() const
 
     const uint32_t flags = _model.state.mode.armingDisabledFlags;
     for (uint8_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
-        if (flags & (1u << i)) return names[i];
+        if (flags & (1u << i)) {
+            return names[i];
+        }
     }
     return "CANNOT ARM";
 }
@@ -730,8 +813,12 @@ void OsdLite::render()
     // canvas may be changed at runtime through MSP_SET_OSD_CONFIG (video system switch)
     uint8_t cols = (uint8_t)_model.config.canvasCols;
     uint8_t rows = (uint8_t)_model.config.canvasRows;
-    if (cols > MAX_COLS) cols = MAX_COLS;
-    if (rows > MAX_ROWS) rows = MAX_ROWS;
+    if (cols > MAX_COLS) {
+        cols = MAX_COLS;
+    }
+    if (rows > MAX_ROWS) {
+        rows = MAX_ROWS;
+    }
 
     // a VTX may re-announce its canvas at any time: wipe the screen and resend
     // everything, otherwise the area outside the new grid keeps stale glyphs
@@ -786,11 +873,11 @@ void OsdLite::render()
     }
 
     {
-        const char* name = _model.config.modelName;
+        const char *name = _model.config.modelName;
         putAt(OSD_CRAFT_NAME, (name && name[0]) ? name : "ESPFC AIO");
 
         // ESPFC only has ANGLE and AIRMODE; BF also has HORIZ, which does not exist here
-        const char* flymode =
+        const char *flymode =
             _model.isModeActive(MODE_ANGLE) ? "ANGLE" : (_model.isModeActive(MODE_AIRMODE) ? "AIR" : "ACRO");
         putAt(OSD_FLYMODE, flymode);
 
@@ -802,7 +889,9 @@ void OsdLite::render()
         putAt(OSD_PIDRATE_PROFILE, prof);
     }
 
-    if (!_model.isModeActive(MODE_ARMED)) putAt(OSD_DISARMED, "DISARMED");
+    if (!_model.isModeActive(MODE_ARMED)) {
+        putAt(OSD_DISARMED, "DISARMED");
+    }
 
     if (_model.state.battery.voltage > 0.5f) {
         const uint8_t vDec = _model.state.battery.voltage >= 10.0f ? 1 : 2;
@@ -825,7 +914,7 @@ void OsdLite::render()
     {
         // CRSF link statistics. RSSI is shown as a percentage: the uplink LQ when the
         // receiver reports one, otherwise the dBm value mapped onto 0..100.
-        const auto& in = _model.state.input;
+        const auto &in = _model.state.input;
         int pct = 0;
         if (in.linkQuality > 0) {
             pct = in.linkQuality > 100 ? 100 : in.linkQuality;
@@ -886,8 +975,10 @@ void OsdLite::render()
         std::snprintf(tmp, sizeof(tmp), "%d", (int)_model.state.debug[1]);
         putAt(OSD_DEBUG2, tmp);
 
-        const char* pilot = _model.config.modelName;
-        if (pilot && pilot[0]) putAt(OSD_PILOT_NAME, pilot);
+        const char *pilot = _model.config.modelName;
+        if (pilot && pilot[0]) {
+            putAt(OSD_PILOT_NAME, pilot);
+        }
 
         const float g = sqrtf(_model.state.accel.world.x * _model.state.accel.world.x +
                               _model.state.accel.world.y * _model.state.accel.world.y +
@@ -907,15 +998,23 @@ void OsdLite::render()
         // simple rectangle frame, width/height from MSP_SET_OSD_CONFIG camera frame fields
         uint8_t fw = _model.config.osdCameraFrameWidth;
         uint8_t fh = _model.config.osdCameraFrameHeight;
-        if (fw < 10) fw = _cols > 2 ? _cols - 2 : _cols;
-        if (fh < 6) fh = _rows > 2 ? _rows - 2 : _rows;
+        if (fw < 10) {
+            fw = _cols > 2 ? _cols - 2 : _cols;
+        }
+        if (fh < 6) {
+            fh = _rows > 2 ? _rows - 2 : _rows;
+        }
         for (uint8_t x = 0; x < fw && x < _cols; x++) {
             putRaw(0, x, "-", 0);
-            if (fh >= 2 && (uint8_t)(fh - 1) < _rows) putRaw(fh - 1, x, "-", 0);
+            if (fh >= 2 && (uint8_t)(fh - 1) < _rows) {
+                putRaw(fh - 1, x, "-", 0);
+            }
         }
         for (uint8_t y = 0; y < fh && y < _rows; y++) {
             putRaw(y, 0, "|", 0);
-            if (fw >= 2 && (uint8_t)(fw - 1) < _cols) putRaw(y, fw - 1, "|", 0);
+            if (fw >= 2 && (uint8_t)(fw - 1) < _cols) {
+                putRaw(y, fw - 1, "|", 0);
+            }
         }
     }
 
@@ -986,8 +1085,10 @@ void OsdLite::render()
     }
 
     const uint8_t warn = warning();
-    const char* wt = warningText(warn);
-    if (wt) putAt(OSD_WARNINGS, wt);
+    const char *wt = warningText(warn);
+    if (wt) {
+        putAt(OSD_WARNINGS, wt);
+    }
 }
 
 void OsdLite::forceFullRedraw(bool clear)
@@ -1025,7 +1126,9 @@ bool OsdLite::flushDiff()
 
             while (c < _cols && span < WRITE_MAX_CHARS) {
                 const bool need = (_chars[r][c] != _sentChars[r][c]) || (_attr[r][c] != _sentAttr[r][c]);
-                if (!need || _attr[r][c] != attr) break;
+                if (!need || _attr[r][c] != attr) {
+                    break;
+                }
                 span++;
                 c++;
             }

@@ -9,13 +9,12 @@
 // provided under the GNU General Public Licence unless an alternative licence
 // is provided in source."
 //
-// Date			Author          Notes
-// 29/09/2011	SOH Madgwick    Initial release
-// 02/10/2011	SOH Madgwick	Optimised for reduced CPU load
+// Date            Author          Notes
+// 29/09/2011    SOH Madgwick    Initial release
+// 02/10/2011    SOH Madgwick    Optimised for reduced CPU load
 //
 //=============================================================================================
-#ifndef Madgwick_h
-#define Madgwick_h
+#pragma once
 
 #include "helper_3dmath.hpp"
 
@@ -67,4 +66,3 @@ public:
         return {roll, pitch, yaw};
     }
 };
-#endif

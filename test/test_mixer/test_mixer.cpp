@@ -111,7 +111,7 @@ void test_mixer_surface_mask_custom_airplane()
     TEST_ASSERT_EQUAL_HEX32(0x00, Mixers::surfaceMask(FC_MIXER_CUSTOM_AIRPLANE));
 }
 
-int main(int, char**)
+int main(int, char **)
 {
     UNITY_BEGIN();
     RUN_TEST(test_mixer_airplane_table);

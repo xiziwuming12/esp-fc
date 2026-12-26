@@ -5,7 +5,7 @@ static const uint8_t dummyByte[] = {0x00};
 
 namespace Espfc::Connect {
 
-int Vtx::begin(Stream::ReadWritable* serial)
+int Vtx::begin(Stream::ReadWritable *serial)
 {
     _serial = serial;
     _timer.setRate(300000);
@@ -16,29 +16,31 @@ int Vtx::begin(Stream::ReadWritable* serial)
 
 int Vtx::update()
 {
-    if (!_timer.check()) return 1;
+    if (!_timer.check()) {
+        return 1;
+    }
     switch (_state) {
-        case State::INIT:
-            _state = State::SET_CHANNEL;
-            _model.state.vtx.active = true;
-            break;
-        case State::SET_POWER:
-            setPower();
-            _state = State::IDLE;
-            break;
-        case State::SET_CHANNEL:
-            setChannel();
+    case State::INIT:
+        _state = State::SET_CHANNEL;
+        _model.state.vtx.active = true;
+        break;
+    case State::SET_POWER:
+        setPower();
+        _state = State::IDLE;
+        break;
+    case State::SET_CHANNEL:
+        setChannel();
+        _state = State::SET_POWER;
+        break;
+    case State::IDLE:
+        if (_model.isModeActive(MODE_ARMED) != _armed) {
+            _armed = !_armed;
             _state = State::SET_POWER;
-            break;
-        case State::IDLE:
-            if (_model.isModeActive(MODE_ARMED) != _armed) {
-                _armed = !_armed;
-                _state = State::SET_POWER;
-            }
-            break;
-        case State::INACTIVE:
-        default:
-            break;
+        }
+        break;
+    case State::INACTIVE:
+    default:
+        break;
     }
 
     return 1;

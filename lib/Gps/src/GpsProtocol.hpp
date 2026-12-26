@@ -79,7 +79,7 @@ inline uint16_t ubxChecksum(uint16_t init, uint8_t v)
     return b << 8 | a;
 }
 
-inline uint16_t ubxChecksum(uint16_t init, const uint8_t* it, size_t len)
+inline uint16_t ubxChecksum(uint16_t init, const uint8_t *it, size_t len)
 {
     while (len--) {
         init = ubxChecksum(init, *it++);
@@ -105,8 +105,8 @@ class UbxMessage
 {
 public:
     UbxMessage() = default;
-    UbxMessage(const UbxMessage& m) = default;
-    UbxMessage& operator=(const UbxMessage& m) = default;
+    UbxMessage(const UbxMessage &m) = default;
+    UbxMessage &operator=(const UbxMessage &m) = default;
 
     UbxMessage(uint8_t mId): msgId(mId), length(0), written(0) {}
 
@@ -134,9 +134,9 @@ public:
     }
 
     template<typename Target>
-    const Target* getAs() const
+    const Target *getAs() const
     {
-        return reinterpret_cast<const Target*>(payload);
+        return reinterpret_cast<const Target *>(payload);
     }
 
     bool isReady() const
@@ -181,23 +181,25 @@ public:
     UbxRequest(uint16_t msgId): msgId(msgId), length(0) {}
 
     UbxRequest() = delete;
-    UbxRequest(const UbxRequest& m) = delete;
-    UbxRequest& operator=(const UbxRequest& m) = delete;
-    UbxRequest(UbxRequest&& m) = delete;
-    UbxRequest& operator=(UbxRequest&& m) = delete;
+    UbxRequest(const UbxRequest &m) = delete;
+    UbxRequest &operator=(const UbxRequest &m) = delete;
+    UbxRequest(UbxRequest &&m) = delete;
+    UbxRequest &operator=(UbxRequest &&m) = delete;
 
-    size_t write(const uint8_t* buff, size_t len)
+    size_t write(const uint8_t *buff, size_t len)
     {
-        if (length + len > sizeof(payload) - 2) return 0;
+        if (length + len > sizeof(payload) - 2) {
+            return 0;
+        }
         std::copy(buff, buff + len, payload + length);
         length += len;
         return len;
     }
 
     template<typename T>
-    size_t write(const T& data)
+    size_t write(const T &data)
     {
-        return write(reinterpret_cast<const uint8_t*>(&data), sizeof(T));
+        return write(reinterpret_cast<const uint8_t *>(&data), sizeof(T));
     }
 
     uint16_t msgId;
@@ -569,7 +571,7 @@ public:
             uint8_t validTime : 1;     // 1 = valid UTC time of day
             uint8_t fullyResolved : 1; // 1 = UTC time of day has been fully resolved (no seconds uncertainty). Cannot
                                        // be used to check if time is completely solved.
-            uint8_t validMag : 1; // 1 = valid magnetic declination
+            uint8_t validMag : 1;      // 1 = valid magnetic declination
         };
     } valid;
     uint32_t tAcc;   // time accuracy (ns)
@@ -656,18 +658,18 @@ public:
             uint32_t value;
             struct
             {
-                uint8_t qualityInd : 3; // quality indicatopr: 0-no signal, 1-searching, 2-aquired, 3-unstable, 4-code
-                                        // locked, 5,6,7-code and carrier locked
+                uint8_t qualityInd : 3;  // quality indicatopr: 0-no signal, 1-searching, 2-aquired, 3-unstable, 4-code
+                                         // locked, 5,6,7-code and carrier locked
                 uint8_t svUsed : 1;      // used for navigation
                 uint8_t health : 2;      // signal health 0-unknown, 1-healthy, 2-unhealty
                 uint8_t difCorr : 1;     // differential correction available for this SV
                 uint8_t smoothed : 1;    // carrier smotthed pseudorange used
                 uint8_t orbitSource : 3; // orbit source: 0-no inform, 1-ephemeris, 2-almanac, 3-assistnow offline,
                                          // 4-assistnow autonomous, 5,6,7-other
-                uint8_t ephAvail : 1; // ephemeris available
-                uint8_t elmAvail : 1; // almanac available
-                uint8_t enoAvail : 1; // assistnow offline available
-                uint8_t eopAvail : 1; // assistnow autonomous available
+                uint8_t ephAvail : 1;    // ephemeris available
+                uint8_t elmAvail : 1;    // almanac available
+                uint8_t enoAvail : 1;    // assistnow offline available
+                uint8_t eopAvail : 1;    // assistnow autonomous available
                 uint8_t reserved : 1;
                 uint8_t sbasCorrUsed : 1;   // SBAS corrections used
                 uint8_t rtcmCorrUsed : 1;   // RTCM corrections used
@@ -690,10 +692,10 @@ class UbxFrame
     static_assert(sizeof(MsgType) != 0, "MsgType cannot be empty!");
 
 public:
-    UbxFrame(const MsgType& m): msg(m)
+    UbxFrame(const MsgType &m): msg(m)
     {
-        const uint8_t* it = reinterpret_cast<const uint8_t*>(this) + 2; // start after sync headers
-        crc = ubxChecksum(0, it, sizeof(MsgType) + 4);                  // plus msgClass + msgId + length
+        const uint8_t *it = reinterpret_cast<const uint8_t *>(this) + 2; // start after sync headers
+        crc = ubxChecksum(0, it, sizeof(MsgType) + 4);                   // plus msgClass + msgId + length
     }
 
     const uint16_t hdr = UBX_SYNC;
@@ -708,10 +710,10 @@ template<typename MsgType>
 class UbxFrame<MsgType, typename std::enable_if<std::is_empty<MsgType>::value>::type>
 {
 public:
-    UbxFrame(const MsgType& m)
+    UbxFrame(const MsgType &m)
     {
-        const uint8_t* it = reinterpret_cast<const uint8_t*>(this) + 2; // start after sync headers
-        crc = ubxChecksum(0, it, 4);                                    // only msgClass + msgId + length
+        const uint8_t *it = reinterpret_cast<const uint8_t *>(this) + 2; // start after sync headers
+        crc = ubxChecksum(0, it, 4);                                     // only msgClass + msgId + length
     }
 
     const uint16_t hdr = UBX_SYNC;
@@ -725,16 +727,16 @@ template<>
 class UbxFrame<UbxRequest>
 {
 public:
-    UbxFrame(const UbxRequest& m)
+    UbxFrame(const UbxRequest &m)
     {
-        auto ptr = std::copy_n(reinterpret_cast<const uint8_t*>(&m.msgId), 2, data); // msgId
-        ptr = std::copy_n(reinterpret_cast<const uint8_t*>(&m.length), 2, ptr);      // length
-        ptr = std::copy_n(m.payload, m.length, ptr);                                 // payload
+        auto ptr = std::copy_n(reinterpret_cast<const uint8_t *>(&m.msgId), 2, data); // msgId
+        ptr = std::copy_n(reinterpret_cast<const uint8_t *>(&m.length), 2, ptr);      // length
+        ptr = std::copy_n(m.payload, m.length, ptr);                                  // payload
 
-        const uint8_t* it = reinterpret_cast<const uint8_t*>(this) + 2; // start after sync headers
-        uint16_t crc = ubxChecksum(0, it, m.length + 4);                // plus msgClass + msgId + length + payload
-        data[m.length + 4] = crc & 0xff;                                // crc low byte
-        data[m.length + 5] = crc >> 8;                                  // crc high byte
+        const uint8_t *it = reinterpret_cast<const uint8_t *>(this) + 2; // start after sync headers
+        uint16_t crc = ubxChecksum(0, it, m.length + 4);                 // plus msgClass + msgId + length + payload
+        data[m.length + 4] = crc & 0xff;                                 // crc low byte
+        data[m.length + 5] = crc >> 8;                                   // crc high byte
     }
 
     uint16_t size() const

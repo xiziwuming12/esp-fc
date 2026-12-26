@@ -54,7 +54,9 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
     if (externalTrigger) {
         _model.state.gyro.timer.update();
     } else {
-        if (!_model.state.gyro.timer.check()) return 0;
+        if (!_model.state.gyro.timer.check()) {
+            return 0;
+        }
     }
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_CPU_0);
 
@@ -88,10 +90,12 @@ int FAST_CODE_ATTR Espfc::update(bool externalTrigger)
 
     // bench motor test: armed here, advanced one step per tick, never blocking
     {
-        auto& mt = _model.state.motorTest;
+        auto &mt = _model.state.motorTest;
         if (mt.active && (int32_t)(millis() - mt.nextMs) >= 0) {
             const uint32_t now = millis();
-            if (mt.prev < OUTPUT_CHANNELS) _model.state.output.disarmed[mt.prev] = 1000;
+            if (mt.prev < OUTPUT_CHANNELS) {
+                _model.state.output.disarmed[mt.prev] = 1000;
+            }
             if (mt.step < OUTPUT_CHANNELS) {
                 _model.state.output.disarmed[mt.step] = mt.value;
                 _model.state.output.testMs = now;
@@ -128,24 +132,24 @@ int FAST_CODE_ATTR Espfc::updateOther()
         Utils::Stats::Measure measure(_model.state.stats, COUNTER_CPU_1);
 
         switch (e.type) {
-            case EVENT_GYRO_READ:
-                _sensor.preLoop();
-                _controller.update();
-                // skip mixer and bb if earlier than half cycle, possible delay in previous iteration,
-                // to keep space to receive dshot erpm frame, but process rest
-                if (_loop_next < micros()) {
-                    _loop_next = micros() + _model.state.loopTimer.interval / 2;
-                    _mixer.update();
-                    _blackbox.update();
-                }
-                _sensor.postLoop();
-                break;
-            case EVENT_ACCEL_READ:
-                _sensor.fusion();
-                break;
-            default:
-                break;
-                // nothing
+        case EVENT_GYRO_READ:
+            _sensor.preLoop();
+            _controller.update();
+            // skip mixer and bb if earlier than half cycle, possible delay in previous iteration,
+            // to keep space to receive dshot erpm frame, but process rest
+            if (_loop_next < micros()) {
+                _loop_next = micros() + _model.state.loopTimer.interval / 2;
+                _mixer.update();
+                _blackbox.update();
+            }
+            _sensor.postLoop();
+            break;
+        case EVENT_ACCEL_READ:
+            _sensor.fusion();
+            break;
+        default:
+            break;
+            // nothing
         }
     }
 

@@ -33,7 +33,7 @@ enum InputPwmRange
 class Input
 {
 public:
-    Input(Model& model, TelemetryManager& telemetry);
+    Input(Model &model, TelemetryManager &telemetry);
 
     int begin();
     int reload(ModelChangeEvent event);
@@ -52,12 +52,12 @@ public:
     void filterInputs(InputStatus status);
 
     void updateFrameRate();
-    Device::InputDevice* getInputDevice();
+    Device::InputDevice *getInputDevice();
 
 private:
-    Model& _model;
-    TelemetryManager& _telemetry;
-    Device::InputDevice* _device;
+    Model &_model;
+    TelemetryManager &_telemetry;
+    Device::InputDevice *_device;
     Utils::Filter _filter[INPUT_CHANNELS];
     Device::Input::InputPPM _ppm;
     Device::Input::InputIBUS _ibus;

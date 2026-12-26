@@ -25,11 +25,11 @@ public:
 
     virtual BusType getType() const = 0;
 
-    virtual int8_t read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) = 0;
+    virtual int8_t read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) = 0;
 
-    virtual int8_t readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) = 0;
+    virtual int8_t readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) = 0;
 
-    virtual bool write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t* data) = 0;
+    virtual bool write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t *data) = 0;
 
     bool isSPI() const
     {
@@ -41,7 +41,7 @@ public:
         _timeout = t;
     }
 
-    int8_t readByte(uint8_t devAddr, uint8_t regAddr, uint8_t* data)
+    int8_t readByte(uint8_t devAddr, uint8_t regAddr, uint8_t *data)
     {
         return read(devAddr, regAddr, 1, data);
     }
@@ -51,7 +51,7 @@ public:
         return write(devAddr, regAddr, 1, &data);
     }
 
-    int8_t readBit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t* data)
+    int8_t readBit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t *data)
     {
         uint8_t b;
         uint8_t count = readByte(devAddr, regAddr, &b);
@@ -59,7 +59,7 @@ public:
         return count;
     }
 
-    int8_t readBits(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t* data)
+    int8_t readBits(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t *data)
     {
         uint8_t count, b;
         if ((count = readByte(devAddr, regAddr, &b)) != 0) {
@@ -68,7 +68,7 @@ public:
         return count;
     }
 
-    int8_t readBitsLsb(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t* data)
+    int8_t readBitsLsb(uint8_t devAddr, uint8_t regAddr, uint8_t bitStart, uint8_t length, uint8_t *data)
     {
         uint8_t count, b;
         if ((count = readByte(devAddr, regAddr, &b)) != 0) {
@@ -118,8 +118,8 @@ public:
         }
     }
 
-    static const char** getNames();
-    static const char* getName(BusType type);
+    static const char **getNames();
+    static const char *getName(BusType type);
 
     std::function<void(void)> onError;
 

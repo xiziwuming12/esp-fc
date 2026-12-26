@@ -31,9 +31,11 @@
 
 namespace {
 
-static std::optional<int> toNumber(const char* str)
+static std::optional<int> toNumber(const char *str)
 {
-    if (!str) return std::nullopt;
+    if (!str) {
+        return std::nullopt;
+    }
 
     int value = 0;
     auto [ptr, ec] = std::from_chars(str, str + std::strlen(str), value);
@@ -45,15 +47,19 @@ static std::optional<int> toNumber(const char* str)
     return std::nullopt;
 }
 
-static std::optional<float> toFloat(const char* str)
+static std::optional<float> toFloat(const char *str)
 {
-    if (!str || *str == '\0') return std::nullopt;
+    if (!str || *str == '\0') {
+        return std::nullopt;
+    }
 
-    char* end = nullptr;
+    char *end = nullptr;
     errno = 0;
     float value = std::strtof(str, &end);
 
-    if (end == str || *end != '\0' || errno == ERANGE) return std::nullopt;
+    if (end == str || *end != '\0' || errno == ERANGE) {
+        return std::nullopt;
+    }
 
     return value;
 }
@@ -62,62 +68,62 @@ static std::optional<float> toFloat(const char* str)
 
 namespace Espfc::Connect {
 
-void Cli::Param::print(Stream::Printer& stream) const
+void Cli::Param::print(Stream::Printer &stream) const
 {
     if (!addr) {
         stream.print("UNSET");
         return;
     }
     switch (type) {
-        case PARAM_NONE:
-            stream.print("NONE");
-            break;
-        case PARAM_BOOL:
-            stream.print(*addr != 0);
-            break;
-        case PARAM_BYTE:
-            print(stream, *reinterpret_cast<int8_t*>(addr));
-            break;
-        case PARAM_BYTE_U:
-            print(stream, *reinterpret_cast<uint8_t*>(addr));
-            break;
-        case PARAM_SHORT:
-            print(stream, *reinterpret_cast<int16_t*>(addr));
-            break;
-        case PARAM_INT:
-            print(stream, *reinterpret_cast<int32_t*>(addr));
-            break;
-        case PARAM_FLOAT:
-            stream.print(*reinterpret_cast<float*>(addr), 4);
-            break;
-        case PARAM_STRING:
-            stream.print(addr);
-            break;
-        case PARAM_BITMASK:
-            stream.print((*reinterpret_cast<int32_t*>(addr) & (1ul << maxLen)) ? 1 : 0);
-            break;
-        case PARAM_INPUT_CHANNEL:
-            print(stream, *reinterpret_cast<InputChannelConfig*>(addr));
-            break;
-        case PARAM_OUTPUT_CHANNEL:
-            print(stream, *reinterpret_cast<OutputChannelConfig*>(addr));
-            break;
-        case PARAM_SCALER:
-            print(stream, *reinterpret_cast<ScalerConfig*>(addr));
-            break;
-        case PARAM_MODE:
-            print(stream, *reinterpret_cast<ActuatorCondition*>(addr));
-            break;
-        case PARAM_MIXER:
-            print(stream, *reinterpret_cast<MixerEntry*>(addr));
-            break;
-        case PARAM_SERIAL:
-            print(stream, *reinterpret_cast<SerialPortConfig*>(addr));
-            break;
+    case PARAM_NONE:
+        stream.print("NONE");
+        break;
+    case PARAM_BOOL:
+        stream.print(*addr != 0);
+        break;
+    case PARAM_BYTE:
+        print(stream, *reinterpret_cast<int8_t *>(addr));
+        break;
+    case PARAM_BYTE_U:
+        print(stream, *reinterpret_cast<uint8_t *>(addr));
+        break;
+    case PARAM_SHORT:
+        print(stream, *reinterpret_cast<int16_t *>(addr));
+        break;
+    case PARAM_INT:
+        print(stream, *reinterpret_cast<int32_t *>(addr));
+        break;
+    case PARAM_FLOAT:
+        stream.print(*reinterpret_cast<float *>(addr), 4);
+        break;
+    case PARAM_STRING:
+        stream.print(addr);
+        break;
+    case PARAM_BITMASK:
+        stream.print((*reinterpret_cast<int32_t *>(addr) & (1ul << maxLen)) ? 1 : 0);
+        break;
+    case PARAM_INPUT_CHANNEL:
+        print(stream, *reinterpret_cast<InputChannelConfig *>(addr));
+        break;
+    case PARAM_OUTPUT_CHANNEL:
+        print(stream, *reinterpret_cast<OutputChannelConfig *>(addr));
+        break;
+    case PARAM_SCALER:
+        print(stream, *reinterpret_cast<ScalerConfig *>(addr));
+        break;
+    case PARAM_MODE:
+        print(stream, *reinterpret_cast<ActuatorCondition *>(addr));
+        break;
+    case PARAM_MIXER:
+        print(stream, *reinterpret_cast<MixerEntry *>(addr));
+        break;
+    case PARAM_SERIAL:
+        print(stream, *reinterpret_cast<SerialPortConfig *>(addr));
+        break;
     }
 }
 
-void Cli::Param::print(Stream::Printer& stream, const OutputChannelConfig& och) const
+void Cli::Param::print(Stream::Printer &stream, const OutputChannelConfig &och) const
 {
     stream.print(och.servo ? 'S' : 'M');
     stream.print(' ');
@@ -130,7 +136,7 @@ void Cli::Param::print(Stream::Printer& stream, const OutputChannelConfig& och) 
     stream.print(och.max);
 }
 
-void Cli::Param::print(Stream::Printer& stream, const InputChannelConfig& ich) const
+void Cli::Param::print(Stream::Printer &stream, const InputChannelConfig &ich) const
 {
     stream.print(ich.map);
     stream.print(' ');
@@ -145,7 +151,7 @@ void Cli::Param::print(Stream::Printer& stream, const InputChannelConfig& ich) c
     stream.print(ich.fsValue);
 }
 
-void Cli::Param::print(Stream::Printer& stream, const ScalerConfig& sc) const
+void Cli::Param::print(Stream::Printer &stream, const ScalerConfig &sc) const
 {
     stream.print(sc.dimension);
     stream.print(' ');
@@ -156,7 +162,7 @@ void Cli::Param::print(Stream::Printer& stream, const ScalerConfig& sc) const
     stream.print(sc.maxScale);
 }
 
-void Cli::Param::print(Stream::Printer& stream, const ActuatorCondition& ac) const
+void Cli::Param::print(Stream::Printer &stream, const ActuatorCondition &ac) const
 {
     stream.print(ac.id);
     stream.print(' ');
@@ -171,7 +177,7 @@ void Cli::Param::print(Stream::Printer& stream, const ActuatorCondition& ac) con
     stream.print(ac.linkId);
 }
 
-void Cli::Param::print(Stream::Printer& stream, const MixerEntry& me) const
+void Cli::Param::print(Stream::Printer &stream, const MixerEntry &me) const
 {
     stream.print(me.src);
     stream.print(' ');
@@ -180,7 +186,7 @@ void Cli::Param::print(Stream::Printer& stream, const MixerEntry& me) const
     stream.print(me.rate);
 }
 
-void Cli::Param::print(Stream::Printer& stream, const SerialPortConfig& sc) const
+void Cli::Param::print(Stream::Printer &stream, const SerialPortConfig &sc) const
 {
     stream.print(sc.functionMask);
     stream.print(' ');
@@ -189,7 +195,7 @@ void Cli::Param::print(Stream::Printer& stream, const SerialPortConfig& sc) cons
     stream.print(sc.blackboxBaud);
 }
 
-void Cli::Param::print(Stream::Printer& stream, int32_t v) const
+void Cli::Param::print(Stream::Printer &stream, int32_t v) const
 {
     if (choices) {
         for (int32_t i = 0; choices[i]; i++) {
@@ -202,161 +208,249 @@ void Cli::Param::print(Stream::Printer& stream, int32_t v) const
     stream.print(v);
 }
 
-void Cli::Param::update(const char** args) const
+void Cli::Param::update(const char **args) const
 {
-    const char* v = args[2];
-    if (!addr) return;
+    const char *v = args[2];
+    if (!addr) {
+        return;
+    }
     switch (type) {
-        case PARAM_BOOL:
-            if (!v) return;
-            if (*v == '0') *addr = 0;
-            if (*v == '1') *addr = 1;
-            break;
-        case PARAM_BYTE:
-            if (!v) return;
-            write((int8_t)parse(v));
-            break;
-        case PARAM_BYTE_U:
-            if (!v) return;
-            write((uint8_t)parse(v));
-            break;
-        case PARAM_SHORT:
-            if (!v) return;
-            write((int16_t)parse(v));
-            break;
-        case PARAM_INT:
-            if (!v) return;
-            write((int32_t)parse(v));
-            break;
-        case PARAM_FLOAT:
-            if (!v) return;
-            write(toFloat(v).value_or(0.0f));
-            break;
-        case PARAM_STRING:
-            write(v ? v : "");
-            break;
-        case PARAM_BITMASK:
-            if (!v) return;
-            if (*v == '0') {
-                *reinterpret_cast<int32_t*>(addr) &= ~(1ul << maxLen);
-            }
-            if (*v == '1') {
-                *reinterpret_cast<int32_t*>(addr) |= (1ul << maxLen);
-            }
-            break;
-        case PARAM_OUTPUT_CHANNEL:
-            if (!v) return;
-            write(*reinterpret_cast<OutputChannelConfig*>(addr), args);
-            break;
-        case PARAM_INPUT_CHANNEL:
-            if (!v) return;
-            write(*reinterpret_cast<InputChannelConfig*>(addr), args);
-            break;
-        case PARAM_SCALER:
-            if (!v) return;
-            write(*reinterpret_cast<ScalerConfig*>(addr), args);
-            break;
-        case PARAM_MODE:
-            if (!v) return;
-            write(*reinterpret_cast<ActuatorCondition*>(addr), args);
-            break;
-        case PARAM_MIXER:
-            if (!v) return;
-            write(*reinterpret_cast<MixerEntry*>(addr), args);
-            break;
-        case PARAM_SERIAL:
-            if (!v) return;
-            write(*reinterpret_cast<SerialPortConfig*>(addr), args);
-            break;
-        case PARAM_NONE:
-            break;
+    case PARAM_BOOL:
+        if (!v) {
+            return;
+        }
+        if (*v == '0') {
+            *addr = 0;
+        }
+        if (*v == '1') {
+            *addr = 1;
+        }
+        break;
+    case PARAM_BYTE:
+        if (!v) {
+            return;
+        }
+        write((int8_t)parse(v));
+        break;
+    case PARAM_BYTE_U:
+        if (!v) {
+            return;
+        }
+        write((uint8_t)parse(v));
+        break;
+    case PARAM_SHORT:
+        if (!v) {
+            return;
+        }
+        write((int16_t)parse(v));
+        break;
+    case PARAM_INT:
+        if (!v) {
+            return;
+        }
+        write((int32_t)parse(v));
+        break;
+    case PARAM_FLOAT:
+        if (!v) {
+            return;
+        }
+        write(toFloat(v).value_or(0.0f));
+        break;
+    case PARAM_STRING:
+        write(v ? v : "");
+        break;
+    case PARAM_BITMASK:
+        if (!v) {
+            return;
+        }
+        if (*v == '0') {
+            *reinterpret_cast<int32_t *>(addr) &= ~(1ul << maxLen);
+        }
+        if (*v == '1') {
+            *reinterpret_cast<int32_t *>(addr) |= (1ul << maxLen);
+        }
+        break;
+    case PARAM_OUTPUT_CHANNEL:
+        if (!v) {
+            return;
+        }
+        write(*reinterpret_cast<OutputChannelConfig *>(addr), args);
+        break;
+    case PARAM_INPUT_CHANNEL:
+        if (!v) {
+            return;
+        }
+        write(*reinterpret_cast<InputChannelConfig *>(addr), args);
+        break;
+    case PARAM_SCALER:
+        if (!v) {
+            return;
+        }
+        write(*reinterpret_cast<ScalerConfig *>(addr), args);
+        break;
+    case PARAM_MODE:
+        if (!v) {
+            return;
+        }
+        write(*reinterpret_cast<ActuatorCondition *>(addr), args);
+        break;
+    case PARAM_MIXER:
+        if (!v) {
+            return;
+        }
+        write(*reinterpret_cast<MixerEntry *>(addr), args);
+        break;
+    case PARAM_SERIAL:
+        if (!v) {
+            return;
+        }
+        write(*reinterpret_cast<SerialPortConfig *>(addr), args);
+        break;
+    case PARAM_NONE:
+        break;
     }
 }
 
-void Cli::Param::write(OutputChannelConfig& och, const char** args) const
+void Cli::Param::write(OutputChannelConfig &och, const char **args) const
 {
-    if (args[2]) och.servo = *args[2] == 'S';
-    if (args[3]) och.reverse = *args[3] == 'R';
-    if (args[4]) och.min = toNumber(args[4]).value_or(och.min);
-    if (args[5]) och.neutral = toNumber(args[5]).value_or(och.neutral);
-    if (args[6]) och.max = toNumber(args[6]).value_or(och.max);
+    if (args[2]) {
+        och.servo = *args[2] == 'S';
+    }
+    if (args[3]) {
+        och.reverse = *args[3] == 'R';
+    }
+    if (args[4]) {
+        och.min = toNumber(args[4]).value_or(och.min);
+    }
+    if (args[5]) {
+        och.neutral = toNumber(args[5]).value_or(och.neutral);
+    }
+    if (args[6]) {
+        och.max = toNumber(args[6]).value_or(och.max);
+    }
 }
 
-void Cli::Param::write(InputChannelConfig& ich, const char** args) const
+void Cli::Param::write(InputChannelConfig &ich, const char **args) const
 {
     if (args[2]) {
         const auto map = toNumber(args[2]).value_or(ich.map);
-        if (map >= 0 && (size_t)map < INPUT_CHANNELS) ich.map = map;
+        if (map >= 0 && (size_t)map < INPUT_CHANNELS) {
+            ich.map = map;
+        }
     }
-    if (args[3]) ich.min = toNumber(args[3]).value_or(ich.min);
-    if (args[4]) ich.neutral = toNumber(args[4]).value_or(ich.neutral);
-    if (args[5]) ich.max = toNumber(args[5]).value_or(ich.max);
-    if (args[6]) ich.fsMode = *args[6] == 'A' ? 0 : (*args[6] == 'H' ? 1 : (*args[6] == 'S' ? 2 : 0));
-    if (args[7]) ich.fsValue = toNumber(args[7]).value_or(ich.fsValue);
+    if (args[3]) {
+        ich.min = toNumber(args[3]).value_or(ich.min);
+    }
+    if (args[4]) {
+        ich.neutral = toNumber(args[4]).value_or(ich.neutral);
+    }
+    if (args[5]) {
+        ich.max = toNumber(args[5]).value_or(ich.max);
+    }
+    if (args[6]) {
+        ich.fsMode = *args[6] == 'A' ? 0 : (*args[6] == 'H' ? 1 : (*args[6] == 'S' ? 2 : 0));
+    }
+    if (args[7]) {
+        ich.fsValue = toNumber(args[7]).value_or(ich.fsValue);
+    }
 }
 
-void Cli::Param::write(ScalerConfig& sc, const char** args) const
+void Cli::Param::write(ScalerConfig &sc, const char **args) const
 {
-    if (args[2]) sc.dimension = (ScalerDimension)toNumber(args[2]).value_or(sc.dimension);
-    if (args[3]) sc.channel = toNumber(args[3]).value_or(sc.channel);
-    if (args[4]) sc.minScale = toNumber(args[4]).value_or(sc.minScale);
-    if (args[5]) sc.maxScale = toNumber(args[5]).value_or(sc.maxScale);
+    if (args[2]) {
+        sc.dimension = (ScalerDimension)toNumber(args[2]).value_or(sc.dimension);
+    }
+    if (args[3]) {
+        sc.channel = toNumber(args[3]).value_or(sc.channel);
+    }
+    if (args[4]) {
+        sc.minScale = toNumber(args[4]).value_or(sc.minScale);
+    }
+    if (args[5]) {
+        sc.maxScale = toNumber(args[5]).value_or(sc.maxScale);
+    }
 }
 
-void Cli::Param::write(ActuatorCondition& ac, const char** args) const
+void Cli::Param::write(ActuatorCondition &ac, const char **args) const
 {
-    if (args[2]) ac.id = toNumber(args[2]).value_or(ac.id);
-    if (args[3]) ac.ch = toNumber(args[3]).value_or(ac.ch);
-    if (args[4]) ac.min = toNumber(args[4]).value_or(ac.min);
-    if (args[5]) ac.max = toNumber(args[5]).value_or(ac.max);
-    if (args[6]) ac.logicMode = toNumber(args[6]).value_or(ac.logicMode);
-    if (args[7]) ac.linkId = toNumber(args[7]).value_or(ac.linkId);
+    if (args[2]) {
+        ac.id = toNumber(args[2]).value_or(ac.id);
+    }
+    if (args[3]) {
+        ac.ch = toNumber(args[3]).value_or(ac.ch);
+    }
+    if (args[4]) {
+        ac.min = toNumber(args[4]).value_or(ac.min);
+    }
+    if (args[5]) {
+        ac.max = toNumber(args[5]).value_or(ac.max);
+    }
+    if (args[6]) {
+        ac.logicMode = toNumber(args[6]).value_or(ac.logicMode);
+    }
+    if (args[7]) {
+        ac.linkId = toNumber(args[7]).value_or(ac.linkId);
+    }
 }
 
-void Cli::Param::write(MixerEntry& ac, const char** args) const
+void Cli::Param::write(MixerEntry &ac, const char **args) const
 {
-    if (args[2]) ac.src = std::clamp<int>(toNumber(args[2]).value_or(ac.src), 0, MIXER_SOURCE_MAX - 1);
-    if (args[3]) ac.dst = std::clamp<int>(toNumber(args[3]).value_or(ac.dst), 0, (int)(OUTPUT_CHANNELS - 1));
-    if (args[4]) ac.rate = std::clamp<int>(toNumber(args[4]).value_or(ac.rate), -1000, 1000);
+    if (args[2]) {
+        ac.src = std::clamp<int>(toNumber(args[2]).value_or(ac.src), 0, MIXER_SOURCE_MAX - 1);
+    }
+    if (args[3]) {
+        ac.dst = std::clamp<int>(toNumber(args[3]).value_or(ac.dst), 0, (int)(OUTPUT_CHANNELS - 1));
+    }
+    if (args[4]) {
+        ac.rate = std::clamp<int>(toNumber(args[4]).value_or(ac.rate), -1000, 1000);
+    }
 }
 
-void Cli::Param::write(SerialPortConfig& sc, const char** args) const
+void Cli::Param::write(SerialPortConfig &sc, const char **args) const
 {
-    if (args[2]) sc.functionMask = toNumber(args[2]).value_or(sc.functionMask);
-    if (args[3]) sc.baud = toNumber(args[3]).value_or(sc.baud);
-    if (args[4]) sc.blackboxBaud = toNumber(args[4]).value_or(sc.blackboxBaud);
+    if (args[2]) {
+        sc.functionMask = toNumber(args[2]).value_or(sc.functionMask);
+    }
+    if (args[3]) {
+        sc.baud = toNumber(args[3]).value_or(sc.baud);
+    }
+    if (args[4]) {
+        sc.blackboxBaud = toNumber(args[4]).value_or(sc.blackboxBaud);
+    }
 }
 
-void Cli::Param::write(const char* v) const
+void Cli::Param::write(const char *v) const
 {
     *addr = 0;
     std::strncat(addr, v, maxLen);
 }
 
-int32_t Cli::Param::parse(const char* v) const
+int32_t Cli::Param::parse(const char *v) const
 {
     if (choices) {
         for (size_t i = 0; choices[i]; i++) {
-            if (strcasecmp(v, choices[i]) == 0) return i;
+            if (strcasecmp(v, choices[i]) == 0) {
+                return i;
+            }
         }
     }
     return toNumber(v).value_or(0);
 }
 
-Cli::Cli(Model& model): _model(model), _active(false), _interactive(false)
+Cli::Cli(Model &model): _model(model), _active(false), _interactive(false)
 {
     _params = initialize(_model.config);
 }
 
-const Cli::Param* Cli::initialize(ModelConfig& c)
+const Cli::Param *Cli::initialize(ModelConfig &c)
 {
-    const char** busDevChoices = Hal::BusDevice::getNames();
-    const char** gyroDevChoices = Device::GyroDevice::getNames();
-    const char** baroDevChoices = Device::BaroDevice::getNames();
-    const char** magDevChoices = Device::MagDevice::getNames();
+    const char **busDevChoices = Hal::BusDevice::getNames();
+    const char **gyroDevChoices = Device::GyroDevice::getNames();
+    const char **baroDevChoices = Device::BaroDevice::getNames();
+    const char **magDevChoices = Device::MagDevice::getNames();
 
-    const char** fusionModeChoices = FusionConfig::getModeNames();
-    static const char* const* protocolChoices = Hal::EscDriver::getProtocolNames();
+    const char **fusionModeChoices = FusionConfig::getModeNames();
+    static const char *const *protocolChoices = Hal::EscDriver::getProtocolNames();
 
     // clang-format off
   static const char* gyroDlpfChoices[]   = { "256Hz", "188Hz", "98Hz", "42Hz", "20Hz", "10Hz", "5Hz", "EXPERIMENTAL", nullptr };
@@ -886,7 +980,7 @@ const Cli::Param* Cli::initialize(ModelConfig& c)
     return params;
 }
 
-bool Cli::process(const char c, CliCmd& cmd, Stream::Printer& stream)
+bool Cli::process(const char c, CliCmd &cmd, Stream::Printer &stream)
 {
     // configurator handshake
     if (!_active && c == '#') {
@@ -929,7 +1023,9 @@ bool Cli::process(const char c, CliCmd& cmd, Stream::Printer& stream)
 
     // handle backspace
     if (c == '\b') {
-        if (cmd.index) cmd.buff[--cmd.index] = '\0';
+        if (cmd.index) {
+            cmd.buff[--cmd.index] = '\0';
+        }
         return false;
     }
 
@@ -953,35 +1049,41 @@ bool Cli::process(const char c, CliCmd& cmd, Stream::Printer& stream)
     return false;
 }
 
-void Cli::parse(CliCmd& cmd)
+void Cli::parse(CliCmd &cmd)
 {
-    const char* DELIM = " \t";
+    const char *DELIM = " \t";
     // ignore comments
-    char* pos = std::strchr(cmd.buff, '#');
+    char *pos = std::strchr(cmd.buff, '#');
     if (pos) {
         *pos = '\0';
     }
-    char* pch = std::strtok(cmd.buff, DELIM);
+    char *pch = std::strtok(cmd.buff, DELIM);
     size_t count = 0;
     while (pch) {
         cmd.args[count++] = pch;
         pch = std::strtok(nullptr, DELIM);
-        if (count >= CLI_ARGS_SIZE) break;
+        if (count >= CLI_ARGS_SIZE) {
+            break;
+        }
     }
 }
 
-void Cli::execute(CliCmd& cmd, Stream::Printer& s)
+void Cli::execute(CliCmd &cmd, Stream::Printer &s)
 {
     if (_interactive) {
         for (size_t i = 0; i < CLI_ARGS_SIZE; ++i) {
-            if (!cmd.args[i]) break;
+            if (!cmd.args[i]) {
+                break;
+            }
         }
     }
 
-    if (!cmd.args[0]) return;
+    if (!cmd.args[0]) {
+        return;
+    }
 
     if (std::strcmp(cmd.args[0], "help") == 0) {
-        static const char* const helps[] = {
+        static const char *const helps[] = {
             "available commands:", " help", " dump", " get param", " set param value ...", " cal [gyro]", " defaults",
             " save", " reboot", " scaler", " mixer", " stats", " status", " devinfo", " version", " logs",
             " gps [set_home|clear_home]", " bt", " osd [list|name x y|name on|name off|profile n]",
@@ -990,7 +1092,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             //" load", " eeprom",
             //" fsinfo", " fsformat", " log",
             nullptr};
-        for (const char* const* ptr = helps; *ptr; ptr++) {
+        for (const char *const *ptr = helps; *ptr; ptr++) {
             s.println(*ptr);
         }
     } else if (std::strcmp(cmd.args[0], "version") == 0) {
@@ -1144,32 +1246,40 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     } else if (std::strcmp(cmd.args[0], "sensor_hardware") == 0) {
         // BF specific required by configurator
         s.print("gyro: ");
-        const auto* gyroAccNames = Device::GyroDevice::getNames();
+        const auto *gyroAccNames = Device::GyroDevice::getNames();
         for (size_t i = 0; gyroAccNames[i]; ++i) {
-            if (i) s.print(',');
+            if (i) {
+                s.print(',');
+            }
             s.print(gyroAccNames[i]);
         }
         s.println();
 
         s.print("acc: ");
         for (size_t i = 0; gyroAccNames[i]; i++) {
-            if (i) s.print(',');
+            if (i) {
+                s.print(',');
+            }
             s.print(gyroAccNames[i]);
         }
         s.println();
 
         s.print("baro: ");
-        const auto* baroNames = Device::BaroDevice::getNames();
+        const auto *baroNames = Device::BaroDevice::getNames();
         for (size_t i = 0; baroNames[i]; ++i) {
-            if (i) s.print(',');
+            if (i) {
+                s.print(',');
+            }
             s.print(baroNames[i]);
         }
         s.println();
 
         s.print("mag: ");
-        const auto* magNames = Device::MagDevice::getNames();
+        const auto *magNames = Device::MagDevice::getNames();
         for (size_t i = 0; magNames[i]; ++i) {
-            if (i) s.print(',');
+            if (i) {
+                s.print(',');
+            }
             s.print(magNames[i]);
         }
         s.println();
@@ -1234,10 +1344,14 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             s.print(_model.state.mag.calibrationScale[2]);
             s.println("]");
         } else if (std::strcmp(cmd.args[1], "gyro") == 0) {
-            if (!_model.isModeActive(MODE_ARMED)) _model.calibrateGyro();
+            if (!_model.isModeActive(MODE_ARMED)) {
+                _model.calibrateGyro();
+            }
             s.println("OK");
         } else if (std::strcmp(cmd.args[1], "mag") == 0) {
-            if (!_model.isModeActive(MODE_ARMED)) _model.calibrateMag();
+            if (!_model.isModeActive(MODE_ARMED)) {
+                _model.calibrateMag();
+            }
             s.println("OK");
         } else {
             if (std::strcmp(cmd.args[1], "reset_accel") == 0 || std::strcmp(cmd.args[1], "reset_all") == 0) {
@@ -1318,7 +1432,9 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     } else if (std::strcmp(cmd.args[0], "scaler") == 0) {
         for (size_t i = 0; i < SCALER_COUNT; i++) {
             uint32_t mode = _model.config.scaler[i].dimension;
-            if (!mode) continue;
+            if (!mode) {
+                continue;
+            }
             short c = _model.config.scaler[i].channel;
             float v = _model.state.input.ch[c];
             float min = _model.config.scaler[i].minScale * 0.01f;
@@ -1338,7 +1454,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             s.println(scale);
         }
     } else if (std::strcmp(cmd.args[0], "mixer") == 0) {
-        const MixerConfig& mixer = _model.state.currentMixer;
+        const MixerConfig &mixer = _model.state.currentMixer;
         s.print("set mix_outputs ");
         s.println(mixer.count);
         Param p;
@@ -1348,13 +1464,15 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             s.print(' ');
             p.print(s, mixer.mixes[i]);
             s.println();
-            if (mixer.mixes[i].src == MIXER_SOURCE_NULL) break;
+            if (mixer.mixes[i].src == MIXER_SOURCE_NULL) {
+                break;
+            }
         }
     } else if (std::strcmp(cmd.args[0], "wing") == 0) {
         // fixed wing preset: mixer type + servo channels + endpoints in one shot.
         // mixer_type alone is not enough, a servo channel with output_N not marked
         // 'S' gets attached to the motor driver and never moves.
-        const char* kind = cmd.args[1];
+        const char *kind = cmd.args[1];
         const bool fwing = kind && (std::strcmp(kind, "fwing") == 0 || std::strcmp(kind, "flying_wing") == 0);
         const bool plane = kind && (std::strcmp(kind, "airplane") == 0 || std::strcmp(kind, "plane") == 0);
         if (!fwing && !plane) {
@@ -1375,10 +1493,12 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
         }
         const size_t servos = outputs - 1;
         _model.config.mixer.type = fwing ? FC_MIXER_FLYING_WING : FC_MIXER_AIRPLANE;
-        if (!_model.config.output.servoRate) _model.config.output.servoRate = 100;
+        if (!_model.config.output.servoRate) {
+            _model.config.output.servoRate = 100;
+        }
         _model.config.output.channel[0].servo = false;
         for (size_t i = 1; i <= servos; ++i) {
-            OutputChannelConfig& ch = _model.config.output.channel[i];
+            OutputChannelConfig &ch = _model.config.output.channel[i];
             ch.servo = true;
             ch.min = 1100;
             ch.neutral = 1500;
@@ -1399,9 +1519,9 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
         printStats(s);
         s.println();
 
-        Device::GyroDevice* gyro = _model.state.gyro.dev;
-        Device::BaroDevice* baro = _model.state.baro.dev;
-        Device::MagDevice* mag = _model.state.mag.dev;
+        Device::GyroDevice *gyro = _model.state.gyro.dev;
+        Device::BaroDevice *baro = _model.state.baro.dev;
+        Device::MagDevice *mag = _model.state.mag.dev;
         s.print("     devices: ");
         if (gyro) {
             s.print(Device::GyroDevice::getName(gyro->getType()));
@@ -1502,27 +1622,45 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             float load = _model.state.stats.getLoad(c);
             int freq = lrintf(_model.state.stats.getFreq(c));
             int real = lrintf(_model.state.stats.getReal(c));
-            if (freq == 0) continue;
+            if (freq == 0) {
+                continue;
+            }
 
             s.print(_model.state.stats.getName(c));
             s.print(": ");
-            if (time < 100) s.print(' ');
-            if (time < 10) s.print(' ');
+            if (time < 100) {
+                s.print(' ');
+            }
+            if (time < 10) {
+                s.print(' ');
+            }
             s.print(time);
             s.print("us,  ");
 
-            if (real < 100) s.print(' ');
-            if (real < 10) s.print(' ');
+            if (real < 100) {
+                s.print(' ');
+            }
+            if (real < 10) {
+                s.print(' ');
+            }
             s.print(real);
             s.print("us/i,  ");
 
-            if (load < 10) s.print(' ');
+            if (load < 10) {
+                s.print(' ');
+            }
             s.print(load, 1);
             s.print("%,  ");
 
-            if (freq < 1000) s.print(' ');
-            if (freq < 100) s.print(' ');
-            if (freq < 10) s.print(' ');
+            if (freq < 1000) {
+                s.print(' ');
+            }
+            if (freq < 100) {
+                s.print(' ');
+            }
+            if (freq < 10) {
+                s.print(' ');
+            }
             s.print(freq);
             s.print(" Hz");
             s.println();
@@ -1600,7 +1738,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             s.println("usage: emote <flip|roll180|off>");
         }
     } else if (std::strcmp(cmd.args[0], "waypoint") == 0) {
-        auto& wp = _model.state.waypoint;
+        auto &wp = _model.state.waypoint;
         if (!cmd.args[1] || std::strcmp(cmd.args[1], "list") == 0) {
             s.print("count: ");
             s.println((int)wp.count);
@@ -1631,7 +1769,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     } else if (std::strcmp(cmd.args[0], "i2c") == 0) {
 #ifdef ESPFC_I2C_0
         if (!cmd.args[1] || std::strcmp(cmd.args[1], "scan") == 0) {
-            auto* bus = Hal::getBusI2C(0);
+            auto *bus = Hal::getBusI2C(0);
             if (!bus) {
                 s.println("ERR no i2c bus");
             } else {
@@ -1661,7 +1799,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
 #endif
     } else if (std::strcmp(cmd.args[0], "osd") == 0) {
         using namespace Espfc::Connect;
-        static const char* const NAMES[] = {
+        static const char *const NAMES[] = {
             "rssi_value",
             "main_batt_voltage",
             "crosshairs",
@@ -1753,21 +1891,27 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             "airspeed",
         };
 
-        auto toInt = [](const char* a, int& out) -> bool {
+        auto toInt = [](const char *a, int &out) -> bool {
             auto r = std::from_chars(a, a + std::strlen(a), out);
             return r.ec == std::errc() && *r.ptr == '\0';
         };
-        auto findItem = [&](const char* a) -> int {
-            if (!a) return -1;
+        auto findItem = [&](const char *a) -> int {
+            if (!a) {
+                return -1;
+            }
             for (int i = 0; i < OSD_ITEM_COUNT_ESPFC; i++) {
-                if (NAMES[i] && std::strcmp(NAMES[i], a) == 0) return i;
+                if (NAMES[i] && std::strcmp(NAMES[i], a) == 0) {
+                    return i;
+                }
             }
             int v = -1;
             return (toInt(a, v) && v >= 0 && v < OSD_ITEM_COUNT_ESPFC) ? v : -1;
         };
 
         uint8_t prof = _model.config.osdProfile;
-        if (prof > 2) prof = 0;
+        if (prof > 2) {
+            prof = 0;
+        }
         const uint16_t flag = (uint16_t)(OSD_PROFILE_1_FLAG << prof);
 
         if (!cmd.args[1] || std::strcmp(cmd.args[1], "list") == 0) {
@@ -1785,8 +1929,9 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             };
             s.print("profile: ");
             s.println((int)prof);
-            for (int i = 0; i < OSD_ITEM_COUNT_ESPFC; i++)
+            for (int i = 0; i < OSD_ITEM_COUNT_ESPFC; i++) {
                 row(i);
+            }
         } else if (std::strcmp(cmd.args[1], "profile") == 0 && cmd.args[2]) {
             int v = -1;
             if (!toInt(cmd.args[2], v) || v < 0 || v > 2) {
@@ -1834,12 +1979,12 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
         s.print("usage: ");
         s.println(_model.logger.length());
     } else if (std::strcmp(cmd.args[0], "tuning") == 0) {
-        const auto& st = _model.config.simplifiedTuning;
-        const auto& pid = _model.config.pid;
+        const auto &st = _model.config.simplifiedTuning;
+        const auto &pid = _model.config.pid;
         PidConfig res[3] = {pid[0], pid[1], pid[2]};
         _model.calculateSimplifiedPids(st, res);
         // clang-format off
-    s.print("X: "); s.print(st.pidsMode); s.print(", M: "); s.print(st.masterMultiplier); 
+    s.print("X: "); s.print(st.pidsMode); s.print(", M: "); s.print(st.masterMultiplier);
     s.print(", R/P: "); s.println(st.rollPitchRatio);
     s.print("PI: "); s.print(st.piGain); s.print(", I: "); s.print(st.iGain);
     s.print(", D: "); s.print(st.dGain); s.print(", FF: "); s.print(st.ffGain);
@@ -1863,7 +2008,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     _model.calculateSimplifiedGyroFilters(st.gyroFilterMultiplier, glpf1, glpf2, gmin, gmax);
     s.print("Gyro: "); s.print(st.gyroFilter); s.print(", gain: "); s.println(st.gyroFilterMultiplier);
     s.println("lpf1 lpf2 dmin dmax");
-    s.print(gyro.filter.freq); s.print("  "); s.print(gyro.filter2.freq); s.print("  "); 
+    s.print(gyro.filter.freq); s.print("  "); s.print(gyro.filter2.freq); s.print("  ");
     s.print(gyro.dynLpfFilter.cutoff); s.print("  "); s.println(gyro.dynLpfFilter.freq);
     s.print(glpf1); s.print("  "); s.print(glpf2); s.print("  "); s.print(gmin); s.print("  "); s.println(gmax);
     s.print("VALID: "); s.println(gyroOk ? "OK" : "NOK"); s.println();
@@ -1897,17 +2042,17 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             s.println("| Type | Sub |  Offset  |   Size   |       Label      |");
             s.println("| ---- | --- | -------- | -------- | ---------------- |");
             for (size_t i = 0; i < count; i++) {
-                const auto& p = partitions[i];
+                const auto &p = partitions[i];
                 s.printf("|  %02x  | %02x  | 0x%06X | 0x%06X | %-16s |", p.type, p.subtype, p.address, p.size, p.label);
                 s.println();
             }
         } else if (std::strcmp(cmd.args[1], "journal") == 0) {
-            const FlashfsRuntime* flashfs = flashfsGetRuntime();
+            const FlashfsRuntime *flashfs = flashfsGetRuntime();
             FlashfsJournalItem journal[16];
             flashfsJournalLoad(journal, 0, 16);
             for (size_t i = 0; i < 16; i++) {
-                const auto& it = journal[i];
-                const auto& itr = flashfs->journal[i];
+                const auto &it = journal[i];
+                const auto &itr = flashfs->journal[i];
                 s.printf("%02zu: %08X : %08X / %08X : %08X\r\n", i, it.logBegin, it.logEnd, itr.logBegin, itr.logEnd);
             }
             s.printf("current: %u\r\n", flashfs->journalIdx);
@@ -1915,8 +2060,8 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
             flashfsEraseCompletely();
             s.println("OK");
         } else if (std::strcmp(cmd.args[1], "test") == 0) {
-            const char* data = "flashfs-test";
-            flashfsWrite((const uint8_t*)data, strlen(data), true);
+            const char *data = "flashfs-test";
+            flashfsWrite((const uint8_t *)data, strlen(data), true);
             flashfsFlushAsync(true);
             flashfsClose();
             s.println("OK");
@@ -1941,8 +2086,9 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
                 if (size > chunk_size) {
                     size -= chunk_size;
                     addr += chunk_size;
-                } else
+                } else {
                     break;
+                }
             }
             s.println();
         } else {
@@ -1957,7 +2103,7 @@ void Cli::execute(CliCmd& cmd, Stream::Printer& s)
     s.println();
 }
 
-void Cli::print(const Param& param, Stream::Printer& s) const
+void Cli::print(const Param &param, Stream::Printer &s) const
 {
     s.print("set ");
     s.print(param.name);
@@ -1966,33 +2112,39 @@ void Cli::print(const Param& param, Stream::Printer& s) const
     s.println();
 }
 
-static constexpr const char* const gnssNames[] = {" GPS", "SBAS", "GALI", "BEID", "IMES", "QZSS", "GLON"};
-static constexpr const char* const qualityNames[] = {"no_signal", "searching",    "acquired",     "unusable",
+static constexpr const char *const gnssNames[] = {" GPS", "SBAS", "GALI", "BEID", "IMES", "QZSS", "GLON"};
+static constexpr const char *const qualityNames[] = {"no_signal", "searching",    "acquired",     "unusable",
                                                      "locked",    "fully_locked", "fully_locked", "fully_locked"};
-static constexpr const char* const usedNames[] = {" No", "Yes"};
+static constexpr const char *const usedNames[] = {" No", "Yes"};
 
-static const char* const getGnssName(size_t num)
+static const char *const getGnssName(size_t num)
 {
     constexpr size_t gnssNamesMax = sizeof(gnssNames) / sizeof(gnssNames[0]);
-    if (num < gnssNamesMax) return gnssNames[num];
+    if (num < gnssNamesMax) {
+        return gnssNames[num];
+    }
     return "?";
 }
 
-static const char* const getQualityName(size_t num)
+static const char *const getQualityName(size_t num)
 {
     constexpr size_t qualityNamesMax = sizeof(qualityNames) / sizeof(qualityNames[0]);
-    if (num < qualityNamesMax) return qualityNames[num];
+    if (num < qualityNamesMax) {
+        return qualityNames[num];
+    }
     return "?";
 }
 
-static const char* const getUsedName(size_t num)
+static const char *const getUsedName(size_t num)
 {
     constexpr size_t usedNamesMax = sizeof(usedNames) / sizeof(usedNames[0]);
-    if (num < usedNamesMax) return usedNames[num];
+    if (num < usedNamesMax) {
+        return usedNames[num];
+    }
     return "?";
 }
 
-void Cli::printGpsStatus(Stream::Printer& s, bool full) const
+void Cli::printGpsStatus(Stream::Printer &s, bool full) const
 {
     s.println("GPS STATUS:");
 
@@ -2051,7 +2203,7 @@ void Cli::printGpsStatus(Stream::Printer& s, bool full) const
     s.print(_model.state.gps.accuracy.pDop * 0.01f);
     s.println();
 
-    const GpsDateTime& gdt = _model.state.gps.dateTime;
+    const GpsDateTime &gdt = _model.state.gps.dateTime;
     s.printf("  Time: %04d-%02d-%02d %02d:%02d:%02d.%03d UTC", gdt.year, gdt.month, gdt.day, gdt.hour, gdt.minute,
              gdt.second, gdt.msec);
     s.println();
@@ -2069,7 +2221,7 @@ void Cli::printGpsStatus(Stream::Printer& s, bool full) const
     s.printf("GNSS  ID Sig Used Quality");
     s.println();
     for (size_t i = 0; i < _model.state.gps.numCh; i++) {
-        const GpsSatelite& sv = _model.state.gps.svinfo[i];
+        const GpsSatelite &sv = _model.state.gps.svinfo[i];
         s.printf("%s %3d %3d  %s %s", getGnssName(sv.gnssId), sv.id, sv.cno, getUsedName(sv.quality.svUsed),
                  getQualityName(sv.quality.qualityInd));
         s.println();
@@ -2101,11 +2253,11 @@ void Cli::printGpsStatus(Stream::Printer& s, bool full) const
 }
 
 #ifdef ESPFC_OTA
-void Cli::printOtaInfo(Stream::Printer& s) const
+void Cli::printOtaInfo(Stream::Printer &s) const
 {
 #ifdef ESP32
-    const auto* running = esp_ota_get_running_partition();
-    const auto* next = esp_ota_get_next_update_partition(nullptr);
+    const auto *running = esp_ota_get_running_partition();
+    const auto *next = esp_ota_get_next_update_partition(nullptr);
     s.print("RUNNING: ");
     s.print(running ? running->label : "-");
     s.print(" @0x");
@@ -2122,7 +2274,7 @@ void Cli::printOtaInfo(Stream::Printer& s) const
 }
 #endif
 
-void Cli::printVersion(Stream::Printer& s) const
+void Cli::printVersion(Stream::Printer &s) const
 {
     s.print(boardIdentifier);
     s.print(' ');
@@ -2145,7 +2297,7 @@ void Cli::printVersion(Stream::Printer& s) const
     s.print(__cplusplus);
 }
 
-void Cli::printStats(Stream::Printer& s) const
+void Cli::printStats(Stream::Printer &s) const
 {
     s.print("    cpu freq: ");
     s.print(Hal::Board::getCpuFreq());

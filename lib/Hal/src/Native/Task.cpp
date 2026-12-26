@@ -4,7 +4,7 @@
 
 namespace Hal {
 
-bool Task::create(Function function, const char* name, size_t stackSize, void* arg, Priority priority, uint8_t core)
+bool Task::create(Function function, const char *name, size_t stackSize, void *arg, Priority priority, uint8_t core)
 {
     return false;
 }

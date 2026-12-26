@@ -47,7 +47,7 @@ public:
     class Measure
     {
     public:
-        inline Measure(Stats& stats, StatCounter counter): _stats(stats), _counter(counter)
+        inline Measure(Stats &stats, StatCounter counter): _stats(stats), _counter(counter)
         {
             _stats.start(_counter);
         }
@@ -57,7 +57,7 @@ public:
         }
 
     private:
-        Stats& _stats;
+        Stats &_stats;
         StatCounter _counter;
     };
 
@@ -82,7 +82,7 @@ public:
     float getTotalTime() const;
     float getCpuLoad() const;
     float getCpuTime() const;
-    const char* getName(StatCounter c) const;
+    const char *getName(StatCounter c) const;
 
     Utils::Timer timer;
 

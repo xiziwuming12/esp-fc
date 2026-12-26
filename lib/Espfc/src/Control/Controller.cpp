@@ -7,7 +7,7 @@
 
 namespace Espfc::Control {
 
-Controller::Controller(Model& model): _model(model), _rates{} {}
+Controller::Controller(Model &model): _model(model), _rates{} {}
 
 int Controller::begin()
 {
@@ -20,17 +20,17 @@ int Controller::begin()
 int Controller::reload(ModelChangeEvent event)
 {
     switch (event) {
-        case MODEL_CHANGE_RATES:
-            _rates.begin(_model.config.input);
-            break;
-        case MODEL_CHANGE_FILTER:
-            reloadFilter();
-            break;
-        case MODEL_CHANGE_PID:
-            reloadPid();
-            break;
-        default:
-            break;
+    case MODEL_CHANGE_RATES:
+        _rates.begin(_model.config.input);
+        break;
+    case MODEL_CHANGE_FILTER:
+        reloadFilter();
+        break;
+    case MODEL_CHANGE_PID:
+        reloadPid();
+        break;
+    default:
+        break;
     }
     return 1;
 }
@@ -47,26 +47,26 @@ int FAST_CODE_ATTR Controller::update()
         Utils::Stats::Measure measure(_model.state.stats, COUNTER_OUTER_PID);
         resetIterm();
         switch (_model.config.mixer.type) {
-            case FC_MIXER_GIMBAL:
-                outerLoopRobot();
-                break;
+        case FC_MIXER_GIMBAL:
+            outerLoopRobot();
+            break;
 
-            default:
-                outerLoop();
-                break;
+        default:
+            outerLoop();
+            break;
         }
     }
 
     {
         Utils::Stats::Measure measure(_model.state.stats, COUNTER_INNER_PID);
         switch (_model.config.mixer.type) {
-            case FC_MIXER_GIMBAL:
-                innerLoopRobot();
-                break;
+        case FC_MIXER_GIMBAL:
+            innerLoopRobot();
+            break;
 
-            default:
-                innerLoop();
-                break;
+        default:
+            innerLoop();
+            break;
         }
     }
 
@@ -84,8 +84,8 @@ void Controller::outerLoopRobot()
     const float speed = _speedFilter.update(_model.state.output.ch[AXIS_PITCH] * speedScale +
                                             _model.state.gyro.adc[AXIS_PITCH] * gyroScale);
     float angle = 0;
-    const auto& input = _model.state.input;
-    const auto& levelConf = _model.config.level;
+    const auto &input = _model.state.input;
+    const auto &levelConf = _model.config.level;
 
     if (true || _model.isModeActive(MODE_ANGLE)) {
         angle = input.ch[AXIS_PITCH] * Utils::toRad(levelConf.angleLimit);
@@ -108,11 +108,11 @@ void Controller::innerLoopRobot()
     // v.rotate(_model.state.attitude.quaternion);
     // const float angle = acos(v.z);
 
-    const auto& attitude = _model.state.attitude;
-    const auto& setpoint = _model.state.setpoint;
+    const auto &attitude = _model.state.attitude;
+    const auto &setpoint = _model.state.setpoint;
 
-    auto& output = _model.state.output;
-    auto& innerPid = _model.state.innerPid;
+    auto &output = _model.state.output;
+    auto &innerPid = _model.state.innerPid;
 
     const float angle = std::max(std::fabs(attitude.euler[AXIS_PITCH]), std::fabs(attitude.euler[AXIS_ROLL]));
     const bool stabilize = angle < Utils::toRad(_model.config.level.angleLimit);
@@ -181,14 +181,14 @@ void FAST_CODE_ATTR Controller::innerLoop()
 {
     // Roll/Pitch/Yaw rates control
     const float tpaFactor = getTpaFactor();
-    const auto& setpoint = _model.state.setpoint;
-    const auto& altitude = _model.state.altitude;
+    const auto &setpoint = _model.state.setpoint;
+    const auto &altitude = _model.state.altitude;
 
-    auto& innerPid = _model.state.innerPid;
-    auto& output = _model.state.output;
+    auto &innerPid = _model.state.innerPid;
+    auto &output = _model.state.output;
 
     for (size_t i = 0; i < AXIS_COUNT_RPY; ++i) {
-        auto& pid = innerPid[i];
+        auto &pid = innerPid[i];
         const float fScale = pid.fScale; // disable f-term in angle mode
         if (_model.isModeActive(MODE_ANGLE) && i < AXIS_COUNT_RP) {
             pid.fScale = 0.f;
@@ -240,7 +240,9 @@ float Controller::calcualteAltHoldSetpoint() const
 
 float Controller::getTpaFactor() const
 {
-    if (_model.config.controller.tpaScale == 0) return 1.f;
+    if (_model.config.controller.tpaScale == 0) {
+        return 1.f;
+    }
     float t = std::clamp<float>(_model.state.input.us[AXIS_THRUST], _model.config.controller.tpaBreakpoint, 2000.f);
     return Utils::map(t, (float)_model.config.controller.tpaBreakpoint, 2000.f, 1.f,
                       1.f - ((float)_model.config.controller.tpaScale * 0.01f));
@@ -279,8 +281,8 @@ void Controller::reloadPid()
 
     // inner loop
     for (size_t axis = 0; axis < AXIS_COUNT_RPY; axis++) {
-        const auto& pc = _model.config.pid[axis];
-        auto& pid = _model.state.innerPid[axis];
+        const auto &pc = _model.config.pid[axis];
+        auto &pid = _model.state.innerPid[axis];
         pid.Kp = (float)pc.P * PTERM_SCALE * pidScale[axis];
         pid.Ki = (float)pc.I * ITERM_SCALE * pidScale[axis];
         pid.Kd = (float)pc.D * DTERM_SCALE * pidScale[axis];
@@ -303,9 +305,9 @@ void Controller::reloadPid()
 
     // outer loop
     for (size_t axis = 0; axis < AXIS_COUNT_RP; axis++) {
-        const auto& pc = _model.config.pid[FC_PID_LEVEL];
+        const auto &pc = _model.config.pid[FC_PID_LEVEL];
 
-        auto& pid = _model.state.outerPid[axis];
+        auto &pid = _model.state.outerPid[axis];
         pid.Kp = (float)pc.P * LEVEL_PTERM_SCALE;
         pid.Ki = (float)pc.I * LEVEL_ITERM_SCALE;
         pid.Kd = (float)pc.D * LEVEL_DTERM_SCALE;
@@ -323,9 +325,9 @@ void Controller::reloadPid()
     // alt hold pid
     float itermCenter = std::clamp((int)_model.config.altHold.itermCenter, 10, 60) * 0.01f;
     float itermRange = itermCenter * std::clamp((int)_model.config.altHold.itermRange, 10, 60) * 0.01f;
-    const auto& pc = _model.config.pid[FC_PID_VEL];
+    const auto &pc = _model.config.pid[FC_PID_VEL];
 
-    auto& pid = _model.state.innerPid[AXIS_THRUST];
+    auto &pid = _model.state.innerPid[AXIS_THRUST];
     pid.Kp = (float)pc.P * VEL_PTERM_SCALE;
     pid.Ki = (float)pc.I * VEL_ITERM_SCALE;
     pid.Kd = (float)pc.D * VEL_DTERM_SCALE;
@@ -344,9 +346,9 @@ void Controller::reloadFilter()
     const int pidFilterRate = _model.state.loopTimer.rate;
 
     // inner loop
-    const auto& dtermConf = _model.config.dterm;
+    const auto &dtermConf = _model.config.dterm;
     for (size_t axis = 0; axis < AXIS_COUNT_RPY; axis++) {
-        auto& pid = _model.state.innerPid[axis];
+        auto &pid = _model.state.innerPid[axis];
         pid.rate = pidFilterRate;
         pid.dtermNotchFilter.begin(dtermConf.notchFilter, pidFilterRate);
         if (dtermConf.dynLpfFilter.cutoff > 0) {
@@ -366,14 +368,14 @@ void Controller::reloadFilter()
 
     // outer loop
     for (size_t axis = 0; axis < AXIS_COUNT_RP; axis++) {
-        auto& pid = _model.state.outerPid[axis];
+        auto &pid = _model.state.outerPid[axis];
         pid.rate = pidFilterRate;
         pid.ptermFilter.begin(_model.config.level.ptermFilter, pidFilterRate);
         pid.begin();
     }
 
     // alt hold pid
-    auto& pid = _model.state.innerPid[AXIS_THRUST];
+    auto &pid = _model.state.innerPid[AXIS_THRUST];
     pid.rate = _model.state.loopTimer.rate;
     pid.dtermFilter.begin(FilterConfig(FILTER_PT1, 10), _model.state.loopTimer.rate);
     pid.ftermDerivative = false;

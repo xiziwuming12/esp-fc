@@ -20,7 +20,7 @@ void test_input_crsf_rc_valid()
     InputCRSF input;
     CrsfMessage frame;
     memset(&frame, 0, sizeof(frame));
-    uint8_t* frame_data = reinterpret_cast<uint8_t*>(&frame);
+    uint8_t *frame_data = reinterpret_cast<uint8_t *>(&frame);
 
     When(Method(ArduinoFake(), micros)).Return(0);
 
@@ -57,7 +57,7 @@ void test_input_crsf_rc_valid_no_payload()
     InputCRSF input;
     CrsfMessage frame;
     memset(&frame, 0, sizeof(frame));
-    uint8_t* frame_data = reinterpret_cast<uint8_t*>(&frame);
+    uint8_t *frame_data = reinterpret_cast<uint8_t *>(&frame);
 
     When(Method(ArduinoFake(), micros)).Return(0);
 
@@ -137,7 +137,7 @@ void test_crsf_encode_rc()
     const uint8_t expected[] = {0xC8, 0x18, 0x16, 0xE0, 0x03, 0x1F, 0x2B, 0xC0, 0x07, 0x3E, 0xF0, 0x81, 0x0F,
                                 0x7C, 0xE0, 0x03, 0x1F, 0xF8, 0xC0, 0x07, 0x3E, 0xF0, 0x81, 0x0F, 0x7C, 0xDB};
 
-    uint8_t* frame_data = reinterpret_cast<uint8_t*>(&frame);
+    uint8_t *frame_data = reinterpret_cast<uint8_t *>(&frame);
 
     TEST_ASSERT_EQUAL_UINT8(expected[0], frame_data[0]); // addr
     TEST_ASSERT_EQUAL_UINT8(expected[1], frame_data[1]); // size
@@ -201,7 +201,7 @@ void test_crsf_decode_rc_struct()
 
     uint16_t channels[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    Crsf::decodeRcData(channels, (const CrsfData*)frame.payload);
+    Crsf::decodeRcData(channels, (const CrsfData *)frame.payload);
 
     TEST_ASSERT_EQUAL_UINT16(1500, channels[0]);
     TEST_ASSERT_EQUAL_UINT16(1500, channels[1]);
@@ -251,7 +251,7 @@ void test_crsf_decode_rc_shift8()
 
     uint16_t channels[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    Crsf::decodeRcDataShift8(channels, (const CrsfData*)frame.payload);
+    Crsf::decodeRcDataShift8(channels, (const CrsfData *)frame.payload);
 
     TEST_ASSERT_EQUAL_UINT16(1500, channels[0]);
     TEST_ASSERT_EQUAL_UINT16(1500, channels[1]);
@@ -358,8 +358,8 @@ void test_crsf_encode_msp_v1()
 
     uint8_t buff[255];
     size_t size = resp.serialize(buff, sizeof(buff));
-    const uint8_t* beg = buff + 3;        // skip msp header
-    const uint8_t* end = buff + size - 1; // skip crc
+    const uint8_t *beg = buff + 3;        // skip msp header
+    const uint8_t *end = buff + size - 1; // skip crc
     uint8_t seq = 0;
 
     beg = Crsf::encodeMspData(frame, CRSF_ADDRESS_RADIO_TRANSMITTER, 1, seq++, true, beg, end);
@@ -403,8 +403,8 @@ void test_crsf_encode_msp_v1_fragmented()
 
     uint8_t buff[255];
     size_t size = resp.serialize(buff, sizeof(buff));
-    const uint8_t* beg = buff + 3;        // skip msp header
-    const uint8_t* end = buff + size - 1; // skip crc
+    const uint8_t *beg = buff + 3;        // skip msp header
+    const uint8_t *end = buff + size - 1; // skip crc
     uint8_t seq = 0;
 
     beg = Crsf::encodeMspData(frame, CRSF_ADDRESS_RADIO_TRANSMITTER, 1, seq++, true, beg, end);
@@ -469,8 +469,8 @@ void test_crsf_encode_msp_v2()
 
     uint8_t buff[255];
     size_t size = resp.serialize(buff, sizeof(buff));
-    const uint8_t* beg = buff + 3;        // skip msp header
-    const uint8_t* end = buff + size - 1; // skip crc
+    const uint8_t *beg = buff + 3;        // skip msp header
+    const uint8_t *end = buff + size - 1; // skip crc
     uint8_t seq = 0xff;
 
     beg = Crsf::encodeMspData(frame, CRSF_ADDRESS_RADIO_TRANSMITTER, 2, seq, true, beg, end);
@@ -506,7 +506,7 @@ void test_crsf_decode_msp_v1()
 {
     const uint8_t data[] = {0xc8, 0x08, 0x7a, 0xc8, 0xea, 0x32, 0x00, 0x70, 0x70, 0x4b};
     CrsfMessage frame;
-    std::copy_n(data, sizeof(data), (uint8_t*)&frame);
+    std::copy_n(data, sizeof(data), (uint8_t *)&frame);
 
     Connect::MspMessage m;
     uint8_t origin = 0;
@@ -555,7 +555,7 @@ void test_csrf_decode_msp_v1_fragmented()
 
     // we need only range from 3 to 37
     const size_t dataLen = 34;
-    const uint8_t* dataPtr = buff + 3;                 // skip msp header ($M<)
+    const uint8_t *dataPtr = buff + 3;                 // skip msp header ($M<)
     const uint8_t flags1 = (1 << 5) | (1 << 4) | 0x00; // v(1) + start(1) + sequence(0)
     const uint8_t flags2 = (1 << 5) | (0 << 4) | 0x01; // v(1) + start(0) + sequence(1)
     const uint8_t dst = CRSF_ADDRESS_FLIGHT_CONTROLLER;
@@ -618,10 +618,12 @@ struct GuardedCrsfMessage
     uint8_t guard[4];
 } __attribute__((__packed__));
 
-static bool guardIntact(const GuardedCrsfMessage& m)
+static bool guardIntact(const GuardedCrsfMessage &m)
 {
     for (size_t i = 0; i < sizeof(m.guard); i++) {
-        if (m.guard[i] != 0xAA) return false;
+        if (m.guard[i] != 0xAA) {
+            return false;
+        }
     }
     return true;
 }
@@ -652,7 +654,7 @@ void test_input_crsf_parse_max_frame()
     When(Method(ArduinoFake(), micros)).Return(0);
     input.begin(nullptr, nullptr);
 
-    const uint8_t* data = reinterpret_cast<const uint8_t*>(&src);
+    const uint8_t *data = reinterpret_cast<const uint8_t *>(&src);
     for (size_t i = 0; i < src.size + 2u; i++) {
         input.parse(dst.frame, data[i]);
     }
@@ -672,9 +674,9 @@ void test_crsf_encode_msp_max_chunk()
     for (size_t i = 0; i < sizeof(data); i++) {
         data[i] = i;
     }
-    const uint8_t* end = data + sizeof(data);
+    const uint8_t *end = data + sizeof(data);
 
-    const uint8_t* next = Crsf::encodeMspData(dst.frame, CRSF_ADDRESS_RADIO_TRANSMITTER, 1, 0, true, data, end);
+    const uint8_t *next = Crsf::encodeMspData(dst.frame, CRSF_ADDRESS_RADIO_TRANSMITTER, 1, 0, true, data, end);
 
     TEST_ASSERT_TRUE(guardIntact(dst));
     TEST_ASSERT_EQUAL_PTR(data + CRSF_MSP_CHUNK_SIZE_MAX, next);
@@ -688,7 +690,7 @@ void test_crsf_encode_msp_max_chunk()
     TEST_ASSERT_EQUAL_UINT8(5, dst.frame.size);
 }
 
-static CrsfMessage makeMspFrame(uint8_t status, const uint8_t* data, size_t len)
+static CrsfMessage makeMspFrame(uint8_t status, const uint8_t *data, size_t len)
 {
     CrsfMessage frame;
     memset(&frame, 0, sizeof(frame));
@@ -829,7 +831,7 @@ void test_input_ibus_rc_valid()
     InputIBUS input;
     InputIBUS::IBusData frame;
     memset(&frame, 0, sizeof(frame));
-    uint8_t* frame_data = reinterpret_cast<uint8_t*>(&frame);
+    uint8_t *frame_data = reinterpret_cast<uint8_t *>(&frame);
 
     When(Method(ArduinoFake(), micros)).Return(0);
 
@@ -907,7 +909,7 @@ void test_input_frame_rate_zero_delta()
     TEST_ASSERT_EQUAL_UINT32(1000000, model.state.input.frameRate);
 }
 
-static void pushSbusFrame(MockSerialStream& serial, uint16_t rawVal, uint8_t flags)
+static void pushSbusFrame(MockSerialStream &serial, uint16_t rawVal, uint8_t flags)
 {
     SbusData frame;
     memset(&frame, 0, sizeof(frame));
@@ -931,13 +933,13 @@ static void pushSbusFrame(MockSerialStream& serial, uint16_t rawVal, uint8_t fla
     frame.flags = flags;
     frame.endByte = 0x00;
 
-    const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&frame);
+    const uint8_t *bytes = reinterpret_cast<const uint8_t *>(&frame);
     for (size_t i = 0; i < sizeof(frame); i++) {
         serial.rx.push_back(bytes[i]);
     }
 }
 
-static void setupSbusInput(Model& model, MockSerialStream& serial, Input& input)
+static void setupSbusInput(Model &model, MockSerialStream &serial, Input &input)
 {
     model.config.featureMask |= Espfc::FEATURE_RX_SERIAL;
     model.config.input.serialRxProvider = SERIALRX_SBUS;
@@ -1113,7 +1115,7 @@ void test_input_sbus_signal_loss_keeps_frame_rate_and_recovers()
     TEST_ASSERT_UINT32_WITHIN(200, 10000, model.state.input.frameDelta);
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_input_crsf_rc_valid);

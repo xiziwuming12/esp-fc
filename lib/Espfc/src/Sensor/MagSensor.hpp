@@ -9,7 +9,7 @@ namespace Espfc::Sensor {
 class MagSensor : public BaseSensor
 {
 public:
-    MagSensor(Model& model);
+    MagSensor(Model &model);
 
     int begin();
     int reload(ModelChangeEvent event);
@@ -23,8 +23,8 @@ private:
     void updateCalibration();
     void applyCalibration();
 
-    Model& _model;
-    Device::MagDevice* _mag;
+    Model &_model;
+    Device::MagDevice *_mag;
 };
 
 } // namespace Espfc::Sensor

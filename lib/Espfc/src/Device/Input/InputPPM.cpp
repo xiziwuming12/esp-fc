@@ -29,7 +29,9 @@ void InputPPM::begin(int8_t pin, PPMInvert invert)
 InputStatus FAST_CODE_ATTR InputPPM::update()
 {
     auto writeCount = _write_count.load(std::memory_order_acquire);
-    if (writeCount == _read_count) return INPUT_IDLE;
+    if (writeCount == _read_count) {
+        return INPUT_IDLE;
+    }
     _read_count = writeCount;
     return INPUT_RECEIVED;
 }
@@ -39,9 +41,9 @@ uint16_t FAST_CODE_ATTR InputPPM::get(uint8_t i) const
     return _channels[i].load(std::memory_order_relaxed);
 }
 
-void FAST_CODE_ATTR InputPPM::get(uint16_t* data, size_t len) const
+void FAST_CODE_ATTR InputPPM::get(uint16_t *data, size_t len) const
 {
-    const auto* src = _channels;
+    const auto *src = _channels;
     while (len--) {
         *data++ = (src++)->load(std::memory_order_relaxed);
     }
@@ -87,9 +89,11 @@ void ISR_CODE_ATTR InputPPM::handle(uint32_t width)
     _channel++;
 }
 
-void ISR_CODE_ATTR InputPPM::handle_isr(void* args, uint32_t width)
+void ISR_CODE_ATTR InputPPM::handle_isr(void *args, uint32_t width)
 {
-    if (args) static_cast<InputPPM*>(args)->handle(width);
+    if (args) {
+        static_cast<InputPPM *>(args)->handle(width);
+    }
 }
 
 } // namespace Espfc::Device::Input

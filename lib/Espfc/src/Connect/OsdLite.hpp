@@ -58,15 +58,15 @@ public:
         return _deviceReady;
     }
 
-    explicit OsdLite(Model& model);
+    explicit OsdLite(Model &model);
 
-    int begin(Stream::ReadWritable* serial);
+    int begin(Stream::ReadWritable *serial);
     int update();
 
 private:
     static bool _deviceReady;
 
-    void send(uint8_t subcmd, const uint8_t* data, uint8_t len);
+    void send(uint8_t subcmd, const uint8_t *data, uint8_t len);
     void setupCanvas();
     void render();
     // returns true when every dirty cell went out, false when the byte budget or the
@@ -83,14 +83,14 @@ private:
         return (uint8_t)(blinkFor(item) ? ATTR_BLINK : 0);
     }
 
-    void putRaw(uint8_t y, uint8_t x, const char* text, uint8_t attr);
-    void putAt(OsdItem item, const char* text);
-    void putAtRight(OsdItem item, const char* text);
+    void putRaw(uint8_t y, uint8_t x, const char *text, uint8_t attr);
+    void putAt(OsdItem item, const char *text);
+    void putAtRight(OsdItem item, const char *text);
     void putAtInt(OsdItem item, int32_t value, uint8_t width);
     void putAtFloat(OsdItem item, float value, uint8_t decimals, uint8_t width);
     // value + Betaflight unit symbol, e.g. "12.34" then SYM_VOLT
     void putAtUnit(OsdItem item, float value, uint8_t decimals, uint8_t width, uint8_t unit);
-    void putAtUnitStr(OsdItem item, float value, uint8_t decimals, uint8_t width, uint8_t unit, const char* suffix);
+    void putAtUnitStr(OsdItem item, float value, uint8_t decimals, uint8_t width, uint8_t unit, const char *suffix);
 
     void drawArtificialHorizon();
     void drawHorizonSidebars();
@@ -99,9 +99,9 @@ private:
     void drawStickOverlay(OsdItem item);
     uint8_t stickPosition(float value, uint8_t positions) const;
 
-    const char* unitAltSuffix() const;
-    const char* unitSpeedSuffix() const;
-    const char* unitDistSuffix() const;
+    const char *unitAltSuffix() const;
+    const char *unitSpeedSuffix() const;
+    const char *unitDistSuffix() const;
     float unitAlt(float meters) const;
     float unitDist(float meters) const;
     float unitSpeed(float kmh) const;
@@ -110,17 +110,17 @@ private:
     float headingDeg() const;
     float timerValue(uint8_t idx) const;
     uint32_t timerSeconds(uint8_t idx) const;
-    void formatTimer(uint8_t idx, char* out, size_t n) const;
+    void formatTimer(uint8_t idx, char *out, size_t n) const;
     uint8_t timerPrefix(uint8_t idx) const;
     bool timerBlink(uint8_t idx) const;
 
     uint8_t warning() const;
-    const char* warningText(uint8_t warn) const;
-    const char* armBlockReason() const;
+    const char *warningText(uint8_t warn) const;
+    const char *armBlockReason() const;
     void updateCounters();
 
-    Model& _model;
-    Stream::ReadWritable* _serial;
+    Model &_model;
+    Stream::ReadWritable *_serial;
     Utils::Timer _drawTimer;
     Utils::Timer _hbTimer;
     uint32_t _ticks;

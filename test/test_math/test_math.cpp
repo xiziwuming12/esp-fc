@@ -435,7 +435,7 @@ void test_filter_sanitize_biquad_notch_nyquist()
     TEST_ASSERT_EQUAL_INT16(48, conf2.cutoff);
 }
 
-void assert_filter_off(Filter& filter)
+void assert_filter_off(Filter &filter)
 {
     TEST_ASSERT_EQUAL(FILTER_NONE, filter._conf.type);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, filter.update(0.0f));
@@ -748,12 +748,12 @@ void test_pid_init()
     TEST_ASSERT_FLOAT_WITHIN(0.0001f, 1.0f, pid.itermRelaxFactor);
 }
 
-void ensure(Pid& pid, float rate = 100.0f)
+void ensure(Pid &pid, float rate = 100.0f)
 {
     pid.rate = rate;
 }
 
-void gain(Pid& pid, float p, float i, float d, float f)
+void gain(Pid &pid, float p, float i, float d, float f)
 {
     pid.Kp = p;
     pid.Ki = i;
@@ -1234,7 +1234,7 @@ void test_rotation_matrix_90_yaw()
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.f, r.z);
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
 

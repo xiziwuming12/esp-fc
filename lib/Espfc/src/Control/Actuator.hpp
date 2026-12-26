@@ -7,7 +7,7 @@ namespace Espfc::Control {
 class Actuator
 {
 public:
-    Actuator(Model& model);
+    Actuator(Model &model);
 
     int begin();
     int update();
@@ -27,7 +27,7 @@ private:
     void updateRescueConfig();
     void updateLed();
 
-    Model& _model;
+    Model &_model;
 };
 
 } // namespace Espfc::Control

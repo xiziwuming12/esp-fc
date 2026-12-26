@@ -19,16 +19,18 @@ inline bool isPowerOfFour(size_t n)
 
 } // namespace
 
-void AlignedDeleter::operator()(float* ptr) const noexcept
+void AlignedDeleter::operator()(float *ptr) const noexcept
 {
     heap_caps_free(ptr);
 }
 
 FloatBuffer allocFloats(size_t count)
 {
-    void* ptr = heap_caps_aligned_alloc(16u, count * sizeof(float), MALLOC_CAP_DEFAULT);
-    if (!ptr) std::abort();
-    return FloatBuffer(static_cast<float*>(ptr));
+    void *ptr = heap_caps_aligned_alloc(16u, count * sizeof(float), MALLOC_CAP_DEFAULT);
+    if (!ptr) {
+        std::abort();
+    }
+    return FloatBuffer(static_cast<float *>(ptr));
 }
 
 bool Fft::init(size_t size)
@@ -37,21 +39,25 @@ bool Fft::init(size_t size)
     const size_t bins = size >> 1;
 
     // cplx2real relies on the radix-4 twiddle table, so it must always be initialised.
-    if (dsps_fft4r_init_fc32(nullptr, bins) != ESP_OK) return false;
+    if (dsps_fft4r_init_fc32(nullptr, bins) != ESP_OK) {
+        return false;
+    }
 
     _radix4 = isPowerOfFour(bins);
-    if (_radix4) return true;
+    if (_radix4) {
+        return true;
+    }
 
     // bins is a power of two but not a power of four -> fall back to radix-2.
     return dsps_fft2r_init_fc32(nullptr, bins) == ESP_OK;
 }
 
-void Fft::windowHann(float* dst, size_t size)
+void Fft::windowHann(float *dst, size_t size)
 {
     dsps_wind_hann_f32(dst, size);
 }
 
-void Fft::realForward(float* data)
+void Fft::realForward(float *data)
 {
     const size_t bins = _size >> 1;
     if (_radix4) {
@@ -64,7 +70,7 @@ void Fft::realForward(float* data)
     dsps_cplx2real_fc32(data, bins);
 }
 
-void Fft::magnitude(const float* src, float* dst)
+void Fft::magnitude(const float *src, float *dst)
 {
     const size_t bins = _size >> 1;
     dst[0] = std::fabs(src[0]);

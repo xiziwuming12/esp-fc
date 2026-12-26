@@ -13,15 +13,15 @@ class SeqLockWrapper
 
 public:
     SeqLockWrapper(): _counter(0), _data{} {}
-    explicit SeqLockWrapper(const T& data): _counter(0), _data(data) {}
+    explicit SeqLockWrapper(const T &data): _counter(0), _data(data) {}
 
-    SeqLockWrapper(const SeqLockWrapper& other)
+    SeqLockWrapper(const SeqLockWrapper &other)
     {
         this->_counter.store(other._counter.load(std::memory_order_relaxed), std::memory_order_relaxed);
         this->_data = other._data;
     }
 
-    SeqLockWrapper& operator=(const SeqLockWrapper& other)
+    SeqLockWrapper &operator=(const SeqLockWrapper &other)
     {
         if (this != &other) {
             this->_counter.store(other._counter.load(std::memory_order_relaxed), std::memory_order_relaxed);
@@ -30,13 +30,13 @@ public:
         return *this;
     }
 
-    SeqLockWrapper(SeqLockWrapper&& other) noexcept
+    SeqLockWrapper(SeqLockWrapper &&other) noexcept
     {
         this->_counter.store(other._counter.load(std::memory_order_relaxed), std::memory_order_relaxed);
         this->_data = std::move(other._data);
     }
 
-    SeqLockWrapper& operator=(SeqLockWrapper&& other) noexcept
+    SeqLockWrapper &operator=(SeqLockWrapper &&other) noexcept
     {
         if (this != &other) {
             this->_counter.store(other._counter.load(std::memory_order_relaxed), std::memory_order_relaxed);
@@ -46,13 +46,13 @@ public:
     }
 
     // STORE (Producers)
-    void store(const T& data)
+    void store(const T &data)
     {
         uint32_t curr = _counter.load(std::memory_order_relaxed);
 
         // 1. open section (odd counter)
         _counter.store(curr + 1, std::memory_order_release);
-        std::atomic_thread_fence(std::memory_order_seq_cst); // Bariera sprzętowa dla RP2xxx
+        std::atomic_thread_fence(std::memory_order_seq_cst); // hardware memory barrier for RP2xxx
 
         // 2. store new _data
         _data = data;

@@ -8,7 +8,7 @@
 
 namespace Espfc {
 
-Input::Input(Model& model, TelemetryManager& telemetry): _model(model), _telemetry(telemetry) {}
+Input::Input(Model &model, TelemetryManager &telemetry): _model(model), _telemetry(telemetry) {}
 
 int Input::begin()
 {
@@ -33,48 +33,48 @@ int Input::begin()
 int Input::reload(ModelChangeEvent event)
 {
     switch (event) {
-        case MODEL_CHANGE_INPUT: {
-            _model.state.input.autoFactor = 1.f / (2.f + _model.config.input.filterAutoFactor * 0.1f);
-            _model.state.input.autoThrottleFactor = 1.f / (2.f + _model.config.input.filterAutoThrottleFactor * 0.1f);
-            const FilterConfig rxFilter{_device && _device->needAverage() ? FILTER_FIR2 : FILTER_NONE, 1};
-            const FilterConfig inputFilter{_model.config.input.filterEnable ? _model.config.input.filter
-                                                                            : FilterConfig(FILTER_PT3, 25)};
-            const FilterConfig throtleFilter{_model.config.input.filterEnable ? _model.config.input.filterThrottle
-                                                                              : FilterConfig(FILTER_PT3, 25)};
-            for (size_t i = 0; i < AXIS_COUNT_RPYT; i++) {
-                _filter[i].begin(rxFilter, 100); // rx filter uses FIR2 on NONE, sample rate doesn't really matter here
-                if (i == AXIS_THRUST) {
-                    _model.state.input.filter[i].begin(throtleFilter, _model.state.input.timer.rate);
-                } else {
-                    _model.state.input.filter[i].begin(inputFilter, _model.state.input.timer.rate);
-                }
+    case MODEL_CHANGE_INPUT: {
+        _model.state.input.autoFactor = 1.f / (2.f + _model.config.input.filterAutoFactor * 0.1f);
+        _model.state.input.autoThrottleFactor = 1.f / (2.f + _model.config.input.filterAutoThrottleFactor * 0.1f);
+        const FilterConfig rxFilter{_device && _device->needAverage() ? FILTER_FIR2 : FILTER_NONE, 1};
+        const FilterConfig inputFilter{_model.config.input.filterEnable ? _model.config.input.filter
+                                                                        : FilterConfig(FILTER_PT3, 25)};
+        const FilterConfig throtleFilter{_model.config.input.filterEnable ? _model.config.input.filterThrottle
+                                                                          : FilterConfig(FILTER_PT3, 25)};
+        for (size_t i = 0; i < AXIS_COUNT_RPYT; i++) {
+            _filter[i].begin(rxFilter, 100); // rx filter uses FIR2 on NONE, sample rate doesn't really matter here
+            if (i == AXIS_THRUST) {
+                _model.state.input.filter[i].begin(throtleFilter, _model.state.input.timer.rate);
+            } else {
+                _model.state.input.filter[i].begin(inputFilter, _model.state.input.timer.rate);
             }
-            break;
         }
-        default:
-            break;
+        break;
+    }
+    default:
+        break;
     }
     return 1;
 }
 
 int16_t FAST_CODE_ATTR Input::getFailsafeValue(uint8_t c)
 {
-    const InputChannelConfig& ich = _model.config.input.channel[c];
+    const InputChannelConfig &ich = _model.config.input.channel[c];
     switch (ich.fsMode) {
-        case FAILSAFE_MODE_AUTO:
-            return c == AXIS_THRUST ? PWM_RANGE_MIN : PWM_RANGE_MID;
-        case FAILSAFE_MODE_SET:
-            return ich.fsValue;
-        case FAILSAFE_MODE_INVALID:
-        case FAILSAFE_MODE_HOLD:
-        default:
-            return _model.state.input.buffer[c];
+    case FAILSAFE_MODE_AUTO:
+        return c == AXIS_THRUST ? PWM_RANGE_MIN : PWM_RANGE_MID;
+    case FAILSAFE_MODE_SET:
+        return ich.fsValue;
+    case FAILSAFE_MODE_INVALID:
+    case FAILSAFE_MODE_HOLD:
+    default:
+        return _model.state.input.buffer[c];
     }
 }
 
 void FAST_CODE_ATTR Input::setInput(Axis i, float v, bool newFrame, bool noFilter)
 {
-    const InputChannelConfig& ich = _model.config.input.channel[i];
+    const InputChannelConfig &ich = _model.config.input.channel[i];
     if (i <= AXIS_THRUST) {
         const float nv = noFilter ? v : _model.state.input.filter[i].update(v);
         _model.state.input.us[i] = nv;
@@ -87,7 +87,9 @@ void FAST_CODE_ATTR Input::setInput(Axis i, float v, bool newFrame, bool noFilte
 
 int FAST_CODE_ATTR Input::update()
 {
-    if (!_device) return 0;
+    if (!_device) {
+        return 0;
+    }
 
     uint32_t startTime = micros();
 
@@ -121,16 +123,22 @@ InputStatus FAST_CODE_ATTR Input::readInputs()
         _model.state.debug[0] = micros() - startTime;
     }
 
-    if (status == INPUT_IDLE) return status;
+    if (status == INPUT_IDLE) {
+        return status;
+    }
 
     _model.state.input.rxLoss = (status == INPUT_LOST || status == INPUT_FAILSAFE);
     _model.state.input.rxFailSafe = (status == INPUT_FAILSAFE);
     _model.state.input.frameCount++;
 
     updateFrameRate();
-    if (status != INPUT_LOST) _model.state.input.signalTime = _model.state.input.frameTime;
+    if (status != INPUT_LOST) {
+        _model.state.input.signalTime = _model.state.input.frameTime;
+    }
 
-    if (status != INPUT_LOST) processInputs();
+    if (status != INPUT_LOST) {
+        processInputs();
+    }
 
     if (_model.config.debug.mode == DEBUG_RX_SIGNAL_LOSS) {
         _model.state.debug[0] = !_model.state.input.rxLoss;
@@ -144,7 +152,9 @@ InputStatus FAST_CODE_ATTR Input::readInputs()
 
 void FAST_CODE_ATTR Input::processInputs()
 {
-    if (_model.state.input.frameCount < 5) return; // ignore few first frames that might be garbage
+    if (_model.state.input.frameCount < 5) {
+        return; // ignore few first frames that might be garbage
+    }
 
     uint32_t startTime = micros();
 
@@ -153,7 +163,7 @@ void FAST_CODE_ATTR Input::processInputs()
 
     bool channelsValid = true;
     for (size_t c = 0; c < _model.state.input.channelCount; c++) {
-        const InputChannelConfig& ich = _model.config.input.channel[c];
+        const InputChannelConfig &ich = _model.config.input.channel[c];
 
         // remap channels
         int16_t v = _model.state.input.raw[c] = (int16_t)channels[ich.map];
@@ -178,7 +188,9 @@ void FAST_CODE_ATTR Input::processInputs()
         // check if inputs are valid, apply failsafe value otherwise
         if (v < _model.config.input.minRc || v > _model.config.input.maxRc) {
             v = getFailsafeValue(c);
-            if (c <= AXIS_THRUST) channelsValid = false;
+            if (c <= AXIS_THRUST) {
+                channelsValid = false;
+            }
         }
 
         // update input buffer
@@ -272,7 +284,7 @@ void FAST_CODE_ATTR Input::filterInputs(InputStatus status)
 
 void FAST_CODE_ATTR Input::updateFrameRate()
 {
-    auto& input = _model.state.input;
+    auto &input = _model.state.input;
     const uint32_t now = micros();
     const uint32_t frameDelta = now - input.frameTime;
 
@@ -324,25 +336,25 @@ void FAST_CODE_ATTR Input::updateFrameRate()
     }
 }
 
-Device::InputDevice* Input::getInputDevice()
+Device::InputDevice *Input::getInputDevice()
 {
-    auto* serial = _model.getSerialStream(SERIAL_FUNCTION_RX_SERIAL);
+    auto *serial = _model.getSerialStream(SERIAL_FUNCTION_RX_SERIAL);
     if (serial && _model.isFeatureActive(FEATURE_RX_SERIAL)) {
         switch (_model.config.input.serialRxProvider) {
-            case SERIALRX_IBUS:
-                _ibus.begin(serial);
-                _model.logger.info().logln("RX IBUS");
-                return &_ibus;
+        case SERIALRX_IBUS:
+            _ibus.begin(serial);
+            _model.logger.info().logln("RX IBUS");
+            return &_ibus;
 
-            case SERIALRX_SBUS:
-                _sbus.begin(serial);
-                _model.logger.info().logln("RX SBUS");
-                return &_sbus;
+        case SERIALRX_SBUS:
+            _sbus.begin(serial);
+            _model.logger.info().logln("RX SBUS");
+            return &_sbus;
 
-            case SERIALRX_CRSF:
-                _crsf.begin(serial, _model.isFeatureActive(FEATURE_TELEMETRY) ? &_telemetry : nullptr);
-                _model.logger.info().logln("RX CRSF");
-                return &_crsf;
+        case SERIALRX_CRSF:
+            _crsf.begin(serial, _model.isFeatureActive(FEATURE_TELEMETRY) ? &_telemetry : nullptr);
+            _model.logger.info().logln("RX CRSF");
+            return &_crsf;
         }
     } else if (_model.isFeatureActive(FEATURE_RX_PPM) && _model.config.pin[PIN_INPUT_RX] != -1) {
         _ppm.begin(_model.config.pin[PIN_INPUT_RX], static_cast<PPMInvert>(_model.config.input.ppmInvert));

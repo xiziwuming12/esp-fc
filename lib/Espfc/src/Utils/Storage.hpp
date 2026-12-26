@@ -22,8 +22,8 @@ class Storage
 {
 public:
     int begin();
-    StorageResult load(ModelConfig& config) const;
-    StorageResult save(const ModelConfig& config);
+    StorageResult load(ModelConfig &config) const;
+    StorageResult save(const ModelConfig &config);
 
 private:
     static constexpr uint8_t EEPROM_MAGIC = 0xA5;

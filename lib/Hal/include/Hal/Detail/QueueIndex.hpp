@@ -40,20 +40,20 @@ class BarrierIndex
 public:
     uint32_t load() const
     {
-        const uint32_t v = *static_cast<const volatile uint32_t*>(&_v);
+        const uint32_t v = *static_cast<const volatile uint32_t *>(&_v);
         __asm volatile("dmb" ::: "memory");
         return v;
     }
 
     uint32_t loadRelaxed() const
     {
-        return *static_cast<const volatile uint32_t*>(&_v);
+        return *static_cast<const volatile uint32_t *>(&_v);
     }
 
     void store(uint32_t v)
     {
         __asm volatile("dmb" ::: "memory");
-        *static_cast<volatile uint32_t*>(&_v) = v;
+        *static_cast<volatile uint32_t *>(&_v) = v;
     }
 
 private:

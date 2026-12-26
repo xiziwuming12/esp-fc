@@ -6,7 +6,7 @@ namespace Espfc::Sensor {
 static constexpr float ESPFC_FUZZY_ACCEL_ZERO = 0.05f;
 static constexpr float ESPFC_FUZZY_GYRO_ZERO = 0.20f;
 
-AccelSensor::AccelSensor(Model& model): _model(model) {}
+AccelSensor::AccelSensor(Model &model): _model(model) {}
 
 int AccelSensor::begin()
 {
@@ -17,7 +17,7 @@ int AccelSensor::begin()
         return 0;
     }
 
-    const auto& timer = _model.state.accel.timer;
+    const auto &timer = _model.state.accel.timer;
     _model.state.accel.scale = 16.f * ACCEL_G / 32768.f;
     _model.state.accel.biasAlpha = 5.0f / timer.rate;
     _model.state.accel.calibrationState = CALIBRATION_IDLE;
@@ -39,21 +39,21 @@ int AccelSensor::begin()
 int AccelSensor::reload(ModelChangeEvent event)
 {
     switch (event) {
-        case MODEL_CHANGE_FILTER:
-            for (size_t i = 0; i < AXIS_COUNT_RPY; i++) {
-                _filter[i].begin(FilterConfig(FILTER_FIR2, 1), _model.state.accel.timer.rate);
-                _model.state.accel.filter[i].begin(_model.config.accel.filter, _model.state.accel.timer.rate);
-            }
-            break;
-        case MODEL_CHANGE_ACCEL:
-            _model.state.boardAlignment.init(VectorFloat(Utils::toRad(_model.config.boardAlignment[0]),
-                                                         Utils::toRad(_model.config.boardAlignment[1]),
-                                                         Utils::toRad(_model.config.boardAlignment[2])));
-            _model.state.trimRotation.init(VectorFloat{Utils::toRad(_model.config.accel.trim[1]) * 0.1f,
-                                                       Utils::toRad(_model.config.accel.trim[0]) * 0.1f, 0.0f});
-            break;
-        default:
-            break;
+    case MODEL_CHANGE_FILTER:
+        for (size_t i = 0; i < AXIS_COUNT_RPY; i++) {
+            _filter[i].begin(FilterConfig(FILTER_FIR2, 1), _model.state.accel.timer.rate);
+            _model.state.accel.filter[i].begin(_model.config.accel.filter, _model.state.accel.timer.rate);
+        }
+        break;
+    case MODEL_CHANGE_ACCEL:
+        _model.state.boardAlignment.init(VectorFloat(Utils::toRad(_model.config.boardAlignment[0]),
+                                                     Utils::toRad(_model.config.boardAlignment[1]),
+                                                     Utils::toRad(_model.config.boardAlignment[2])));
+        _model.state.trimRotation.init(VectorFloat{Utils::toRad(_model.config.accel.trim[1]) * 0.1f,
+                                                   Utils::toRad(_model.config.accel.trim[0]) * 0.1f, 0.0f});
+        break;
+    default:
+        break;
     }
     return 1;
 }
@@ -113,35 +113,35 @@ int FAST_CODE_ATTR AccelSensor::filter()
     return 1;
 }
 
-void FAST_CODE_ATTR AccelSensor::calibrate(VectorFloat& accel)
+void FAST_CODE_ATTR AccelSensor::calibrate(VectorFloat &accel)
 {
     switch (_model.state.accel.calibrationState) {
-        case CALIBRATION_IDLE:
-            accel -= _model.state.accel.bias;
-            break;
-        case CALIBRATION_START:
-            _model.state.accel.bias = VectorFloat(0, 0, ACCEL_G);
-            _model.state.accel.biasSamples = 2 * _model.state.accel.timer.rate;
-            _model.state.accel.calibrationState = CALIBRATION_UPDATE;
-            break;
-        case CALIBRATION_UPDATE:
-            _model.state.accel.bias += (accel - _model.state.accel.bias) * _model.state.accel.biasAlpha;
-            _model.state.accel.biasSamples--;
-            if (_model.state.accel.biasSamples <= 0) {
-                _model.state.accel.calibrationState = CALIBRATION_APPLY;
-            }
-            break;
-        case CALIBRATION_APPLY:
-            _model.state.accel.bias.z -= ACCEL_G;
-            _model.state.accel.calibrationState = CALIBRATION_SAVE;
-            break;
-        case CALIBRATION_SAVE:
-            _model.finishCalibration();
-            _model.state.accel.calibrationState = CALIBRATION_IDLE;
-            break;
-        default:
-            _model.state.accel.calibrationState = CALIBRATION_IDLE;
-            break;
+    case CALIBRATION_IDLE:
+        accel -= _model.state.accel.bias;
+        break;
+    case CALIBRATION_START:
+        _model.state.accel.bias = VectorFloat(0, 0, ACCEL_G);
+        _model.state.accel.biasSamples = 2 * _model.state.accel.timer.rate;
+        _model.state.accel.calibrationState = CALIBRATION_UPDATE;
+        break;
+    case CALIBRATION_UPDATE:
+        _model.state.accel.bias += (accel - _model.state.accel.bias) * _model.state.accel.biasAlpha;
+        _model.state.accel.biasSamples--;
+        if (_model.state.accel.biasSamples <= 0) {
+            _model.state.accel.calibrationState = CALIBRATION_APPLY;
+        }
+        break;
+    case CALIBRATION_APPLY:
+        _model.state.accel.bias.z -= ACCEL_G;
+        _model.state.accel.calibrationState = CALIBRATION_SAVE;
+        break;
+    case CALIBRATION_SAVE:
+        _model.finishCalibration();
+        _model.state.accel.calibrationState = CALIBRATION_IDLE;
+        break;
+    default:
+        _model.state.accel.calibrationState = CALIBRATION_IDLE;
+        break;
     }
 }
 

@@ -24,7 +24,7 @@ static constexpr size_t DURATION_CLOCK = 25;      // [ns] doubled value to incre
 #define ESPFC_RMT_BYPASS_WRITE_SYNC 1
 
 #if ESPFC_RMT_BYPASS_WRITE_SYNC
-IRAM_ATTR static esp_err_t _rmt_fill_tx_items(rmt_channel_t channel, const rmt_item32_t* item, uint16_t item_num,
+IRAM_ATTR static esp_err_t _rmt_fill_tx_items(rmt_channel_t channel, const rmt_item32_t *item, uint16_t item_num,
                                               uint16_t mem_offset)
 {
     // rmt_ll_enable_mem_access(&RMT, true);
@@ -51,7 +51,7 @@ IRAM_ATTR static esp_err_t _rmt_tx_start(rmt_channel_t channel, bool tx_idx_rst)
 
 static void IRAM_ATTR _rmt_rx_zero_mem(rmt_channel_t channel, size_t len)
 {
-    volatile rmt_item32_t* data = (rmt_item32_t*)RMTMEM.chan[RMT_ENCODE_RX_CHANNEL(channel)].data32;
+    volatile rmt_item32_t *data = (rmt_item32_t *)RMTMEM.chan[RMT_ENCODE_RX_CHANNEL(channel)].data32;
     for (size_t idx = 0; idx < len; idx++) {
         data[idx].val = 0;
     }
@@ -63,7 +63,7 @@ static_assert(EscDriver::CHANNEL_COUNT <= RMT_CHANNEL_MAX, "Too many esc channel
 
 bool EscDriverImpl::_tx_end_installed = false;
 
-EscDriverImpl* EscDriverImpl::instances[RMT_CHANNEL_MAX] = {};
+EscDriverImpl *EscDriverImpl::instances[RMT_CHANNEL_MAX] = {};
 
 EscDriverImpl::EscDriverImpl()
     : _protocol(ESC_PROTOCOL_PWM), _async(true), _rate(50), _digital(false), _dshot_tlm(false), _channel_mask(0)
@@ -80,15 +80,19 @@ EscDriverImpl::EscDriverImpl()
 void EscDriverImpl::end()
 {
     for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; i++) {
-        if (!_channel[i].attached()) continue;
-        if (_protocol == ESC_PROTOCOL_DISABLED) continue;
+        if (!_channel[i].attached()) {
+            continue;
+        }
+        if (_protocol == ESC_PROTOCOL_DISABLED) {
+            continue;
+        }
         // TODO: handle splitted case
         rmt_driver_uninstall((rmt_channel_t)i);
     }
     _protocol = ESC_PROTOCOL_DISABLED;
 }
 
-bool EscDriverImpl::begin(const EscConfig& conf)
+bool EscDriverImpl::begin(const EscConfig &conf)
 {
     _protocol = EscDriver::sanitizeProtocol(conf.protocol);
     _async = _protocol == ESC_PROTOCOL_BRUSHED ? true : conf.async; // force async for brushed
@@ -135,14 +139,20 @@ void IRAM_ATTR EscDriverImpl::write(size_t channel, int pulse)
 
 void IRAM_ATTR EscDriverImpl::apply()
 {
-    if (_protocol == ESC_PROTOCOL_DISABLED) return;
+    if (_protocol == ESC_PROTOCOL_DISABLED) {
+        return;
+    }
     if (_ledc) {
         for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; i++) {
-            if (_channel[i].pin != -1) ledcWriteChannel(i);
+            if (_channel[i].pin != -1) {
+                ledcWriteChannel(i);
+            }
         }
         return;
     }
-    if (_async) return;
+    if (_async) {
+        return;
+    }
     transmitAll();
 }
 
@@ -158,10 +168,14 @@ uint32_t IRAM_ATTR EscDriverImpl::telemetry(size_t channel) const
 
 void EscDriverImpl::initChannel(int i, gpio_num_t pin, int pulse)
 {
-    if (pin == -1) return;
+    if (pin == -1) {
+        return;
+    }
 
     if (_ledc) {
-        if (i >= (int)LEDC_CHANNEL_MAX) return; // 8 ledc channels, nothing to attach to
+        if (i >= (int)LEDC_CHANNEL_MAX) {
+            return; // 8 ledc channels, nothing to attach to
+        }
         _channel[i].pin = pin;
         _channel[i].pulse = pulse;
         ledc_channel_config_t ccfg = {};
@@ -176,7 +190,9 @@ void EscDriverImpl::initChannel(int i, gpio_num_t pin, int pulse)
         return;
     }
 
-    if (i >= (int)RMT_CHANNEL_MAX) return; // rmt tx channels are fewer than ledc ones
+    if (i >= (int)RMT_CHANNEL_MAX) {
+        return; // rmt tx channels are fewer than ledc ones
+    }
 
     gpio_reset_pin(pin);
     gpio_set_level(pin, _dshot_tlm ? 1 : 0);
@@ -273,7 +289,7 @@ void IRAM_ATTR EscDriverImpl::modeRx(rmt_channel_t channel)
 
 void IRAM_ATTR EscDriverImpl::enableTx(rmt_channel_t channel)
 {
-    const Slot& slot = _channel[(size_t)channel];
+    const Slot &slot = _channel[(size_t)channel];
     gpio_num_t gpio_num = (gpio_num_t)slot.pin;
 
     // gpio_set_direction(gpio_num, GPIO_MODE_OUTPUT);
@@ -291,7 +307,7 @@ void IRAM_ATTR EscDriverImpl::disableTx(rmt_channel_t channel)
 void IRAM_ATTR EscDriverImpl::enableRx(rmt_channel_t channel)
 {
     // NOTE: time critical function, execution time must not exceed 5-6us
-    const Slot& slot = _channel[(size_t)channel];
+    const Slot &slot = _channel[(size_t)channel];
     gpio_num_t gpio_num = (gpio_num_t)slot.pin;
 
     // gpio_set_direction(gpio_num, GPIO_MODE_INPUT);
@@ -317,10 +333,12 @@ void IRAM_ATTR EscDriverImpl::disableRx(rmt_channel_t channel)
     rmt_ll_rx_enable(&RMT, channel, false);
 }
 
-void IRAM_ATTR EscDriverImpl::txDoneCallback(rmt_channel_t channel, void* arg)
+void IRAM_ATTR EscDriverImpl::txDoneCallback(rmt_channel_t channel, void *arg)
 {
     auto instance = instances[channel];
-    if (!instance) return;
+    if (!instance) {
+        return;
+    }
     if (instance->_async) {
         instance->transmitOne(channel);
     }
@@ -331,7 +349,9 @@ void IRAM_ATTR EscDriverImpl::txDoneCallback(rmt_channel_t channel, void* arg)
 
 void IRAM_ATTR EscDriverImpl::transmitOne(uint32_t i)
 {
-    if (!_channel[i].attached()) return;
+    if (!_channel[i].attached()) {
+        return;
+    }
     if (_digital) {
         writeDshotCommand(i, _channel[i].pulse);
     } else {
@@ -344,7 +364,9 @@ void IRAM_ATTR EscDriverImpl::transmitAll()
 {
     readTelemetry();
     for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; i++) {
-        if (!_channel[i].attached()) continue;
+        if (!_channel[i].attached()) {
+            continue;
+        }
         if (_digital) {
             writeDshotCommand(i, _channel[i].pulse);
         } else {
@@ -352,7 +374,9 @@ void IRAM_ATTR EscDriverImpl::transmitAll()
         }
     }
     for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; i++) {
-        if (!_channel[i].attached()) continue;
+        if (!_channel[i].attached()) {
+            continue;
+        }
         transmitCommand(i);
     }
 }
@@ -360,21 +384,27 @@ void IRAM_ATTR EscDriverImpl::transmitAll()
 void IRAM_ATTR EscDriverImpl::readTelemetry()
 {
     for (size_t i = 0; i < EscDriver::CHANNEL_COUNT; i++) {
-        if (!_digital || !_dshot_tlm) continue;
-        if (!_channel[i].attached()) continue;
+        if (!_digital || !_dshot_tlm) {
+            continue;
+        }
+        if (!_channel[i].attached()) {
+            continue;
+        }
 
         rmt_channel_t rx_ch = (rmt_channel_t)RMT_ENCODE_RX_CHANNEL(i);
 
         RingbufHandle_t rb = nullptr;
-        if (ESP_OK != rmt_get_ringbuf_handle((rmt_channel_t)rx_ch, &rb)) continue;
+        if (ESP_OK != rmt_get_ringbuf_handle((rmt_channel_t)rx_ch, &rb)) {
+            continue;
+        }
 
         size_t rmt_len = 0;
-        rmt_item32_t* data = (rmt_item32_t*)xRingbufferReceive(rb, &rmt_len, 0);
+        rmt_item32_t *data = (rmt_item32_t *)xRingbufferReceive(rb, &rmt_len, 0);
         if (data) {
             uint32_t value =
-                EscDriver::extractTelemetryGcr((uint32_t*)data, rmt_len >> 2, _channel[i].dshot_tlm_bit_len);
+                EscDriver::extractTelemetryGcr((uint32_t *)data, rmt_len >> 2, _channel[i].dshot_tlm_bit_len);
 
-            vRingbufferReturnItem(rb, (void*)data);
+            vRingbufferReturnItem(rb, (void *)data);
 
             _channel[i].telemetryValue = value;
         }
@@ -383,7 +413,7 @@ void IRAM_ATTR EscDriverImpl::readTelemetry()
 
 void IRAM_ATTR EscDriverImpl::writeAnalogCommand(uint32_t channel, int32_t pulse)
 {
-    Slot& slot = _channel[channel];
+    Slot &slot = _channel[channel];
     int minPulse = 800;
     int maxPulse = 2200;
     if (_protocol == ESC_PROTOCOL_BRUSHED) {
@@ -419,7 +449,7 @@ void IRAM_ATTR EscDriverImpl::writeDshotCommand(uint32_t channel, int32_t pulse)
     int value = EscDriver::dshotConvert(pulse);
     uint16_t frame = EscDriver::dshotEncode(value, _dshot_tlm);
 
-    Slot& slot = _channel[channel];
+    Slot &slot = _channel[channel];
     for (size_t i = 0; i < EscDriver::DSHOT_BIT_COUNT; i++) {
         int val = (frame >> (EscDriver::DSHOT_BIT_COUNT - 1 - i)) & 0x01;
         slot.setDshotBit(i, val, _dshot_tlm);
@@ -437,60 +467,60 @@ void IRAM_ATTR EscDriverImpl::transmitCommand(uint32_t channel)
 uint32_t EscDriverImpl::getClockDivider() const
 {
     switch (_protocol) {
-        case ESC_PROTOCOL_PWM:
-            return 24;
-        case ESC_PROTOCOL_ONESHOT125:
-            return 4;
-        case ESC_PROTOCOL_ONESHOT42:
-            return 2;
-        case ESC_PROTOCOL_MULTISHOT:
-            return 1;
-        case ESC_PROTOCOL_BRUSHED:
-            return 8;
-        default:
-            return 1;
+    case ESC_PROTOCOL_PWM:
+        return 24;
+    case ESC_PROTOCOL_ONESHOT125:
+        return 4;
+    case ESC_PROTOCOL_ONESHOT42:
+        return 2;
+    case ESC_PROTOCOL_MULTISHOT:
+        return 1;
+    case ESC_PROTOCOL_BRUSHED:
+        return 8;
+    default:
+        return 1;
     }
 }
 
 uint32_t EscDriverImpl::getPulseMin() const
 {
     switch (_protocol) {
-        case ESC_PROTOCOL_PWM:
-            return nsToTicks(1000 * 1000);
-        case ESC_PROTOCOL_ONESHOT125:
-            return nsToTicks(125 * 1000);
-        case ESC_PROTOCOL_ONESHOT42:
-            return nsToTicks(42 * 1000);
-        case ESC_PROTOCOL_MULTISHOT:
-            return nsToTicks(5 * 1000);
-        case ESC_PROTOCOL_BRUSHED:
-            return 0;
-        case ESC_PROTOCOL_DSHOT150:
-        case ESC_PROTOCOL_DSHOT300:
-        case ESC_PROTOCOL_DSHOT600:
-        default:
-            return 0;
+    case ESC_PROTOCOL_PWM:
+        return nsToTicks(1000 * 1000);
+    case ESC_PROTOCOL_ONESHOT125:
+        return nsToTicks(125 * 1000);
+    case ESC_PROTOCOL_ONESHOT42:
+        return nsToTicks(42 * 1000);
+    case ESC_PROTOCOL_MULTISHOT:
+        return nsToTicks(5 * 1000);
+    case ESC_PROTOCOL_BRUSHED:
+        return 0;
+    case ESC_PROTOCOL_DSHOT150:
+    case ESC_PROTOCOL_DSHOT300:
+    case ESC_PROTOCOL_DSHOT600:
+    default:
+        return 0;
     }
 }
 
 uint32_t EscDriverImpl::getPulseMax() const
 {
     switch (_protocol) {
-        case ESC_PROTOCOL_PWM:
-            return nsToTicks(2000 * 1000);
-        case ESC_PROTOCOL_ONESHOT125:
-            return nsToTicks(250 * 1000);
-        case ESC_PROTOCOL_ONESHOT42:
-            return nsToTicks(84 * 1000);
-        case ESC_PROTOCOL_MULTISHOT:
-            return nsToTicks(25 * 1000);
-        case ESC_PROTOCOL_BRUSHED:
-            return nsToTicks(_interval * 1000);
-        case ESC_PROTOCOL_DSHOT150:
-        case ESC_PROTOCOL_DSHOT300:
-        case ESC_PROTOCOL_DSHOT600:
-        default:
-            return 2048;
+    case ESC_PROTOCOL_PWM:
+        return nsToTicks(2000 * 1000);
+    case ESC_PROTOCOL_ONESHOT125:
+        return nsToTicks(250 * 1000);
+    case ESC_PROTOCOL_ONESHOT42:
+        return nsToTicks(84 * 1000);
+    case ESC_PROTOCOL_MULTISHOT:
+        return nsToTicks(25 * 1000);
+    case ESC_PROTOCOL_BRUSHED:
+        return nsToTicks(_interval * 1000);
+    case ESC_PROTOCOL_DSHOT150:
+    case ESC_PROTOCOL_DSHOT300:
+    case ESC_PROTOCOL_DSHOT600:
+    default:
+        return 2048;
     }
 }
 
@@ -504,19 +534,19 @@ uint32_t EscDriverImpl::nsToTicks(uint32_t ns) const
 uint16_t EscDriverImpl::getDshotPulse(uint32_t width) const
 {
     switch (_protocol) {
-        case ESC_PROTOCOL_DSHOT150:
-            return nsToTicks(width * 4);
-        case ESC_PROTOCOL_DSHOT300:
-            return nsToTicks(width * 2);
-        case ESC_PROTOCOL_DSHOT600:
-            return nsToTicks(width * 1);
-        case ESC_PROTOCOL_BRUSHED:
-        case ESC_PROTOCOL_PWM:
-        case ESC_PROTOCOL_ONESHOT125:
-        case ESC_PROTOCOL_ONESHOT42:
-        case ESC_PROTOCOL_MULTISHOT:
-        default:
-            return 0;
+    case ESC_PROTOCOL_DSHOT150:
+        return nsToTicks(width * 4);
+    case ESC_PROTOCOL_DSHOT300:
+        return nsToTicks(width * 2);
+    case ESC_PROTOCOL_DSHOT600:
+        return nsToTicks(width * 1);
+    case ESC_PROTOCOL_BRUSHED:
+    case ESC_PROTOCOL_PWM:
+    case ESC_PROTOCOL_ONESHOT125:
+    case ESC_PROTOCOL_ONESHOT42:
+    case ESC_PROTOCOL_MULTISHOT:
+    default:
+        return 0;
     }
 }
 
@@ -532,12 +562,12 @@ void EscDriverImpl::ledcWriteChannel(size_t channel)
 bool EscDriverImpl::isDigital(EscProtocol protocol) const
 {
     switch (protocol) {
-        case ESC_PROTOCOL_DSHOT150:
-        case ESC_PROTOCOL_DSHOT300:
-        case ESC_PROTOCOL_DSHOT600:
-            return true;
-        default:
-            return false;
+    case ESC_PROTOCOL_DSHOT150:
+    case ESC_PROTOCOL_DSHOT300:
+    case ESC_PROTOCOL_DSHOT600:
+        return true;
+    default:
+        return false;
     }
 }
 

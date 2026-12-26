@@ -16,7 +16,7 @@ void setUp()
     When(Method(ArduinoFake(), micros)).AlwaysReturn(0);
 }
 
-static void runCycle(SerialManager& manager)
+static void runCycle(SerialManager &manager)
 {
     for (int i = 0; i < SERIAL_UART_COUNT; i++) {
         manager.update();
@@ -126,7 +126,7 @@ void test_serial_update_skips_port_used_as_serial_rx()
     TEST_ASSERT_EQUAL_size_t(mspApiVersionRequest.size(), port.rx.size());
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_serial_begin_attaches_stream_to_configured_port);

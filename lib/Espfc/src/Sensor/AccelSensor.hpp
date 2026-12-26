@@ -9,7 +9,7 @@ namespace Espfc::Sensor {
 class AccelSensor : public BaseSensor
 {
 public:
-    AccelSensor(Model& model);
+    AccelSensor(Model &model);
 
     int begin();
     int reload(ModelChangeEvent event);
@@ -18,10 +18,10 @@ public:
     int filter();
 
 private:
-    void calibrate(VectorFloat& accel);
+    void calibrate(VectorFloat &accel);
 
-    Model& _model;
-    Device::GyroDevice* _gyro;
+    Model &_model;
+    Device::GyroDevice *_gyro;
     Utils::Filter _filter[AXIS_COUNT_RPY];
 };
 

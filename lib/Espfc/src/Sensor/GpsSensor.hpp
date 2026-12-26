@@ -10,9 +10,9 @@ namespace Espfc::Sensor {
 class GpsSensor
 {
 public:
-    GpsSensor(Model& model);
+    GpsSensor(Model &model);
 
-    int begin(Stream::ReadWritable* port, int baud);
+    int begin(Stream::ReadWritable *port, int baud);
     int reload(ModelChangeEvent event);
     int update();
 
@@ -52,19 +52,19 @@ private:
     void onMessage();
 
     template<typename MsgType>
-    void send(const MsgType& m, State ackState, State timeoutState = ERROR)
+    void send(const MsgType &m, State ackState, State timeoutState = ERROR)
     {
         Gps::UbxFrame<MsgType> frame{m};
-        const uint8_t* ptr = reinterpret_cast<const uint8_t*>(&frame);
+        const uint8_t *ptr = reinterpret_cast<const uint8_t *>(&frame);
         _port->write(ptr, sizeof(frame));
 
         setState(WAIT, ackState, timeoutState);
     }
 
-    void send(const Gps::UbxRequest& m, State ackState, State timeoutState = ERROR)
+    void send(const Gps::UbxRequest &m, State ackState, State timeoutState = ERROR)
     {
         Gps::UbxFrame<Gps::UbxRequest> frame{m};
-        const uint8_t* ptr = reinterpret_cast<const uint8_t*>(&frame);
+        const uint8_t *ptr = reinterpret_cast<const uint8_t *>(&frame);
         _port->write(ptr, frame.size());
 
         setState(WAIT, ackState, timeoutState);
@@ -88,7 +88,7 @@ private:
     void handleReceive();
     void handleCfgValGet() const;
 
-    void checkSupport(const char* payload) const;
+    void checkSupport(const char *payload) const;
 
     void detectBaud();
     void configureBaud();
@@ -119,7 +119,7 @@ private:
     // pause between full baud sweeps, so a receiver still booting is not hammered
     static constexpr uint32_t DETECT_RETRY_DELAY = 3000000;
 
-    Model& _model;
+    Model &_model;
 
     State _state = WAIT;
     State _ackState = WAIT;
@@ -138,7 +138,7 @@ private:
     uint8_t _baudSweeps = 0;
     Gps::NmeaMessage _nmeaMsg;
 
-    Stream::ReadWritable* _port;
+    Stream::ReadWritable *_port;
     Utils::Timer _timer;
 };
 

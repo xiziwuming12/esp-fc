@@ -44,16 +44,18 @@
 
 namespace Espfc::Device::Mag {
 
-int MagQMC5883L::begin(Hal::BusDevice* bus)
+int MagQMC5883L::begin(Hal::BusDevice *bus)
 {
     return begin(bus, QMC5883L_DEFAULT_ADDRESS);
 }
 
-int MagQMC5883L::begin(Hal::BusDevice* bus, uint8_t addr)
+int MagQMC5883L::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
     setMode(QMC5883L_OSR_64, QMC5883L_RANGE_2G, QMC5883L_RATE_100, QMC5883L_MODE_CONTINUOUS);
 
@@ -63,10 +65,12 @@ int MagQMC5883L::begin(Hal::BusDevice* bus, uint8_t addr)
     return 1;
 }
 
-int MagQMC5883L::readMag(VectorInt16& v)
+int MagQMC5883L::readMag(VectorInt16 &v)
 {
     uint8_t buffer[6];
-    if (_bus->readFast(_addr, QMC5883L_RA_DATAX_L, 6, buffer) != 6) return 0;
+    if (_bus->readFast(_addr, QMC5883L_RA_DATAX_L, 6, buffer) != 6) {
+        return 0;
+    }
 
     v.x = (((int16_t)buffer[1]) << 8) | buffer[0];
     v.y = (((int16_t)buffer[3]) << 8) | buffer[2];
@@ -75,7 +79,7 @@ int MagQMC5883L::readMag(VectorInt16& v)
     return 1;
 }
 
-const VectorFloat MagQMC5883L::convert(const VectorInt16& v) const
+const VectorFloat MagQMC5883L::convert(const VectorInt16 &v) const
 {
     constexpr float scale = 1.f / 1090.f;
     return VectorFloat{v} * scale;
@@ -102,7 +106,9 @@ void MagQMC5883L::setMode(uint8_t osr, uint8_t rng, uint8_t odr, uint8_t mode)
 bool MagQMC5883L::testConnection()
 {
     uint8_t buffer[1] = {};
-    if (_bus->read(_addr, QMC5883L_RA_CHIPID, 1, buffer) != 1) return false;
+    if (_bus->read(_addr, QMC5883L_RA_CHIPID, 1, buffer) != 1) {
+        return false;
+    }
     setChipId(buffer[0]);
     return buffer[0] == 0xFF;
 }

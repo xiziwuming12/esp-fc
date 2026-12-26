@@ -21,20 +21,26 @@ struct RfftEntry
 
 RfftEntry g_rfft[6] = {};
 
-const arm_rfft_fast_instance_f32* rfftFind(uint16_t len)
+const arm_rfft_fast_instance_f32 *rfftFind(uint16_t len)
 {
-    for (auto& e : g_rfft) {
-        if (e.ready && e.len == len) return &e.inst;
+    for (auto &e : g_rfft) {
+        if (e.ready && e.len == len) {
+            return &e.inst;
+        }
     }
     return nullptr;
 }
 
-const arm_rfft_fast_instance_f32* rfftEnsure(uint16_t len)
+const arm_rfft_fast_instance_f32 *rfftEnsure(uint16_t len)
 {
-    if (const arm_rfft_fast_instance_f32* inst = rfftFind(len)) return inst;
-    for (auto& e : g_rfft) {
+    if (const arm_rfft_fast_instance_f32 *inst = rfftFind(len)) {
+        return inst;
+    }
+    for (auto &e : g_rfft) {
         if (!e.ready) {
-            if (arm_rfft_fast_init_f32(&e.inst, len) != ARM_MATH_SUCCESS) return nullptr;
+            if (arm_rfft_fast_init_f32(&e.inst, len) != ARM_MATH_SUCCESS) {
+                return nullptr;
+            }
             e.len = len;
             e.ready = true;
             return &e.inst;
@@ -45,16 +51,18 @@ const arm_rfft_fast_instance_f32* rfftEnsure(uint16_t len)
 
 } // namespace
 
-void AlignedDeleter::operator()(float* ptr) const noexcept
+void AlignedDeleter::operator()(float *ptr) const noexcept
 {
     std::free(ptr);
 }
 
 FloatBuffer allocFloats(size_t count)
 {
-    void* ptr = std::malloc(count * sizeof(float));
-    if (!ptr) std::abort();
-    return FloatBuffer(static_cast<float*>(ptr));
+    void *ptr = std::malloc(count * sizeof(float));
+    if (!ptr) {
+        std::abort();
+    }
+    return FloatBuffer(static_cast<float *>(ptr));
 }
 
 bool Fft::init(size_t size)
@@ -67,7 +75,7 @@ bool Fft::init(size_t size)
     return rfftEnsure(static_cast<uint16_t>(size)) != nullptr;
 }
 
-void Fft::windowHann(float* dst, size_t size)
+void Fft::windowHann(float *dst, size_t size)
 {
     const float twoPi = 6.28318530717959f;
     const float denom = (size > 1) ? static_cast<float>(size - 1) : 1.0f;
@@ -76,15 +84,15 @@ void Fft::windowHann(float* dst, size_t size)
     }
 }
 
-void Fft::realForward(float* data)
+void Fft::realForward(float *data)
 {
     // arm_rfft_fast_f32 is out-of-place; transform into scratch then restore in-place contract.
-    const auto* inst = rfftFind(static_cast<uint16_t>(_size));
+    const auto *inst = rfftFind(static_cast<uint16_t>(_size));
     arm_rfft_fast_f32(inst, data, _scratch.get(), 0);
     std::memcpy(data, _scratch.get(), _size * sizeof(float));
 }
 
-void Fft::magnitude(const float* src, float* dst)
+void Fft::magnitude(const float *src, float *dst)
 {
     const size_t bins = _size >> 1;
     dst[0] = std::fabs(src[0]);

@@ -9,12 +9,12 @@
 namespace {
 
 static Hal::WifiClient client;
-static Hal::WifiListener* listener = nullptr;
+static Hal::WifiListener *listener = nullptr;
 
 static WiFiServer server(0);
 static WiFiClient conn;
 
-static void copyStr(char* dst, size_t len, const char* src)
+static void copyStr(char *dst, size_t len, const char *src)
 {
     std::strncpy(dst, src, len - 1);
     dst[len - 1] = 0;
@@ -23,12 +23,12 @@ static void copyStr(char* dst, size_t len, const char* src)
 static Hal::WifiMode toMode(uint8_t mode)
 {
     switch (mode & 0x3) {
-        case 1:
-            return Hal::WifiMode::Sta;
-        case 2:
-            return Hal::WifiMode::Ap;
-        case 3:
-            return Hal::WifiMode::ApSta;
+    case 1:
+        return Hal::WifiMode::Sta;
+    case 2:
+        return Hal::WifiMode::Ap;
+    case 3:
+        return Hal::WifiMode::ApSta;
     }
     return Hal::WifiMode::Off;
 }
@@ -37,7 +37,7 @@ static Hal::WifiMode toMode(uint8_t mode)
 
 namespace Hal {
 
-WifiClient* getWifiClient()
+WifiClient *getWifiClient()
 {
     return &client;
 }
@@ -48,13 +48,15 @@ bool Wifi::begin()
     return true;
 }
 
-void Wifi::setListener(WifiListener* l)
+void Wifi::setListener(WifiListener *l)
 {
     listener = l;
 
     WiFi.onEvent(
         [](WiFiEvent_t ev, WiFiEventInfo_t info) {
-            if (!listener) return;
+            if (!listener) {
+                return;
+            }
             // ssid is not zero terminated, length is passed separately
             char ssid[33];
             const size_t len = std::min((size_t)info.wifi_sta_connected.ssid_len, sizeof(ssid) - 1);
@@ -66,7 +68,9 @@ void Wifi::setListener(WifiListener* l)
 
     WiFi.onEvent(
         [](WiFiEvent_t ev, WiFiEventInfo_t info) {
-            if (!listener) return;
+            if (!listener) {
+                return;
+            }
             char ip[16];
             copyStr(ip, sizeof(ip), IPAddress(info.got_ip.ip_info.ip.addr).toString().c_str());
             listener->onStaGotIp(ip);
@@ -75,23 +79,27 @@ void Wifi::setListener(WifiListener* l)
 
     WiFi.onEvent(
         [](WiFiEvent_t ev, WiFiEventInfo_t info) {
-            if (listener) listener->onStaDisconnected();
+            if (listener) {
+                listener->onStaDisconnected();
+            }
         },
         ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 
     WiFi.onEvent(
         [](WiFiEvent_t ev, WiFiEventInfo_t info) {
-            if (listener) listener->onApStaConnected(info.wifi_ap_staconnected.mac);
+            if (listener) {
+                listener->onApStaConnected(info.wifi_ap_staconnected.mac);
+            }
         },
         ARDUINO_EVENT_WIFI_AP_STACONNECTED);
 }
 
-bool Wifi::startAp(const char* ssid)
+bool Wifi::startAp(const char *ssid)
 {
     return WiFi.softAP(ssid);
 }
 
-bool Wifi::startSta(const char* ssid, const char* pass)
+bool Wifi::startSta(const char *ssid, const char *pass)
 {
     return WiFi.begin(ssid, pass) != WL_CONNECT_FAILED;
 }
@@ -101,7 +109,7 @@ bool Wifi::isApActive()
     return (static_cast<uint8_t>(WiFi.getMode()) & static_cast<uint8_t>(WIFI_MODE_AP)) != 0;
 }
 
-void Wifi::getStatus(WifiStatus& status)
+void Wifi::getStatus(WifiStatus &status)
 {
     copyStr(status.staIp, sizeof(status.staIp), WiFi.localIP().toString().c_str());
     copyStr(status.apIp, sizeof(status.apIp), WiFi.softAPIP().toString().c_str());
@@ -127,12 +135,14 @@ bool Wifi::listen(uint16_t port)
 
 bool Wifi::accept()
 {
-    if (!server.hasClient()) return false;
+    if (!server.hasClient()) {
+        return false;
+    }
     conn = server.accept();
     return true;
 }
 
-void WifiClient::begin(const SerialDeviceConfig& conf)
+void WifiClient::begin(const SerialDeviceConfig &conf)
 {
     // noop
 }
@@ -152,7 +162,7 @@ int WifiClient::read()
     return conn.read();
 }
 
-size_t WifiClient::readMany(uint8_t* c, size_t l)
+size_t WifiClient::readMany(uint8_t *c, size_t l)
 {
     const int res = conn.read(c, l);
     return res > 0 ? (size_t)res : 0;
@@ -173,7 +183,7 @@ size_t WifiClient::write(uint8_t c)
     return conn.write(c);
 }
 
-size_t WifiClient::write(const uint8_t* c, size_t l)
+size_t WifiClient::write(const uint8_t *c, size_t l)
 {
     return conn.write(c, l);
 }

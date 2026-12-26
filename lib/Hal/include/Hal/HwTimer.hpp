@@ -9,7 +9,7 @@ class HwTimer
 {
 public:
     // Return true when a higher priority task was woken and a context switch is required on ISR exit.
-    using Callback = bool (*)(void* arg);
+    using Callback = bool (*)(void *arg);
 
     // TODO: operator= which stops the timer
     constexpr explicit HwTimer(uint8_t id = 0)
@@ -17,7 +17,7 @@ public:
     {
     }
 
-    bool begin(uint32_t intervalUs, Callback callback, void* arg = nullptr);
+    bool begin(uint32_t intervalUs, Callback callback, void *arg = nullptr);
     void end();
 
     bool isRunning() const
@@ -27,7 +27,7 @@ public:
 
 private:
     Callback _callback;
-    void* _arg;
+    void *_arg;
     uint32_t _interval;
     uint8_t _id;
     bool _running;

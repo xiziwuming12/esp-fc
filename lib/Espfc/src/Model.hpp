@@ -177,10 +177,11 @@ public:
 
     void setArmingDisabled(ArmingDisabledFlags flag, bool value)
     {
-        if (value)
+        if (value) {
             state.mode.armingDisabledFlags |= flag;
-        else
+        } else {
             state.mode.armingDisabledFlags &= ~flag;
+        }
     }
 
     bool getArmingDisabled(ArmingDisabledFlags flag)
@@ -209,8 +210,12 @@ public:
     {
         size_t count = state.currentMixer.count;
         for (size_t i = 0; i < count; i++) {
-            if (isServoChannel(i)) continue;
-            if (state.output.disarmed[i] != config.output.minCommand) return true;
+            if (isServoChannel(i)) {
+                continue;
+            }
+            if (state.output.disarmed[i] != config.output.minCommand) {
+                return true;
+            }
             // if(state.output.us[i] != config.output.minCommand) return true;
         }
         return false;
@@ -218,8 +223,12 @@ public:
 
     void inline setDebug(DebugMode mode, size_t index, int16_t value)
     {
-        if (index >= 8) return;
-        if (config.debug.mode != mode) return;
+        if (index >= 8) {
+            return;
+        }
+        if (config.debug.mode != mode) {
+            return;
+        }
         state.debug[index] = value;
     }
 
@@ -233,17 +242,21 @@ public:
         }
     }
 
-    Stream::ReadWritable* getSerialStream(SerialFunction sf)
+    Stream::ReadWritable *getSerialStream(SerialFunction sf)
     {
         auto serialIdx = getSerialIndex(sf);
-        if (serialIdx >= 0 && serialIdx < SERIAL_UART_COUNT) return state.serial[serialIdx].stream;
+        if (serialIdx >= 0 && serialIdx < SERIAL_UART_COUNT) {
+            return state.serial[serialIdx].stream;
+        }
         return nullptr;
     }
 
     int getSerialIndex(SerialFunction sf)
     {
         for (size_t i = 0; i < SERIAL_UART_COUNT; i++) {
-            if (config.serial[i].functionMask & sf) return i;
+            if (config.serial[i].functionMask & sf) {
+                return i;
+            }
         }
         return -1;
     }
@@ -252,27 +265,27 @@ public:
     {
         switch (id) {
 #ifdef ESPFC_SERIAL_0
-            case SERIAL_ID_UART_1:
-                return SERIAL_UART_0;
+        case SERIAL_ID_UART_1:
+            return SERIAL_UART_0;
 #endif
 #ifdef ESPFC_SERIAL_1
-            case SERIAL_ID_UART_2:
-                return SERIAL_UART_1;
+        case SERIAL_ID_UART_2:
+            return SERIAL_UART_1;
 #endif
 #ifdef ESPFC_SERIAL_2
-            case SERIAL_ID_UART_3:
-                return SERIAL_UART_2;
+        case SERIAL_ID_UART_3:
+            return SERIAL_UART_2;
 #endif
 #ifdef ESPFC_SERIAL_USB
-            case SERIAL_ID_USB_VCP:
-                return SERIAL_USB;
+        case SERIAL_ID_USB_VCP:
+            return SERIAL_USB;
 #endif
 #ifdef ESPFC_SERIAL_SOFT_0
-            case SERIAL_ID_SOFTSERIAL_1:
-                return SERIAL_SOFT_0;
+        case SERIAL_ID_SOFTSERIAL_1:
+            return SERIAL_SOFT_0;
 #endif
-            default:
-                break;
+        default:
+            break;
         }
         return -1;
     }
@@ -280,7 +293,9 @@ public:
     uint16_t getRssi() const
     {
         size_t channel = config.input.rssiChannel;
-        if (channel < 4 || channel > state.input.channelCount) return 0;
+        if (channel < 4 || channel > state.input.channelCount) {
+            return 0;
+        }
         float value = state.input.ch[channel - 1];
         return std::clamp<uint16_t>(lrintf(Utils::map(value, -1.0f, 1.0f, 0.0f, 1023.0f)), 0, 1023);
     }
@@ -319,7 +334,7 @@ public:
         return state.rebootRequired;
     }
 
-    void calculateSimplifiedPids(const SimplifiedTuningConfig& s, PidConfig out[3]) const
+    void calculateSimplifiedPids(const SimplifiedTuningConfig &s, PidConfig out[3]) const
     {
         // ESP-FC compile-time PID defaults for roll/pitch/yaw (no D-Max on this target)
         static const PidConfig def[3] = {
@@ -327,7 +342,9 @@ public:
             {47, 84, 34, 115},
             {45, 80, 0, 110},
         };
-        if (s.pidsMode == SIMPLIFIED_TUNING_OFF) return;
+        if (s.pidsMode == SIMPLIFIED_TUNING_OFF) {
+            return;
+        }
         const float master = s.masterMultiplier * 0.01f;
         const float pi = s.piGain * 0.01f;
         const float d = s.dGain * 0.01f;
@@ -344,33 +361,41 @@ public:
         }
     }
 
-    void calculateSimplifiedDtermFilters(uint8_t mult, int16_t& lpf1, int16_t& lpf2, int16_t& dynMin,
-                                         int16_t& dynMax) const
+    void calculateSimplifiedDtermFilters(uint8_t mult, int16_t &lpf1, int16_t &lpf2, int16_t &dynMin,
+                                         int16_t &dynMax) const
     {
         if (dynMin) {
             dynMin = std::clamp<int>(SIMPLIFIED_DTERM_LPF1_DYN_MIN_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
             dynMax = std::clamp<int>(SIMPLIFIED_DTERM_LPF1_DYN_MAX_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
         }
-        if (lpf1) lpf1 = std::clamp<int>(SIMPLIFIED_DTERM_LPF1_DYN_MIN_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
-        if (lpf2) lpf2 = std::clamp<int>(SIMPLIFIED_DTERM_LPF2_HZ * mult / 100, 0, SIMPLIFIED_LPF_MAX_HZ);
+        if (lpf1) {
+            lpf1 = std::clamp<int>(SIMPLIFIED_DTERM_LPF1_DYN_MIN_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
+        }
+        if (lpf2) {
+            lpf2 = std::clamp<int>(SIMPLIFIED_DTERM_LPF2_HZ * mult / 100, 0, SIMPLIFIED_LPF_MAX_HZ);
+        }
     }
 
-    void calculateSimplifiedGyroFilters(uint8_t mult, int16_t& lpf1, int16_t& lpf2, int16_t& dynMin,
-                                        int16_t& dynMax) const
+    void calculateSimplifiedGyroFilters(uint8_t mult, int16_t &lpf1, int16_t &lpf2, int16_t &dynMin,
+                                        int16_t &dynMax) const
     {
         if (dynMin) {
             dynMin = std::clamp<int>(SIMPLIFIED_GYRO_LPF1_DYN_MIN_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
             dynMax = std::clamp<int>(SIMPLIFIED_GYRO_LPF1_DYN_MAX_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
         }
-        if (lpf1) lpf1 = std::clamp<int>(SIMPLIFIED_GYRO_LPF1_DYN_MIN_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
-        if (lpf2) lpf2 = std::clamp<int>(SIMPLIFIED_GYRO_LPF2_HZ * mult / 100, 0, SIMPLIFIED_LPF_MAX_HZ);
+        if (lpf1) {
+            lpf1 = std::clamp<int>(SIMPLIFIED_GYRO_LPF1_DYN_MIN_HZ * mult / 100, 0, SIMPLIFIED_DYN_LPF_MAX_HZ);
+        }
+        if (lpf2) {
+            lpf2 = std::clamp<int>(SIMPLIFIED_GYRO_LPF2_HZ * mult / 100, 0, SIMPLIFIED_LPF_MAX_HZ);
+        }
     }
 
     std::tuple<bool, bool, bool> validateSimplifiedTuning() const
     {
-        const auto& s = config.simplifiedTuning;
+        const auto &s = config.simplifiedTuning;
 
-        const auto& pids = config.pid;
+        const auto &pids = config.pid;
         PidConfig tmp[3] = {pids[0], pids[1], pids[2]};
 
         calculateSimplifiedPids(s, tmp);
@@ -378,21 +403,25 @@ public:
                      tmp[1].P == pids[1].P && tmp[1].I == pids[1].I && tmp[1].D == pids[1].D && tmp[1].F == pids[1].F &&
                      tmp[2].P == pids[2].P && tmp[2].I == pids[2].I && tmp[2].D == pids[2].D && tmp[2].F == pids[2].F;
 
-        const auto& gyro = config.gyro;
+        const auto &gyro = config.gyro;
         int16_t glpf1 = gyro.filter.freq;
         int16_t glpf2 = gyro.filter2.freq;
         int16_t gmin = gyro.dynLpfFilter.cutoff;
         int16_t gmax = gyro.dynLpfFilter.freq;
-        if (s.gyroFilter) calculateSimplifiedGyroFilters(s.gyroFilterMultiplier, glpf1, glpf2, gmin, gmax);
+        if (s.gyroFilter) {
+            calculateSimplifiedGyroFilters(s.gyroFilterMultiplier, glpf1, glpf2, gmin, gmax);
+        }
         bool gyroOk = glpf1 == gyro.filter.freq && glpf2 == gyro.filter2.freq && gmin == gyro.dynLpfFilter.cutoff &&
                       gmax == gyro.dynLpfFilter.freq;
 
-        const auto& dterm = config.dterm;
+        const auto &dterm = config.dterm;
         int16_t dlpf1 = dterm.filter.freq;
         int16_t dlpf2 = dterm.filter2.freq;
         int16_t dmin = dterm.dynLpfFilter.cutoff;
         int16_t dmax = dterm.dynLpfFilter.freq;
-        if (s.dtermFilter) calculateSimplifiedDtermFilters(s.dtermFilterMultiplier, dlpf1, dlpf2, dmin, dmax);
+        if (s.dtermFilter) {
+            calculateSimplifiedDtermFilters(s.dtermFilterMultiplier, dlpf1, dlpf2, dmin, dmax);
+        }
         bool dtermOk = dlpf1 == dterm.filter.freq && dlpf2 == dterm.filter2.freq && dmin == dterm.dynLpfFilter.cutoff &&
                        dmax == dterm.dynLpfFilter.freq;
 
@@ -449,36 +478,36 @@ public:
         config.output.protocol = Hal::EscDriver::sanitizeProtocol(config.output.protocol);
 
         switch (config.output.protocol) {
-            case Hal::ESC_PROTOCOL_BRUSHED:
-                config.output.async = true;
-                break;
-            case Hal::ESC_PROTOCOL_DSHOT150:
-            case Hal::ESC_PROTOCOL_DSHOT300:
-            case Hal::ESC_PROTOCOL_DSHOT600:
-            case Hal::ESC_PROTOCOL_PROSHOT:
-                config.output.async = false;
-                break;
+        case Hal::ESC_PROTOCOL_BRUSHED:
+            config.output.async = true;
+            break;
+        case Hal::ESC_PROTOCOL_DSHOT150:
+        case Hal::ESC_PROTOCOL_DSHOT300:
+        case Hal::ESC_PROTOCOL_DSHOT600:
+        case Hal::ESC_PROTOCOL_PROSHOT:
+            config.output.async = false;
+            break;
         }
 
         if (config.output.async) {
             // for async limit pwm rate
             switch (config.output.protocol) {
-                case Hal::ESC_PROTOCOL_PWM:
-                    config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 480);
-                    break;
-                case Hal::ESC_PROTOCOL_ONESHOT125:
-                    config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 2000);
-                    break;
-                case Hal::ESC_PROTOCOL_ONESHOT42:
-                    config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 4000);
-                    break;
-                case Hal::ESC_PROTOCOL_BRUSHED:
-                case Hal::ESC_PROTOCOL_MULTISHOT:
-                    config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 8000);
-                    break;
-                default:
-                    config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 2000);
-                    break;
+            case Hal::ESC_PROTOCOL_PWM:
+                config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 480);
+                break;
+            case Hal::ESC_PROTOCOL_ONESHOT125:
+                config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 2000);
+                break;
+            case Hal::ESC_PROTOCOL_ONESHOT42:
+                config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 4000);
+                break;
+            case Hal::ESC_PROTOCOL_BRUSHED:
+            case Hal::ESC_PROTOCOL_MULTISHOT:
+                config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 8000);
+                break;
+            default:
+                config.output.rate = std::clamp<int16_t>(config.output.rate, 50, 2000);
+                break;
             }
         } else {
             // for synced and standard PWM limit loop rate and pwm pulse width
@@ -541,7 +570,9 @@ public:
 
         for (size_t i = 0; i < INPUT_CHANNELS; i++) {
             const int8_t map = config.input.channel[i].map;
-            if (map < 0 || (size_t)map >= INPUT_CHANNELS) config.input.channel[i].map = i;
+            if (map < 0 || (size_t)map >= INPUT_CHANNELS) {
+                config.input.channel[i].map = i;
+            }
         }
     }
 
@@ -610,34 +641,36 @@ public:
     void logStorageResult()
     {
         switch (_storageResult) {
-            case STORAGE_LOAD_SUCCESS:
-                logger.info().logln("EEPROM load ok");
-                break;
-            case STORAGE_SAVE_SUCCESS:
-                logger.info().logln("EEPROM save ok");
-                break;
-            case STORAGE_SAVE_ERROR:
-                logger.err().logln("EEPROM save failed");
-                break;
-            case STORAGE_ERR_BAD_MAGIC:
-                logger.err().logln("EEPROM wrong magic");
-                break;
-            case STORAGE_ERR_BAD_VERSION:
-                logger.err().logln("EEPROM wrong version");
-                break;
-            case STORAGE_ERR_BAD_SIZE:
-                logger.err().logln("EEPROM wrong size");
-                break;
-            case STORAGE_NONE:
-            default:
-                logger.err().logln("EEPROM uninitialized");
-                break;
+        case STORAGE_LOAD_SUCCESS:
+            logger.info().logln("EEPROM load ok");
+            break;
+        case STORAGE_SAVE_SUCCESS:
+            logger.info().logln("EEPROM save ok");
+            break;
+        case STORAGE_SAVE_ERROR:
+            logger.err().logln("EEPROM save failed");
+            break;
+        case STORAGE_ERR_BAD_MAGIC:
+            logger.err().logln("EEPROM wrong magic");
+            break;
+        case STORAGE_ERR_BAD_VERSION:
+            logger.err().logln("EEPROM wrong version");
+            break;
+        case STORAGE_ERR_BAD_SIZE:
+            logger.err().logln("EEPROM wrong size");
+            break;
+        case STORAGE_NONE:
+        default:
+            logger.err().logln("EEPROM uninitialized");
+            break;
         }
     }
 
     void notifyConfigChange(ModelChangeEvent event)
     {
-        if (_onConfigChange) _onConfigChange(event);
+        if (_onConfigChange) {
+            _onConfigChange(event);
+        }
     }
 
     void setConfigChangeListener(std::function<void(ModelChangeEvent)> listener)

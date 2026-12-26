@@ -112,16 +112,18 @@ enum
 
 } // namespace
 
-int GyroBMI160::begin(Hal::BusDevice* bus)
+int GyroBMI160::begin(Hal::BusDevice *bus)
 {
     return begin(bus, BMI160_ADDRESS_FIRST) ? 1 : begin(bus, BMI160_ADDRESS_SECOND) ? 1 : 0;
 }
 
-int GyroBMI160::begin(Hal::BusDevice* bus, uint8_t addr)
+int GyroBMI160::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
     // reset device
     _bus->writeByte(_addr, BMI160_RA_CMD, BMI160_CMD_SOFT_RESET);
@@ -190,11 +192,13 @@ GyroDeviceType GyroBMI160::getType() const
     return GYRO_BMI160;
 }
 
-int FAST_CODE_ATTR GyroBMI160::readGyro(VectorInt16& v)
+int FAST_CODE_ATTR GyroBMI160::readGyro(VectorInt16 &v)
 {
     uint8_t buffer[6] = {};
 
-    if (_bus->readFast(_addr, BMI160_RA_GYRO_X_L, 6, buffer) != 6) return 0;
+    if (_bus->readFast(_addr, BMI160_RA_GYRO_X_L, 6, buffer) != 6) {
+        return 0;
+    }
 
     v.x = (((int16_t)buffer[1]) << 8) | buffer[0];
     v.y = (((int16_t)buffer[3]) << 8) | buffer[2];
@@ -203,11 +207,13 @@ int FAST_CODE_ATTR GyroBMI160::readGyro(VectorInt16& v)
     return 1;
 }
 
-int GyroBMI160::readAccel(VectorInt16& v)
+int GyroBMI160::readAccel(VectorInt16 &v)
 {
     uint8_t buffer[6] = {};
 
-    if (_bus->readFast(_addr, BMI160_RA_ACCEL_X_L, 6, buffer) != 6) return 0;
+    if (_bus->readFast(_addr, BMI160_RA_ACCEL_X_L, 6, buffer) != 6) {
+        return 0;
+    }
 
     v.x = (((int16_t)buffer[1]) << 8) | buffer[0];
     v.y = (((int16_t)buffer[3]) << 8) | buffer[2];
@@ -228,7 +234,9 @@ void GyroBMI160::setRate(int rate) {}
 bool GyroBMI160::testConnection()
 {
     uint8_t whoami = 0;
-    if (_bus->readByte(_addr, BMI160_RA_CHIP_ID, &whoami) != 1) return false;
+    if (_bus->readByte(_addr, BMI160_RA_CHIP_ID, &whoami) != 1) {
+        return false;
+    }
     setChipId(whoami);
     return whoami == BMI160_CHIP_ID_DEFAULT_VALUE;
 }

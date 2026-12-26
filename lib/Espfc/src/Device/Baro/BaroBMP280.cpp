@@ -34,18 +34,20 @@
 
 namespace Espfc::Device::Baro {
 
-int BaroBMP280::begin(Hal::BusDevice* bus)
+int BaroBMP280::begin(Hal::BusDevice *bus)
 {
     return begin(bus, BMP280_ADDRESS_FIRST) ? 1 : begin(bus, BMP280_ADDRESS_SECOND) ? 1 : 0;
 }
 
-int BaroBMP280::begin(Hal::BusDevice* bus, uint8_t addr)
+int BaroBMP280::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
-    _bus->read(_addr, BMP280_CALIB_REG, sizeof(CalibrationData), (uint8_t*)&_cal); // read callibration
+    _bus->read(_addr, BMP280_CALIB_REG, sizeof(CalibrationData), (uint8_t *)&_cal); // read callibration
 
     writeReg(BMP280_RESET_REG, BMP280_RESET_VAL); // device reset
     delay(2);
@@ -117,30 +119,36 @@ void BaroBMP280::setMode(BaroDeviceMode mode)
 int BaroBMP280::getDelay(BaroDeviceMode mode) const
 {
     switch (mode) {
-        case BARO_MODE_TEMP:
-            return 0;
-        default:
-            // return 5500; // if sapling X1
-            // return 7500; // if sampling X2
-            // return 11500;  // if sampling X4
-            return 19500; // if sampling X8
-                          // return 37500;  // if sampling X16
+    case BARO_MODE_TEMP:
+        return 0;
+    default:
+        // return 5500; // if sapling X1
+        // return 7500; // if sampling X2
+        // return 11500;  // if sampling X4
+        return 19500; // if sampling X8
+                      // return 37500;  // if sampling X16
     }
 }
 
 bool BaroBMP280::testConnection()
 {
     uint8_t whoami = 0;
-    if (_bus->read(_addr, BMP280_WHOAMI_REG, 1, &whoami) != 1) return false;
+    if (_bus->read(_addr, BMP280_WHOAMI_REG, 1, &whoami) != 1) {
+        return false;
+    }
     setChipId(whoami);
-    if (whoami != BMP280_WHOAMI_ID) return false;
+    if (whoami != BMP280_WHOAMI_ID) {
+        return false;
+    }
     return true;
 }
 
 void BaroBMP280::readMesurment()
 {
     uint8_t buffer[6] = {};
-    if (_bus->readFast(_addr, BMP280_PRESSURE_REG, 6, buffer) != 6) return;
+    if (_bus->readFast(_addr, BMP280_PRESSURE_REG, 6, buffer) != 6) {
+        return;
+    }
 
     _raw_pressure = buffer[2] | (buffer[1] << 8) | (buffer[0] << 16);
     _raw_temp = buffer[5] | (buffer[4] << 8) | (buffer[3] << 16);

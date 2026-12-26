@@ -65,16 +65,18 @@
 
 namespace Espfc::Device::Mag {
 
-int MagHMC5883L::begin(Hal::BusDevice* bus)
+int MagHMC5883L::begin(Hal::BusDevice *bus)
 {
     return begin(bus, HMC5883L_DEFAULT_ADDRESS);
 }
 
-int MagHMC5883L::begin(Hal::BusDevice* bus, uint8_t addr)
+int MagHMC5883L::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
     setMode(HMC5883L_MODE_CONTINUOUS);
     setSampleAveraging(HMC5883L_AVERAGING_1);
@@ -87,7 +89,7 @@ int MagHMC5883L::begin(Hal::BusDevice* bus, uint8_t addr)
     return 1;
 }
 
-int MagHMC5883L::readMag(VectorInt16& v)
+int MagHMC5883L::readMag(VectorInt16 &v)
 {
     uint8_t buffer[6] = {};
     auto result = _bus->readFast(_addr, HMC5883L_RA_DATAX_H, 6, buffer);
@@ -105,7 +107,7 @@ int MagHMC5883L::readMag(VectorInt16& v)
     return result == 6 ? 1 : 0;
 }
 
-const VectorFloat MagHMC5883L::convert(const VectorInt16& v) const
+const VectorFloat MagHMC5883L::convert(const VectorInt16 &v) const
 {
     const float scale = 1.f / 1090.f;
     return VectorFloat{v} * scale;
@@ -156,7 +158,9 @@ void MagHMC5883L::setGain(uint8_t gain)
 bool MagHMC5883L::testConnection()
 {
     uint8_t buffer[3] = {};
-    if (_bus->read(_addr, HMC5883L_RA_ID_A, 3, buffer) != 3) return false;
+    if (_bus->read(_addr, HMC5883L_RA_ID_A, 3, buffer) != 3) {
+        return false;
+    }
     setChipId(buffer[0]);
     return buffer[0] == 'H' && buffer[1] == '4' && buffer[2] == '3';
 }

@@ -117,7 +117,7 @@ void test_storage_load_bad_size()
     TEST_ASSERT_EQUAL_INT(STORAGE_ERR_BAD_SIZE, storage.load(config));
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_config_storage_size);

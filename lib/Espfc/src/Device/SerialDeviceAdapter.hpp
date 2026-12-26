@@ -1,5 +1,4 @@
-#ifndef _ESPFC_SERIAL_DEVICE_ADAPTER_H_
-#define _ESPFC_SERIAL_DEVICE_ADAPTER_H_
+#pragma once
 
 #include "Hal/Serial.hpp"
 #include "Stream/ReadWritable.hpp"
@@ -9,8 +8,8 @@ template<typename T>
 class SerialDeviceAdapter : public Stream::ReadWritable
 {
 public:
-    SerialDeviceAdapter(T& dev): _dev(dev) {}
-    void begin(const Hal::SerialDeviceConfig& conf) override
+    SerialDeviceAdapter(T &dev): _dev(dev) {}
+    void begin(const Hal::SerialDeviceConfig &conf) override
     {
         _dev.begin(conf);
     }
@@ -30,7 +29,7 @@ public:
         return _dev.read();
     }
 
-    size_t readMany(uint8_t* c, size_t l) override
+    size_t readMany(uint8_t *c, size_t l) override
     {
         return _dev.readMany(c, l);
     }
@@ -50,7 +49,7 @@ public:
         return _dev.write(c);
     }
 
-    size_t write(const uint8_t* c, size_t l) override
+    size_t write(const uint8_t *c, size_t l) override
     {
         return _dev.write(c, l);
     }
@@ -66,9 +65,7 @@ public:
     }
 
 private:
-    T& _dev;
+    T &_dev;
 };
 
 } // namespace Espfc::Device
-
-#endif

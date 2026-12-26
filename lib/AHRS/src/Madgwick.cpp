@@ -9,10 +9,10 @@
 // provided under the GNU General Public Licence unless an alternative licence
 // is provided in source."
 //
-// Date			Author          Notes
-// 29/09/2011	SOH Madgwick    Initial release
-// 02/10/2011	SOH Madgwick	Optimised for reduced CPU load
-// 19/02/2012	SOH Madgwick	Magnetometer measurement is normalised
+// Date            Author          Notes
+// 29/09/2011    SOH Madgwick    Initial release
+// 02/10/2011    SOH Madgwick    Optimised for reduced CPU load
+// 19/02/2012    SOH Madgwick    Magnetometer measurement is normalised
 //
 //=============================================================================================
 

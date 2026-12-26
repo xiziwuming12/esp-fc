@@ -5,13 +5,12 @@
 // Madgwick's implementation of Mayhony's AHRS algorithm.
 // See: http://www.x-io.co.uk/open-source-imu-and-ahrs-algorithms/
 //
-// Date			Author			Notes
-// 29/09/2011	SOH Madgwick    Initial release
-// 02/10/2011	SOH Madgwick	Optimised for reduced CPU load
+// Date            Author            Notes
+// 29/09/2011    SOH Madgwick    Initial release
+// 02/10/2011    SOH Madgwick    Optimised for reduced CPU load
 //
 //=============================================================================================
-#ifndef Mahony_h
-#define Mahony_h
+#pragma once
 
 #include "helper_3dmath.hpp"
 
@@ -68,5 +67,3 @@ public:
         return {roll, pitch, yaw};
     }
 };
-
-#endif

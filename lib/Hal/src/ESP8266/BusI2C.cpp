@@ -10,7 +10,7 @@ namespace {
 // EspTwoWire keeps its state in static members, so only single instance is usable
 static EspTwoWire i2c0;
 
-EspTwoWire& getI2C(size_t index)
+EspTwoWire &getI2C(size_t index)
 {
     (void)index;
     return i2c0;
@@ -22,13 +22,13 @@ Hal::BusI2C busI2C0(0);
 
 namespace Hal {
 
-BusI2C* getBusI2C(size_t index)
+BusI2C *getBusI2C(size_t index)
 {
     switch (index) {
-        case 0:
-            return &busI2C0;
-        default:
-            return nullptr;
+    case 0:
+        return &busI2C0;
+    default:
+        return nullptr;
     }
 }
 
@@ -41,25 +41,27 @@ BusType BusI2C::getType() const
 
 int BusI2C::begin(int sda, int scl, uint32_t speed)
 {
-    if (sda == -1 || scl == -1) return 0;
+    if (sda == -1 || scl == -1) {
+        return 0;
+    }
 
-    auto& dev = getI2C(_index);
+    auto &dev = getI2C(_index);
     dev.begin(sda, scl, speed);
 
     return 1;
 }
 
-int8_t IRAM_ATTR BusI2C::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t IRAM_ATTR BusI2C::readFast(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     return read(devAddr, regAddr, length, data);
 }
 
-int8_t IRAM_ATTR BusI2C::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data)
+int8_t IRAM_ATTR BusI2C::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data)
 {
     int8_t count = 0;
     uint32_t t1 = millis();
 
-    auto& dev = getI2C(_index);
+    auto &dev = getI2C(_index);
 
     dev.beginTransmission(devAddr);
     dev.write(regAddr);
@@ -70,16 +72,20 @@ int8_t IRAM_ATTR BusI2C::read(uint8_t devAddr, uint8_t regAddr, uint8_t length, 
         data[count] = dev.read();
     }
 
-    if (_timeout > 0 && millis() - t1 >= _timeout && count < length) count = -1; // timeout
+    if (_timeout > 0 && millis() - t1 >= _timeout && count < length) {
+        count = -1; // timeout
+    }
 
-    if (onError && count != length) onError();
+    if (onError && count != length) {
+        onError();
+    }
 
     return count;
 }
 
-bool IRAM_ATTR BusI2C::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t* data)
+bool IRAM_ATTR BusI2C::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, const uint8_t *data)
 {
-    auto& dev = getI2C(_index);
+    auto &dev = getI2C(_index);
 
     dev.beginTransmission(devAddr);
     dev.write((uint8_t)regAddr); // send address
@@ -88,7 +94,9 @@ bool IRAM_ATTR BusI2C::write(uint8_t devAddr, uint8_t regAddr, uint8_t length, c
     }
     uint8_t status = dev.endTransmission();
 
-    if (onError && status != 0) onError();
+    if (onError && status != 0) {
+        onError();
+    }
 
     return status == 0;
 }

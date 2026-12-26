@@ -9,7 +9,7 @@ namespace Espfc::Control {
 class Altitude
 {
 public:
-    Altitude(Model& model): _model(model) {}
+    Altitude(Model &model): _model(model) {}
 
     int begin()
     {
@@ -24,13 +24,13 @@ public:
     int reload(ModelChangeEvent event)
     {
         switch (event) {
-            case MODEL_CHANGE_FILTER:
-                _altitudeFilter.begin(FilterConfig(FILTER_PT3, 5), _model.state.accel.timer.rate);
-                _varioFilter.begin(FilterConfig(FILTER_PT3, 5), _model.state.accel.timer.rate);
-                _varioFusion.begin(_model.state.accel.timer.rate, _model.config.altHold.baroTau * 0.1f);
-                break;
-            default:
-                break;
+        case MODEL_CHANGE_FILTER:
+            _altitudeFilter.begin(FilterConfig(FILTER_PT3, 5), _model.state.accel.timer.rate);
+            _varioFilter.begin(FilterConfig(FILTER_PT3, 5), _model.state.accel.timer.rate);
+            _varioFusion.begin(_model.state.accel.timer.rate, _model.config.altHold.baroTau * 0.1f);
+            break;
+        default:
+            break;
         }
         return 1;
     }
@@ -61,7 +61,7 @@ public:
     }
 
 private:
-    Model& _model;
+    Model &_model;
     Utils::Filter _altitudeFilter;
     Utils::Filter _varioFilter;
     Complementary _varioFusion;

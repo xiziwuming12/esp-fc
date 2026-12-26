@@ -15,7 +15,7 @@ enum BuzzerPlayStatus
 class Buzzer
 {
 public:
-    Buzzer(Model& model);
+    Buzzer(Model &model);
     int begin();
     int update();
 
@@ -24,13 +24,13 @@ private:
     void _write(bool v);
     void _delay(int time);
 
-    static const uint8_t** schemes();
+    static const uint8_t **schemes();
 
-    Model& _model;
+    Model &_model;
 
     BuzzerPlayStatus _status;
     uint32_t _wait;
-    const uint8_t* _scheme;
+    const uint8_t *_scheme;
     BuzzerEvent _e;
 };
 

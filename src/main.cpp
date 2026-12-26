@@ -21,12 +21,12 @@ using Hal::Task;
 
 Task::Handle gyroTaskHandle = nullptr;
 
-bool ISR_CODE_ATTR gyroTimerIsr(void* args)
+bool ISR_CODE_ATTR gyroTimerIsr(void *args)
 {
     return Task::notifyFromIsr(gyroTaskHandle);
 }
 
-void gyroTask(void* pvParameters)
+void gyroTask(void *pvParameters)
 {
     gyroTaskHandle = Task::currentHandle();
     espfc.begin();
@@ -37,7 +37,7 @@ void gyroTask(void* pvParameters)
     }
 }
 
-void pidTask(void* pvParameters)
+void pidTask(void *pvParameters)
 {
     while (true) {
         espfc.updateOther();

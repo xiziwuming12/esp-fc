@@ -21,7 +21,7 @@ class Wireless : public Hal::WifiListener
     };
 
 public:
-    Wireless(Model& model);
+    Wireless(Model &model);
 
     int begin();
     int update();
@@ -30,18 +30,18 @@ public:
     int connect();
 
     // stream the MSP port talks to: mux of whichever transports are up
-    Stream::ReadWritable* stream()
+    Stream::ReadWritable *stream()
     {
         return &_mux;
     }
 
-    void onStaConnected(const char* ssid, int channel) override;
-    void onStaGotIp(const char* ip) override;
+    void onStaConnected(const char *ssid, int channel) override;
+    void onStaGotIp(const char *ip) override;
     void onStaDisconnected() override;
-    void onApStaConnected(const uint8_t* mac) override;
+    void onApStaConnected(const uint8_t *mac) override;
 
 private:
-    Model& _model;
+    Model &_model;
     Status _status;
     Device::SerialDeviceAdapter<Hal::WifiClient> _adapter;
 #ifdef ESPFC_BT

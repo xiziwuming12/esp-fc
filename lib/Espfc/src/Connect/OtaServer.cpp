@@ -19,12 +19,12 @@ namespace Espfc::Connect {
 
 namespace {
 
-WebServer* server = nullptr;
+WebServer *server = nullptr;
 bool active = false;
 bool done = false;
 bool failed = false;
 bool headerChecked = false;
-const char* failReason = nullptr;
+const char *failReason = nullptr;
 uint32_t rebootAt = 0;
 // chunked upload session: keeps the ota handle open across http requests, so a
 // dropped connection resumes from the last accepted offset instead of restarting
@@ -43,13 +43,16 @@ bool otaKeyLoaded = false;
 
 void loadOtaKey()
 {
-    if (otaKeyLoaded) return;
+    if (otaKeyLoaded) {
+        return;
+    }
     nvs_handle_t nvs;
     size_t len = OTA_KEY_LEN;
     if (nvs_open("espfc", NVS_READWRITE, &nvs) == ESP_OK) {
         if (nvs_get_blob(nvs, "ota_key", otaKey, &len) != ESP_OK || len != OTA_KEY_LEN) {
-            for (size_t i = 0; i < OTA_KEY_LEN; i++)
+            for (size_t i = 0; i < OTA_KEY_LEN; i++) {
                 otaKey[i] = static_cast<uint8_t>(esp_random());
+            }
             nvs_set_blob(nvs, "ota_key", otaKey, OTA_KEY_LEN);
             nvs_commit(nvs);
         }
@@ -58,7 +61,7 @@ void loadOtaKey()
     otaKeyLoaded = true;
 }
 
-void otaKeyHex(char* out)
+void otaKeyHex(char *out)
 {
     loadOtaKey();
     constexpr char digits[] = "0123456789abcdef";
@@ -72,14 +75,19 @@ void otaKeyHex(char* out)
 // constant time hex compare, no early exit on the first mismatching digit
 bool authorized()
 {
-    if (!server->hasHeader("X-Espfc-Token")) return false;
+    if (!server->hasHeader("X-Espfc-Token")) {
+        return false;
+    }
     const String token = server->header("X-Espfc-Token");
     char expected[2 * OTA_KEY_LEN + 1];
     otaKeyHex(expected);
-    if (token.length() != 2 * OTA_KEY_LEN) return false;
+    if (token.length() != 2 * OTA_KEY_LEN) {
+        return false;
+    }
     uint8_t diff = 0;
-    for (size_t i = 0; i < 2 * OTA_KEY_LEN; i++)
+    for (size_t i = 0; i < 2 * OTA_KEY_LEN; i++) {
         diff |= static_cast<uint8_t>(token[i] ^ expected[i]);
+    }
     return diff == 0;
 }
 
@@ -131,20 +139,20 @@ x.onerror=()=>{o.textContent='transfer error, retry';b.disabled=false;};
 x.send(d);};
 </script></body></html>)HTML";
 
-void sendText(int code, const char* text)
+void sendText(int code, const char *text)
 {
     server->send(code, "text/plain", text);
 }
 
-const char* slotLabel(const esp_partition_t* p)
+const char *slotLabel(const esp_partition_t *p)
 {
     return p ? p->label : "-";
 }
 
 void page()
 {
-    const esp_partition_t* running = esp_ota_get_running_partition();
-    const esp_partition_t* next = esp_ota_get_next_update_partition(nullptr);
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    const esp_partition_t *next = esp_ota_get_next_update_partition(nullptr);
     slotSize = next ? next->size : 0u;
 
     String html;
@@ -162,13 +170,17 @@ void page()
     html += F("<tr><td class=k>running</td><td>");
     html += slotLabel(running);
     html += ' ';
-    if (running) html += String(running->address, HEX);
+    if (running) {
+        html += String(running->address, HEX);
+    }
     html += F("</td></tr>");
 
     html += F("<tr><td class=k>target</td><td>");
     html += slotLabel(next);
     html += ' ';
-    if (next) html += String(next->address, HEX);
+    if (next) {
+        html += String(next->address, HEX);
+    }
     html += F("</td></tr>");
 
     html += F("<tr><td class=k>slot size</td><td>");
@@ -180,7 +192,7 @@ void page()
 }
 
 // record the reason here, the http reply is sent once from onDone
-void fail(const char* why)
+void fail(const char *why)
 {
     failed = true;
     failReason = why;
@@ -189,7 +201,7 @@ void fail(const char* why)
 
 void onUpload()
 {
-    HTTPUpload& up = server->upload();
+    HTTPUpload &up = server->upload();
 
     if (up.status == UPLOAD_FILE_START) {
         if (!authorized()) {
@@ -201,7 +213,7 @@ void onUpload()
         done = false;
         headerChecked = false;
 
-        const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+        const esp_partition_t *target = esp_ota_get_next_update_partition(nullptr);
         slotSize = target ? target->size : 0u;
         if (!slotSize) {
             fail("ERR no ota slot");
@@ -275,7 +287,7 @@ void beginHandler()
     }
     const size_t total = server->arg("total").toInt();
     const size_t offset = server->arg("offset").toInt();
-    const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+    const esp_partition_t *target = esp_ota_get_next_update_partition(nullptr);
     if (!target || !total || total > target->size) {
         sendText(400, "ERR bad size");
         return;
@@ -301,9 +313,13 @@ void beginHandler()
 
 void chunkUpload()
 {
-    HTTPUpload& up = server->upload();
-    if (!otaHandle) return;
-    if (up.status == UPLOAD_FILE_START) return;
+    HTTPUpload &up = server->upload();
+    if (!otaHandle) {
+        return;
+    }
+    if (up.status == UPLOAD_FILE_START) {
+        return;
+    }
     if (up.status == UPLOAD_FILE_WRITE) {
         if (esp_ota_write(otaHandle, up.buf, up.currentSize) != ESP_OK) {
             esp_ota_abort(otaHandle);
@@ -344,7 +360,7 @@ void endHandler()
         sendText(500, "ERR ota end");
         return;
     }
-    const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
+    const esp_partition_t *target = esp_ota_get_next_update_partition(nullptr);
     if (!target || esp_ota_set_boot_partition(target) != ESP_OK) {
         otaHandle = 0;
         sendText(500, "ERR set boot");
@@ -358,10 +374,12 @@ void endHandler()
 
 } // namespace
 
-void OtaServer::authToken(char* out, size_t len)
+void OtaServer::authToken(char *out, size_t len)
 {
     if (len < 2 * OTA_KEY_LEN + 1) {
-        if (len) out[0] = 0;
+        if (len) {
+            out[0] = 0;
+        }
         return;
     }
     otaKeyHex(out);
@@ -369,8 +387,12 @@ void OtaServer::authToken(char* out, size_t len)
 
 int OtaServer::start()
 {
-    if (active) return 1;
-    if (server) return 0;
+    if (active) {
+        return 1;
+    }
+    if (server) {
+        return 0;
+    }
 
     WiFi.mode(WIFI_AP);
     WiFi.softAP("ESPFC-AIO-OTA");
@@ -396,7 +418,9 @@ bool OtaServer::isActive()
 
 int OtaServer::update()
 {
-    if (!active) return 0;
+    if (!active) {
+        return 0;
+    }
     server->handleClient();
     if (done && rebootAt && millis() > rebootAt) {
         rebootAt = 0;

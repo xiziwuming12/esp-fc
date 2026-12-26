@@ -62,16 +62,18 @@
 
 namespace Espfc::Device::Gyro {
 
-int GyroLSM6DSO::begin(Hal::BusDevice* bus)
+int GyroLSM6DSO::begin(Hal::BusDevice *bus)
 {
     return begin(bus, LSM6DSOX_ADDRESS_FIRST) ? 1 : begin(bus, LSM6DSOX_ADDRESS_SECOND) ? 1 : 0;
 }
 
-int GyroLSM6DSO::begin(Hal::BusDevice* bus, uint8_t addr)
+int GyroLSM6DSO::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
     // reset device
     _bus->writeMask(_addr, LSM6DSO_REG_CTRL3_C, LSM6DSO_MASK_CTRL3_C_RESET, 1);
@@ -112,11 +114,13 @@ GyroDeviceType GyroLSM6DSO::getType() const
     return GYRO_LSM6DSO;
 }
 
-int FAST_CODE_ATTR GyroLSM6DSO::readGyro(VectorInt16& v)
+int FAST_CODE_ATTR GyroLSM6DSO::readGyro(VectorInt16 &v)
 {
     int16_t buffer[3] = {};
 
-    if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_G, 6, (uint8_t*)buffer) != 6) return 0;
+    if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_G, 6, (uint8_t *)buffer) != 6) {
+        return 0;
+    }
 
     v.x = buffer[0];
     v.y = buffer[1];
@@ -125,11 +129,13 @@ int FAST_CODE_ATTR GyroLSM6DSO::readGyro(VectorInt16& v)
     return 1;
 }
 
-int GyroLSM6DSO::readAccel(VectorInt16& v)
+int GyroLSM6DSO::readAccel(VectorInt16 &v)
 {
     int16_t buffer[3] = {};
 
-    if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_XL, 6, (uint8_t*)buffer) != 6) return 0;
+    if (_bus->readFast(_addr, LSM6DSO_REG_OUTX_L_XL, 6, (uint8_t *)buffer) != 6) {
+        return 0;
+    }
 
     v.x = buffer[0];
     v.y = buffer[1];
@@ -150,7 +156,9 @@ void GyroLSM6DSO::setRate(int rate) {}
 bool GyroLSM6DSO::testConnection()
 {
     uint8_t whoami = 0;
-    if (_bus->readByte(_addr, LSM6DSO_REG_WHO_AM_I, &whoami) != 1) return false;
+    if (_bus->readByte(_addr, LSM6DSO_REG_WHO_AM_I, &whoami) != 1) {
+        return false;
+    }
     setChipId(whoami);
     return whoami == 0x6C || whoami == 0x69;
 }

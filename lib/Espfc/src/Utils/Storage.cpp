@@ -9,9 +9,11 @@ int Storage::begin()
     return _initialized;
 }
 
-StorageResult Storage::load(ModelConfig& config) const
+StorageResult Storage::load(ModelConfig &config) const
 {
-    if (!_initialized) return STORAGE_NONE;
+    if (!_initialized) {
+        return STORAGE_NONE;
+    }
 
     size_t addr = 0;
     uint8_t magic = _storage.readByte(addr++);
@@ -31,13 +33,15 @@ StorageResult Storage::load(ModelConfig& config) const
         return STORAGE_ERR_BAD_SIZE;
     }
 
-    _storage.read(addr, reinterpret_cast<uint8_t*>(&config), sizeof(ModelConfig));
+    _storage.read(addr, reinterpret_cast<uint8_t *>(&config), sizeof(ModelConfig));
     return STORAGE_LOAD_SUCCESS;
 }
 
-StorageResult Storage::save(const ModelConfig& config)
+StorageResult Storage::save(const ModelConfig &config)
 {
-    if (!_initialized) return STORAGE_SAVE_ERROR;
+    if (!_initialized) {
+        return STORAGE_SAVE_ERROR;
+    }
 
     size_t addr = 0;
     uint16_t size = sizeof(ModelConfig);
@@ -45,9 +49,11 @@ StorageResult Storage::save(const ModelConfig& config)
     _storage.writeByte(addr++, EEPROM_VERSION);
     _storage.writeByte(addr++, size & 0xFF);
     _storage.writeByte(addr++, (size >> 8) & 0xFF);
-    _storage.write(addr, reinterpret_cast<const uint8_t*>(&config), sizeof(ModelConfig));
+    _storage.write(addr, reinterpret_cast<const uint8_t *>(&config), sizeof(ModelConfig));
     bool ok = _storage.commit();
-    if (!ok) return STORAGE_SAVE_ERROR;
+    if (!ok) {
+        return STORAGE_SAVE_ERROR;
+    }
     return STORAGE_SAVE_SUCCESS;
 }
 

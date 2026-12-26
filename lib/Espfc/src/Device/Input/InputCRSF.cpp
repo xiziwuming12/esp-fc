@@ -9,19 +9,21 @@ using namespace Espfc::Rc;
 
 InputCRSF::InputCRSF(): _serial(nullptr), _telemetry(nullptr), _state(CRSF_ADDR), _idx(0), _new_data(false) {}
 
-int InputCRSF::begin(Stream::ReadWritable* serial, TelemetryManager* telemetry)
+int InputCRSF::begin(Stream::ReadWritable *serial, TelemetryManager *telemetry)
 {
     _serial = serial;
     _telemetry = telemetry;
     _telemetry_next = micros() + TELEMETRY_INTERVAL;
-    std::fill_n((uint8_t*)&_frame, sizeof(_frame), 0);
+    std::fill_n((uint8_t *)&_frame, sizeof(_frame), 0);
     std::fill_n(_channels, CHANNELS, 0);
     return 1;
 }
 
 InputStatus FAST_CODE_ATTR InputCRSF::update()
 {
-    if (!_serial) return INPUT_IDLE;
+    if (!_serial) {
+        return INPUT_IDLE;
+    }
 
     size_t len = _serial->available();
     if (len) {
@@ -52,9 +54,9 @@ uint16_t FAST_CODE_ATTR InputCRSF::get(uint8_t i) const
     return _channels[i];
 }
 
-void FAST_CODE_ATTR InputCRSF::get(uint16_t* data, size_t len) const
+void FAST_CODE_ATTR InputCRSF::get(uint16_t *data, size_t len) const
 {
-    const uint16_t* src = _channels;
+    const uint16_t *src = _channels;
     while (len--) {
         *data++ = *src++;
     }
@@ -70,54 +72,54 @@ bool InputCRSF::needAverage() const
     return false;
 }
 
-void FAST_CODE_ATTR InputCRSF::parse(CrsfMessage& msg, int d)
+void FAST_CODE_ATTR InputCRSF::parse(CrsfMessage &msg, int d)
 {
-    uint8_t* data = reinterpret_cast<uint8_t*>(&msg);
+    uint8_t *data = reinterpret_cast<uint8_t *>(&msg);
     uint8_t c = (uint8_t)(d & 0xff);
     switch (_state) {
-        case CRSF_ADDR:
-            if (c == CRSF_SYNC_BYTE) {
-                data[_idx++] = c;
-                _state = CRSF_SIZE;
-            }
-            break;
-        case CRSF_SIZE:
-            if (c >= 2 && c <= CRSF_FRAME_SIZE_MAX - 2) // allowed size is in range 2-62
-            {
-                data[_idx++] = c;
-                _state = CRSF_TYPE;
-            } else {
-                reset();
-            }
-            break;
-        case CRSF_TYPE:
-            if (c == CRSF_FRAMETYPE_RC_CHANNELS_PACKED || c == CRSF_FRAMETYPE_LINK_STATISTICS ||
-                c == CRSF_FRAMETYPE_MSP_REQ || c == CRSF_FRAMETYPE_MSP_WRITE) {
-                data[_idx++] = c;
-                if (msg.size > 2) {
-                    _state = CRSF_DATA;
-                } else {
-                    _state = CRSF_CRC; // no payload, next byte is crc
-                }
-            } else {
-                reset();
-            }
-            break;
-        case CRSF_DATA:
+    case CRSF_ADDR:
+        if (c == CRSF_SYNC_BYTE) {
             data[_idx++] = c;
-            if (_idx > msg.size) // _idx is incremented here and operator > accounts as size - 2
-            {
-                _state = CRSF_CRC;
-            }
-            break;
-        case CRSF_CRC:
+            _state = CRSF_SIZE;
+        }
+        break;
+    case CRSF_SIZE:
+        if (c >= 2 && c <= CRSF_FRAME_SIZE_MAX - 2) // allowed size is in range 2-62
+        {
             data[_idx++] = c;
+            _state = CRSF_TYPE;
+        } else {
             reset();
-            uint8_t crc = msg.crc();
-            if (c == crc) {
-                apply(msg);
+        }
+        break;
+    case CRSF_TYPE:
+        if (c == CRSF_FRAMETYPE_RC_CHANNELS_PACKED || c == CRSF_FRAMETYPE_LINK_STATISTICS ||
+            c == CRSF_FRAMETYPE_MSP_REQ || c == CRSF_FRAMETYPE_MSP_WRITE) {
+            data[_idx++] = c;
+            if (msg.size > 2) {
+                _state = CRSF_DATA;
+            } else {
+                _state = CRSF_CRC; // no payload, next byte is crc
             }
-            break;
+        } else {
+            reset();
+        }
+        break;
+    case CRSF_DATA:
+        data[_idx++] = c;
+        if (_idx > msg.size) // _idx is incremented here and operator > accounts as size - 2
+        {
+            _state = CRSF_CRC;
+        }
+        break;
+    case CRSF_CRC:
+        data[_idx++] = c;
+        reset();
+        uint8_t crc = msg.crc();
+        if (c == crc) {
+            apply(msg);
+        }
+        break;
     }
 }
 
@@ -127,53 +129,59 @@ void FAST_CODE_ATTR InputCRSF::reset()
     _idx = 0;
 }
 
-void FAST_CODE_ATTR InputCRSF::apply(const CrsfMessage& msg)
+void FAST_CODE_ATTR InputCRSF::apply(const CrsfMessage &msg)
 {
     switch (msg.type) {
-        case CRSF_FRAMETYPE_RC_CHANNELS_PACKED:
-            applyChannels(msg);
-            break;
+    case CRSF_FRAMETYPE_RC_CHANNELS_PACKED:
+        applyChannels(msg);
+        break;
 
-        case CRSF_FRAMETYPE_LINK_STATISTICS:
-            applyLinkStats(msg);
-            break;
+    case CRSF_FRAMETYPE_LINK_STATISTICS:
+        applyLinkStats(msg);
+        break;
 
-        case CRSF_FRAMETYPE_MSP_REQ:
-        case CRSF_FRAMETYPE_MSP_WRITE:
-            applyMspReq(msg);
-            break;
+    case CRSF_FRAMETYPE_MSP_REQ:
+    case CRSF_FRAMETYPE_MSP_WRITE:
+        applyMspReq(msg);
+        break;
 
-        default:
-            break;
+    default:
+        break;
     }
 }
 
-void FAST_CODE_ATTR InputCRSF::applyLinkStats(const CrsfMessage& msg)
+void FAST_CODE_ATTR InputCRSF::applyLinkStats(const CrsfMessage &msg)
 {
     // CRSF_FRAMETYPE_LINK_STATISTICS payload (all u8, signed where noted):
     //   0 uplink RSSI1 (dBm, int8)  1 uplink RSSI2  2 uplink LQ (0..100)
     //   3 uplink SNR (dB, int8)     4 active antenna 5 RF mode 6 TX power
     //   7 downlink RSSI (int8)      8 downlink LQ   9 downlink SNR (int8)
-    if (msg.size < 10) return;
+    if (msg.size < 10) {
+        return;
+    }
 
-    const uint8_t* p = msg.payload;
+    const uint8_t *p = msg.payload;
     _rssiDbm = (int8_t)p[0];
     _linkLq = p[2] > 100 ? 100 : p[2];
     _snr = (int8_t)p[3];
 }
 
-void FAST_CODE_ATTR InputCRSF::applyChannels(const CrsfMessage& msg)
+void FAST_CODE_ATTR InputCRSF::applyChannels(const CrsfMessage &msg)
 {
-    if (msg.size < sizeof(CrsfData) + 2) return;
-    const auto* data = reinterpret_cast<const CrsfData*>(msg.payload);
+    if (msg.size < sizeof(CrsfData) + 2) {
+        return;
+    }
+    const auto *data = reinterpret_cast<const CrsfData *>(msg.payload);
     Crsf::decodeRcDataShift8(_channels, data);
     // Crsf::decodeRcData(_channels, frame);
     _new_data = true;
 }
 
-void FAST_CODE_ATTR InputCRSF::applyMspReq(const CrsfMessage& frame)
+void FAST_CODE_ATTR InputCRSF::applyMspReq(const CrsfMessage &frame)
 {
-    if (!_telemetry) return;
+    if (!_telemetry) {
+        return;
+    }
 
     uint8_t origin = 0;
 

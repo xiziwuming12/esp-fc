@@ -12,15 +12,15 @@ namespace Hal {
 class BtClient
 {
 public:
-    void begin(const SerialDeviceConfig& conf);
+    void begin(const SerialDeviceConfig &conf);
     void updateBaudRate(int baud);
     int available();
     int read();
-    size_t readMany(uint8_t* c, size_t l);
+    size_t readMany(uint8_t *c, size_t l);
     int peek();
     void flush();
     size_t write(uint8_t c);
-    size_t write(const uint8_t* c, size_t l);
+    size_t write(const uint8_t *c, size_t l);
     int availableForWrite();
     bool isTxFifoEmpty();
     bool isConnected() const;
@@ -30,7 +30,7 @@ class Bt
 {
 public:
     // allocate the stack and start advertising; safe to call once from SerialManager::begin()
-    static bool begin(const char* name);
+    static bool begin(const char *name);
     // pump pending notifications out of the ring buffer, call from the serial task
     static void poll();
     static bool isConnected();
@@ -44,9 +44,9 @@ public:
     static uint16_t payloadSize();
     // called from the NimBLE host task
     static void onConnected(bool connected);
-    static size_t pushRx(const uint8_t* data, size_t len);
+    static size_t pushRx(const uint8_t *data, size_t len);
 };
 
-BtClient* getBtClient();
+BtClient *getBtClient();
 
 } // namespace Hal

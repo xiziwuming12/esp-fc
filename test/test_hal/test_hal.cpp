@@ -31,14 +31,16 @@ void test_hal_board_reset()
 
 void test_hal_abort_calls_handler_with_message()
 {
-    static const char* received = nullptr;
-    Hal::setAbortHandler([](const char* msg) {
+    static const char *received = nullptr;
+    Hal::setAbortHandler([](const char *msg) {
         received = msg;
         TestUtil::abortHandler(msg);
     });
     jmp_buf saved;
     std::memcpy(&saved, &Unity.AbortFrame, sizeof(saved));
-    if (TEST_PROTECT()) Hal::abort("boom");
+    if (TEST_PROTECT()) {
+        Hal::abort("boom");
+    }
     std::memcpy(&Unity.AbortFrame, &saved, sizeof(saved));
     Hal::setAbortHandler(nullptr);
     TEST_ASSERT_EQUAL_STRING("boom", received);
@@ -66,7 +68,7 @@ void test_hal_unexpected_reset()
 void test_hal_gpio_interrupt()
 {
     int context = 0;
-    Hal::Gpio::attachInterrupt(1, [](void* arg) { *static_cast<int*>(arg) = 1; }, &context, Hal::Gpio::Rising);
+    Hal::Gpio::attachInterrupt(1, [](void *arg) { *static_cast<int *>(arg) = 1; }, &context, Hal::Gpio::Rising);
     Hal::Gpio::detachInterrupt(1);
     TEST_ASSERT_EQUAL_INT(0, context);
 }
@@ -75,7 +77,7 @@ void test_hal_gpio_capture_interrupt()
 {
     int context = 0;
     Hal::Gpio::attachCaptureInterrupt(
-        1, [](void* arg, uint32_t) { *static_cast<int*>(arg) = 1; }, &context, Hal::Gpio::Rising);
+        1, [](void *arg, uint32_t) { *static_cast<int *>(arg) = 1; }, &context, Hal::Gpio::Rising);
     Hal::Gpio::detachCaptureInterrupt(1);
     TEST_ASSERT_EQUAL_INT(0, context);
 }
@@ -87,8 +89,8 @@ void test_hal_hw_timer()
     TEST_ASSERT_FALSE(timer.isRunning());
     TEST_ASSERT_FALSE(timer.begin(
         1000,
-        [](void* arg) {
-            *static_cast<int*>(arg) = 1;
+        [](void *arg) {
+            *static_cast<int *>(arg) = 1;
             return false;
         },
         &context));
@@ -101,7 +103,7 @@ void test_hal_hw_timer()
 void test_hal_task()
 {
     int context = 0;
-    TEST_ASSERT_FALSE(Hal::Task::create([](void* arg) { *static_cast<int*>(arg) = 1; }, "task", 1024, &context,
+    TEST_ASSERT_FALSE(Hal::Task::create([](void *arg) { *static_cast<int *>(arg) = 1; }, "task", 1024, &context,
                                         Hal::Task::Priority::High, 0));
     TEST_ASSERT_EQUAL_INT(0, context);
 
@@ -266,7 +268,7 @@ void test_hal_queue_selection()
 
 void test_hal_serial_uart_lookup()
 {
-    Hal::SerialUart* uart = Hal::getSerialUart(0);
+    Hal::SerialUart *uart = Hal::getSerialUart(0);
     TEST_ASSERT_NOT_NULL(uart);
     TEST_ASSERT_EQUAL_PTR(uart, Hal::getSerialUart(0));
     TEST_ASSERT_NULL(Hal::getSerialUart(1));
@@ -275,7 +277,7 @@ void test_hal_serial_uart_lookup()
 
 void test_hal_serial_uart_is_null_device()
 {
-    Hal::SerialUart* uart = Hal::getSerialUart(0);
+    Hal::SerialUart *uart = Hal::getSerialUart(0);
     uint8_t buf[4] = {};
     const uint8_t data[3] = {1, 2, 3};
 
@@ -293,7 +295,7 @@ void test_hal_serial_uart_is_null_device()
     uart->flush();
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_hal_board_id);

@@ -11,7 +11,7 @@ class Writable
 {
 public:
     virtual size_t write(uint8_t c) = 0;
-    virtual size_t write(const uint8_t* data, size_t len) = 0;
+    virtual size_t write(const uint8_t *data, size_t len) = 0;
     virtual int availableForWrite() = 0;
     virtual void flush() = 0;
     virtual bool isTxFifoEmpty() = 0;

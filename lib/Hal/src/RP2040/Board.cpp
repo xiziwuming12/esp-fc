@@ -8,13 +8,13 @@ namespace Hal {
 
 uint32_t Board::getId0()
 {
-    const char* id = rp2040.getChipID();
+    const char *id = rp2040.getChipID();
     return id[0] << 24 | id[1] << 16 | id[2] << 8 | id[3];
 }
 
 uint32_t Board::getId1()
 {
-    const char* id = rp2040.getChipID();
+    const char *id = rp2040.getChipID();
     return id[4] << 24 | id[5] << 16 | id[6] << 8 | id[7];
 }
 

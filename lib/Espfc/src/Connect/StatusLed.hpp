@@ -37,7 +37,7 @@ private:
     uint32_t _next;
     bool _state;
     size_t _step;
-    int* _pattern;
+    int *_pattern;
     Hal::RgbLed _rgb;
 };
 

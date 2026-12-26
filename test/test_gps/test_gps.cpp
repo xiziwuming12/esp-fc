@@ -22,7 +22,7 @@ static constexpr float toRad(float deg)
 
 void test_distance_north()
 {
-    // 0.1 degree north from equator ≈ 11130 m (within uint16_t range)
+    // 0.1 degree north from equator ~ 11130 m (within uint16_t range)
     const auto [distance, bearing] = Gps::calculateDistanceAndBearing(0, 0, 1000000, 0);
     TEST_ASSERT_FLOAT_WITHIN(1.0f, 11130.0f, distance);
 }
@@ -65,7 +65,7 @@ void test_bearing_northeast()
 
 void test_bearing_wraps_360()
 {
-    // West is 270°, not -90°
+    // West is 270 deg, not -90 deg
     const auto [distance, bearing] = Gps::calculateDistanceAndBearing(0, 0, 0, -5000000);
     TEST_ASSERT_TRUE(bearing >= 0.0f && bearing <= 2.0f * M_PI);
 }
@@ -73,23 +73,23 @@ void test_bearing_wraps_360()
 // Date line crossing tests
 void test_date_line_crossing_east_to_west()
 {
-    // Home at 179° East, current at -179° (179° West)
-    // Actual shortest distance: ~2° (2° * 111300m/deg ≈ 222600m)
-    // Without date line handling, would calculate 358° (40067000m) - WRONG!
-    const int32_t homeLon = 1790000000; // 179° * 1e7
-    const int32_t curLon = -1790000000; // -179° * 1e7
+    // Home at 179 deg East, current at -179 deg (179 deg West)
+    // Actual shortest distance: ~2 deg (2 deg * 111300m/deg ~ 222600m)
+    // Without date line handling, would calculate 358 deg (40067000m) - WRONG!
+    const int32_t homeLon = 1790000000; // 179 deg * 1e7
+    const int32_t curLon = -1790000000; // -179 deg * 1e7
     const auto [distance, bearing] = Gps::calculateDistanceAndBearing(0, homeLon, 0, curLon);
 
-    // Distance should be ~2° (222600m) not 358° (40000000m+)
+    // Distance should be ~2 deg (222600m) not 358 deg (40000000m+)
     TEST_ASSERT_FLOAT_WITHIN(100.0f, 222600.0f, distance);
 }
 
 void test_date_line_crossing_west_to_east()
 {
-    // Home at -179° (179° West), current at 179° East
-    // Actual shortest distance: ~2°
-    const int32_t homeLon = -1790000000; // -179° * 1e7
-    const int32_t curLon = 1790000000;   // 179° * 1e7
+    // Home at -179 deg (179 deg West), current at 179 deg East
+    // Actual shortest distance: ~2 deg
+    const int32_t homeLon = -1790000000; // -179 deg * 1e7
+    const int32_t curLon = 1790000000;   // 179 deg * 1e7
     const auto [distance, bearing] = Gps::calculateDistanceAndBearing(0, homeLon, 0, curLon);
 
     TEST_ASSERT_FLOAT_WITHIN(100.0f, 222600.0f, distance);
@@ -97,9 +97,9 @@ void test_date_line_crossing_west_to_east()
 
 void test_date_line_crossing_bearing()
 {
-    // Home at -179° West, current at 179° East
-    // Shortest path: 2° west (across date line from 179°W → 179°E going west/backward)
-    // Bearing should be ~270° (west)
+    // Home at -179 deg West, current at 179 deg East
+    // Shortest path: 2 deg west (across date line from 179 degW -> 179 degE going west/backward)
+    // Bearing should be ~270 deg (west)
     const int32_t homeLon = -1790000000;
     const int32_t curLon = 1790000000;
     const auto [distance, bearing] = Gps::calculateDistanceAndBearing(0, homeLon, 0, curLon);
@@ -110,14 +110,14 @@ void test_date_line_crossing_bearing()
 // ---------------------------------------------------------------------------
 // UBX parser
 
-static void ubxFeed(Gps::UbxParser& parser, Gps::UbxMessage& m, const uint8_t* data, size_t len)
+static void ubxFeed(Gps::UbxParser &parser, Gps::UbxMessage &m, const uint8_t *data, size_t len)
 {
     for (size_t i = 0; i < len; i++) {
         parser.parse(data[i], m);
     }
 }
 
-static size_t ubxBuildFrame(uint8_t* out, uint8_t cls, uint8_t id, const uint8_t* payload, uint16_t len)
+static size_t ubxBuildFrame(uint8_t *out, uint8_t cls, uint8_t id, const uint8_t *payload, uint16_t len)
 {
     size_t n = 0;
     out[n++] = Gps::UBX_SYNC0;
@@ -237,8 +237,9 @@ void test_ubx_parse_max_payload()
 {
     static uint8_t payload[512];
     static uint8_t frame[512 + 8];
-    for (size_t i = 0; i < sizeof(payload); i++)
+    for (size_t i = 0; i < sizeof(payload); i++) {
         payload[i] = i & 0xff;
+    }
     const size_t len = ubxBuildFrame(frame, Gps::UBX_NAV, 0x35, payload, sizeof(payload));
     Gps::UbxParser parser;
     Gps::UbxMessage m;
@@ -291,7 +292,7 @@ void test_ubx_parse_consecutive_frames()
 // ---------------------------------------------------------------------------
 // NMEA parser
 
-static void nmeaFeed(Gps::NmeaParser& parser, Gps::NmeaMessage& m, const char* data)
+static void nmeaFeed(Gps::NmeaParser &parser, Gps::NmeaMessage &m, const char *data)
 {
     while (*data) {
         parser.parse((uint8_t)*data++, m);
@@ -404,7 +405,7 @@ public:
         feed(Gps::UBX_ACK_ACK, ack, sizeof(ack)); // first message: detect baud -> request version -> wait
     }
 
-    void feed(uint16_t msgId, const uint8_t* payload, uint16_t len)
+    void feed(uint16_t msgId, const uint8_t *payload, uint16_t len)
     {
         uint8_t frame[Gps::UbxMessage::PAYLOAD_SIZE + 8];
         const size_t n = ubxBuildFrame(frame, msgId & 0xff, msgId >> 8, payload, len);
@@ -427,12 +428,12 @@ private:
     uint32_t now = 0;
 };
 
-static size_t navSatPayload(uint8_t* out, uint8_t numSvs, uint8_t records)
+static size_t navSatPayload(uint8_t *out, uint8_t numSvs, uint8_t records)
 {
     std::memset(out, 0, 8 + 12 * records);
     out[5] = numSvs;
     for (uint8_t i = 0; i < records; i++) {
-        uint8_t* sv = out + 8 + 12 * i;
+        uint8_t *sv = out + 8 + 12 * i;
         sv[0] = 1;      // gnssId
         sv[1] = 10 + i; // svId
         sv[2] = 30 + i; // cno
@@ -481,7 +482,7 @@ void test_gps_sensor_nav_sat_short_header_ignored()
     TEST_ASSERT_EQUAL_UINT8(7, f.model.state.gps.numCh);
 }
 
-static size_t cfgValGetPayload(uint8_t* out, size_t keyOffset, uint32_t key, size_t len)
+static size_t cfgValGetPayload(uint8_t *out, size_t keyOffset, uint32_t key, size_t len)
 {
     std::memset(out, 0, len);
     out[0] = 1; // version

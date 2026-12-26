@@ -17,8 +17,8 @@ protected:
     QueuePicoSdkBase(size_t elemSize, size_t count): _elemSize(elemSize), _count(count), _storage{} {}
 
     void beginImpl();
-    bool pushBytes(const void* src);
-    bool popBytes(void* dst);
+    bool pushBytes(const void *src);
+    bool popBytes(void *dst);
     size_t sizeImpl() const;
 
     size_t _elemSize;
@@ -45,12 +45,12 @@ public:
         beginImpl();
     }
 
-    bool push(const T& item)
+    bool push(const T &item)
     {
         return pushBytes(&item);
     }
 
-    bool pop(T& item)
+    bool pop(T &item)
     {
         return popBytes(&item);
     }

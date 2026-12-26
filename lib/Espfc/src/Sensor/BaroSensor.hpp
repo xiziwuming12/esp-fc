@@ -17,7 +17,7 @@ public:
         BARO_STATE_PRESS_GET,
     };
 
-    BaroSensor(Model& model);
+    BaroSensor(Model &model);
 
     int begin();
     int update();
@@ -29,8 +29,8 @@ private:
     bool readPressure();
     void updateAltitude();
 
-    Model& _model;
-    Device::BaroDevice* _baro;
+    Model &_model;
+    Device::BaroDevice *_baro;
     BaroState _state;
     Utils::Filter _temperatureFilter;
     Utils::Filter _pressureFilter;

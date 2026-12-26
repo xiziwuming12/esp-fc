@@ -6,7 +6,7 @@ namespace Espfc::Control {
 constexpr float SETPOINT_RATE_LIMIT = 1998.0f;
 constexpr float RC_RATE_INCREMENTAL = 14.54f;
 
-void Rates::begin(const InputConfig& config)
+void Rates::begin(const InputConfig &config)
 {
     rateType = (RateType)config.rateType;
     for (size_t i = 0; i < 3; i++) {
@@ -23,21 +23,21 @@ float FAST_CODE_ATTR Rates::getSetpoint(const int axis, float input) const
     const float inputAbs = fabsf(input);
     float result = 0;
     switch (rateType) {
-        case RATES_TYPE_BETAFLIGHT:
-            result = betaflight(axis, input, inputAbs);
-            break;
-        case RATES_TYPE_RACEFLIGHT:
-            result = raceflight(axis, input, inputAbs);
-            break;
-        case RATES_TYPE_KISS:
-            result = kiss(axis, input, inputAbs);
-            break;
-        case RATES_TYPE_ACTUAL:
-            result = actual(axis, input, inputAbs);
-            break;
-        case RATES_TYPE_QUICK:
-            result = quick(axis, input, inputAbs);
-            break;
+    case RATES_TYPE_BETAFLIGHT:
+        result = betaflight(axis, input, inputAbs);
+        break;
+    case RATES_TYPE_RACEFLIGHT:
+        result = raceflight(axis, input, inputAbs);
+        break;
+    case RATES_TYPE_KISS:
+        result = kiss(axis, input, inputAbs);
+        break;
+    case RATES_TYPE_ACTUAL:
+        result = actual(axis, input, inputAbs);
+        break;
+    case RATES_TYPE_QUICK:
+        result = quick(axis, input, inputAbs);
+        break;
     }
     return Utils::toRad(std::clamp<float>(result, -rateLimit[axis], rateLimit[axis]));
 }

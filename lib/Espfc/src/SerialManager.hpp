@@ -18,23 +18,25 @@ namespace Espfc {
 class SerialManager
 {
 public:
-    SerialManager(Model& model, TelemetryManager& telemetry);
+    SerialManager(Model &model, TelemetryManager &telemetry);
 
     int begin();
     int reload(ModelChangeEvent event);
     int update();
 
 private:
-    static Stream::ReadWritable* getSerialPortById(SerialPort portId);
-    void processMsp(SerialPortState& ss);
+    static Stream::ReadWritable *getSerialPortById(SerialPort portId);
+    void processMsp(SerialPortState &ss);
 
     void next()
     {
         _current++;
-        if (_current >= SERIAL_UART_COUNT) _current = 0;
+        if (_current >= SERIAL_UART_COUNT) {
+            _current = 0;
+        }
     }
 
-    Model& _model;
+    Model &_model;
     size_t _current;
     // port that carries the MSP DisplayPort stream: the one marked OSD (bit 17) on the
     // configurator ports page, otherwise the compile time default for the target
@@ -44,7 +46,7 @@ private:
     Connect::Cli _cli;
     Connect::Vtx _vtx;
     Connect::OsdLite _osd;
-    TelemetryManager& _telemetry;
+    TelemetryManager &_telemetry;
     Output::OutputIBUS _ibus;
     Sensor::GpsSensor _gps;
 #ifdef ESPFC_SERIAL_SOFT_0_WIFI

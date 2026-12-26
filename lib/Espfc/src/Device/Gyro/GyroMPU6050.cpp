@@ -94,16 +94,18 @@
 
 namespace Espfc::Device::Gyro {
 
-int GyroMPU6050::begin(Hal::BusDevice* bus)
+int GyroMPU6050::begin(Hal::BusDevice *bus)
 {
     return begin(bus, MPU6050_ADDRESS_FIRST) ? 1 : begin(bus, MPU6050_ADDRESS_SECOND);
 }
 
-int GyroMPU6050::begin(Hal::BusDevice* bus, uint8_t addr)
+int GyroMPU6050::begin(Hal::BusDevice *bus, uint8_t addr)
 {
     setBus(bus, addr);
 
-    if (!testConnection()) return 0;
+    if (!testConnection()) {
+        return 0;
+    }
 
     uint8_t res = 0;
 
@@ -168,11 +170,13 @@ GyroDeviceType GyroMPU6050::getType() const
     return GYRO_MPU6050;
 }
 
-int FAST_CODE_ATTR GyroMPU6050::readGyro(VectorInt16& v)
+int FAST_CODE_ATTR GyroMPU6050::readGyro(VectorInt16 &v)
 {
     uint8_t buffer[6] = {};
 
-    if (_bus->readFast(_addr, MPU6050_RA_GYRO_XOUT_H, 6, buffer) != 6) return 0;
+    if (_bus->readFast(_addr, MPU6050_RA_GYRO_XOUT_H, 6, buffer) != 6) {
+        return 0;
+    }
 
     v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
     v.y = (((int16_t)buffer[2]) << 8) | buffer[3];
@@ -181,11 +185,13 @@ int FAST_CODE_ATTR GyroMPU6050::readGyro(VectorInt16& v)
     return 1;
 }
 
-int GyroMPU6050::readAccel(VectorInt16& v)
+int GyroMPU6050::readAccel(VectorInt16 &v)
 {
     uint8_t buffer[6] = {};
 
-    if (_bus->readFast(_addr, MPU6050_RA_ACCEL_XOUT_H, 6, buffer) != 6) return 0;
+    if (_bus->readFast(_addr, MPU6050_RA_ACCEL_XOUT_H, 6, buffer) != 6) {
+        return 0;
+    }
 
     v.x = (((int16_t)buffer[0]) << 8) | buffer[1];
     v.y = (((int16_t)buffer[2]) << 8) | buffer[3];
@@ -204,9 +210,9 @@ void GyroMPU6050::setDLPFMode(uint8_t mode)
 int GyroMPU6050::getRate() const
 {
     switch (_dlpf) {
-        case GYRO_DLPF_256:
-        case GYRO_DLPF_EX:
-            return 8000;
+    case GYRO_DLPF_256:
+    case GYRO_DLPF_EX:
+        return 8000;
     }
     return 1000;
 }
@@ -226,7 +232,9 @@ void GyroMPU6050::setRate(int rate)
 bool GyroMPU6050::testConnection()
 {
     uint8_t whoami = 0;
-    if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) return false;
+    if (_bus->readByte(_addr, MPU6050_RA_WHO_AM_I, &whoami) != 1) {
+        return false;
+    }
     setChipId(whoami);
     return whoami == 0x68 || whoami == 0x72;
 }

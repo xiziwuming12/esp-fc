@@ -22,7 +22,7 @@
 
 static const float PI_F = 3.14159265358979f;
 
-static void assert_quaternion_finite(const Quaternion& q)
+static void assert_quaternion_finite(const Quaternion &q)
 {
     TEST_ASSERT_TRUE(std::isfinite(q.w));
     TEST_ASSERT_TRUE(std::isfinite(q.x));
@@ -30,7 +30,7 @@ static void assert_quaternion_finite(const Quaternion& q)
     TEST_ASSERT_TRUE(std::isfinite(q.z));
 }
 
-static void assert_quaternion_unit(const Quaternion& q)
+static void assert_quaternion_unit(const Quaternion &q)
 {
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.0f, q.getMagnitude());
 }
@@ -496,7 +496,7 @@ void test_vector_shortest_arc_maps_dst_to_src()
     TEST_ASSERT_FLOAT_WITHIN(0.01f, to.z, r.z);
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     (void)argc;
     (void)argv;

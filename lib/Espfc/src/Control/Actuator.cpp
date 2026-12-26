@@ -6,7 +6,7 @@
 
 namespace Espfc::Control {
 
-Actuator::Actuator(Model& model): _model(model) {}
+Actuator::Actuator(Model &model): _model(model) {}
 
 int Actuator::begin()
 {
@@ -15,10 +15,16 @@ int Actuator::begin()
     _model.state.mode.maskPresent = 0;
     _model.state.mode.maskSwitch = 0;
     for (size_t i = 0; i < ACTUATOR_CONDITIONS; i++) {
-        const auto& c = _model.config.conditions[i];
-        if (c.min >= c.max) continue;                          // inactive
-        if (c.ch < AXIS_AUX_1 || c.ch >= AXIS_COUNT) continue; // invalid channel
-        if (c.id >= MODE_COUNT) continue;
+        const auto &c = _model.config.conditions[i];
+        if (c.min >= c.max) {
+            continue; // inactive
+        }
+        if (c.ch < AXIS_AUX_1 || c.ch >= AXIS_COUNT) {
+            continue; // invalid channel
+        }
+        if (c.id >= MODE_COUNT) {
+            continue;
+        }
         _model.state.mode.maskPresent |= 1 << c.id;
     }
     _model.state.mode.airmodeAllowed = false;
@@ -51,10 +57,14 @@ void Actuator::updateScaler()
 {
     for (size_t i = 0; i < SCALER_COUNT; i++) {
         uint32_t mode = _model.config.scaler[i].dimension;
-        if (!mode) continue;
+        if (!mode) {
+            continue;
+        }
 
         short c = _model.config.scaler[i].channel;
-        if (c < AXIS_AUX_1) continue;
+        if (c < AXIS_AUX_1) {
+            continue;
+        }
 
         float v = _model.state.input.ch[c];
         float min = _model.config.scaler[i].minScale * 0.01f;
@@ -64,15 +74,31 @@ void Actuator::updateScaler()
             if ((x == AXIS_ROLL && (mode & ACT_AXIS_ROLL)) || (x == AXIS_PITCH && (mode & ACT_AXIS_PITCH)) ||
                 (x == AXIS_YAW && (mode & ACT_AXIS_YAW)) || (x == AXIS_THRUST && (mode & ACT_AXIS_THRUST))) {
 
-                if (mode & ACT_INNER_P) _model.state.innerPid[x].pScale = scale;
-                if (mode & ACT_INNER_I) _model.state.innerPid[x].iScale = scale;
-                if (mode & ACT_INNER_D) _model.state.innerPid[x].dScale = scale;
-                if (mode & ACT_INNER_F) _model.state.innerPid[x].fScale = scale;
+                if (mode & ACT_INNER_P) {
+                    _model.state.innerPid[x].pScale = scale;
+                }
+                if (mode & ACT_INNER_I) {
+                    _model.state.innerPid[x].iScale = scale;
+                }
+                if (mode & ACT_INNER_D) {
+                    _model.state.innerPid[x].dScale = scale;
+                }
+                if (mode & ACT_INNER_F) {
+                    _model.state.innerPid[x].fScale = scale;
+                }
 
-                if (mode & ACT_OUTER_P) _model.state.outerPid[x].pScale = scale;
-                if (mode & ACT_OUTER_I) _model.state.outerPid[x].iScale = scale;
-                if (mode & ACT_OUTER_D) _model.state.outerPid[x].dScale = scale;
-                if (mode & ACT_OUTER_F) _model.state.outerPid[x].fScale = scale;
+                if (mode & ACT_OUTER_P) {
+                    _model.state.outerPid[x].pScale = scale;
+                }
+                if (mode & ACT_OUTER_I) {
+                    _model.state.outerPid[x].iScale = scale;
+                }
+                if (mode & ACT_OUTER_D) {
+                    _model.state.outerPid[x].dScale = scale;
+                }
+                if (mode & ACT_OUTER_F) {
+                    _model.state.outerPid[x].fScale = scale;
+                }
             }
         }
     }
@@ -113,14 +139,20 @@ void Actuator::updateModeMask()
 {
     uint32_t newMask = 0;
     for (size_t i = 0; i < ACTUATOR_CONDITIONS; i++) {
-        ActuatorCondition* c = &_model.config.conditions[i];
-        if (c->min >= c->max) continue; // inactive
+        ActuatorCondition *c = &_model.config.conditions[i];
+        if (c->min >= c->max) {
+            continue; // inactive
+        }
 
-        int16_t min = c->min;                              // * 25 + 900;
-        int16_t max = c->max;                              // * 25 + 900;
-        size_t ch = c->ch;                                 // + AXIS_AUX_1;
-        if (ch < AXIS_AUX_1 || ch >= AXIS_COUNT) continue; // invalid channel
-        if (c->id >= MODE_COUNT) continue;
+        int16_t min = c->min; // * 25 + 900;
+        int16_t max = c->max; // * 25 + 900;
+        size_t ch = c->ch;    // + AXIS_AUX_1;
+        if (ch < AXIS_AUX_1 || ch >= AXIS_COUNT) {
+            continue; // invalid channel
+        }
+        if (c->id >= MODE_COUNT) {
+            continue;
+        }
 
         int16_t val = _model.state.input.us[ch];
         if (val > min && val < max) {
@@ -141,7 +173,9 @@ void Actuator::updateModeMask()
     for (size_t i = 0; i < MODE_COUNT; i++) {
         bool newVal = newMask & (1 << i);
         bool oldVal = _model.state.mode.mask & (1 << i);
-        if (newVal == oldVal) continue; // mode unchanged
+        if (newVal == oldVal) {
+            continue; // mode unchanged
+        }
         if (newVal && !canActivateMode((FlightMode)i)) {
             newMask &= ~(1 << i); // block activation, clear bit
         }
@@ -153,16 +187,16 @@ void Actuator::updateModeMask()
 bool Actuator::canActivateMode(FlightMode mode)
 {
     switch (mode) {
-        case MODE_ARMED:
-            return !_model.armingDisabled() && _model.isThrottleLow();
-        case MODE_ANGLE:
-            return _model.accelActive();
-        case MODE_AIRMODE:
-            return _model.state.mode.airmodeAllowed;
-        case MODE_ALTHOLD:
-            return _model.state.baro.dev;
-        default:
-            return true;
+    case MODE_ARMED:
+        return !_model.armingDisabled() && _model.isThrottleLow();
+    case MODE_ANGLE:
+        return _model.accelActive();
+    case MODE_AIRMODE:
+        return _model.state.mode.airmodeAllowed;
+    case MODE_ALTHOLD:
+        return _model.state.baro.dev;
+    default:
+        return true;
     }
 }
 
@@ -176,7 +210,9 @@ void Actuator::updateArmed()
         } else if (!armed && _model.state.mode.disarmReason == DISARM_REASON_SYSTEM) {
             _model.state.mode.disarmReason = DISARM_REASON_SWITCH;
         }
-        if (armed) _model.setGpsHome();
+        if (armed) {
+            _model.setGpsHome();
+        }
     }
 }
 
@@ -237,27 +273,29 @@ void Actuator::updateDynLpf()
 void Actuator::updateRescueConfig()
 {
     switch (_model.state.mode.rescueConfigMode) {
-        case RESCUE_CONFIG_PENDING:
-            // if some rc frames are received, disable to prevent activate later
-            if (_model.state.input.frameCount > 100) {
-                _model.state.mode.rescueConfigMode = RESCUE_CONFIG_DISABLED;
-            }
-            if (_model.state.failsafe.phase != FC_FAILSAFE_IDLE && _model.config.rescueConfigDelay > 0 &&
-                millis() > _model.config.rescueConfigDelay * 1000) {
-                _model.state.mode.rescueConfigMode = RESCUE_CONFIG_ACTIVE;
-            }
-            break;
-        case RESCUE_CONFIG_ACTIVE:
-        case RESCUE_CONFIG_DISABLED:
-            // nothing to do here
-            break;
+    case RESCUE_CONFIG_PENDING:
+        // if some rc frames are received, disable to prevent activate later
+        if (_model.state.input.frameCount > 100) {
+            _model.state.mode.rescueConfigMode = RESCUE_CONFIG_DISABLED;
+        }
+        if (_model.state.failsafe.phase != FC_FAILSAFE_IDLE && _model.config.rescueConfigDelay > 0 &&
+            millis() > _model.config.rescueConfigDelay * 1000) {
+            _model.state.mode.rescueConfigMode = RESCUE_CONFIG_ACTIVE;
+        }
+        break;
+    case RESCUE_CONFIG_ACTIVE:
+    case RESCUE_CONFIG_DISABLED:
+        // nothing to do here
+        break;
     }
 }
 
 void Actuator::updateLed()
 {
     if (_model.isModeActive(MODE_ARMED) || _model.state.mode.isLongClickActive()) {
-        if (_model.state.mode.isLongClickActive()) _model.setGpsHome();
+        if (_model.state.mode.isLongClickActive()) {
+            _model.setGpsHome();
+        }
         _model.state.led.setStatus(Connect::LED_ON);
     } else if (_model.armingDisabled()) {
         _model.state.led.setStatus(Connect::LED_ERROR);

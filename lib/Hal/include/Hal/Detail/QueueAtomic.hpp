@@ -25,8 +25,8 @@ public:
 
     void begin() {}
 
-    bool push(const T& item);
-    bool pop(T& item);
+    bool push(const T &item);
+    bool pop(T &item);
     bool isEmpty() const;
     bool isFull() const;
     size_t size() const;

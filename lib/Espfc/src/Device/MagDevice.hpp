@@ -24,19 +24,19 @@ class MagDevice : public BusAwareDevice
 public:
     using DeviceType = MagDeviceType;
 
-    virtual int begin(Hal::BusDevice* bus) = 0;
-    virtual int begin(Hal::BusDevice* bus, uint8_t addr) = 0;
+    virtual int begin(Hal::BusDevice *bus) = 0;
+    virtual int begin(Hal::BusDevice *bus, uint8_t addr) = 0;
 
     virtual DeviceType getType() const = 0;
 
-    virtual int readMag(VectorInt16& v) = 0;
-    virtual const VectorFloat convert(const VectorInt16& v) const = 0;
+    virtual int readMag(VectorInt16 &v) = 0;
+    virtual const VectorFloat convert(const VectorInt16 &v) const = 0;
     virtual int getRate() const = 0;
 
     virtual bool testConnection() = 0;
 
-    static const char** getNames();
-    static const char* getName(DeviceType type);
+    static const char **getNames();
+    static const char *getName(DeviceType type);
 };
 
 } // namespace Device

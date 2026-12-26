@@ -23,7 +23,7 @@ constexpr size_t CLI_ARGS_SIZE = 12;
 struct CliCmd
 {
     CliCmd(): args{}, buff{}, index{0} {}
-    const char* args[CLI_ARGS_SIZE];
+    const char *args[CLI_ARGS_SIZE];
     char buff[CLI_BUFF_SIZE];
     size_t index;
 };
@@ -34,7 +34,7 @@ public:
     Connect::MspMessage mspRequest;
     Connect::MspResponse mspResponse;
     CliCmd cliCmd;
-    Stream::ReadWritable* stream;
+    Stream::ReadWritable *stream;
 };
 
 class BuzzerState
@@ -44,13 +44,17 @@ public:
 
     void play(BuzzerEvent e) // play continously, repeat while condition is true
     {
-        if (!empty()) return;
+        if (!empty()) {
+            return;
+        }
         push(e);
     }
 
     void push(BuzzerEvent e) // play once
     {
-        if (full()) return;
+        if (full()) {
+            return;
+        }
         if (beeperMask & (1 << (e - 1))) {
             events[idx++] = e;
         }
@@ -58,7 +62,9 @@ public:
 
     BuzzerEvent pop()
     {
-        if (empty()) return BUZZER_SILENCE;
+        if (empty()) {
+            return BUZZER_SILENCE;
+        }
         return events[--idx];
     }
 
@@ -83,7 +89,9 @@ class BatteryState
 public:
     bool warn(int vbatCellWarning) const
     {
-        if (voltage < 2.0) return false; // no battery connected
+        if (voltage < 2.0) {
+            return false; // no battery connected
+        }
         return !samples && cellVoltage < vbatCellWarning * 0.01f;
     }
 
@@ -209,13 +217,13 @@ struct MixerState
     float maxThrottle;
     bool digitalOutput;
 
-    Hal::EscDriver* escMotor;
-    Hal::EscDriver* escServo;
+    Hal::EscDriver *escMotor;
+    Hal::EscDriver *escServo;
 };
 
 struct MagState
 {
-    Device::MagDevice* dev;
+    Device::MagDevice *dev;
     bool present;
     int rate;
 
@@ -236,7 +244,7 @@ struct MagState
 
 struct BaroState
 {
-    Device::BaroDevice* dev;
+    Device::BaroDevice *dev;
     bool present;
     int32_t rate;
 
@@ -255,7 +263,7 @@ struct BaroState
 
 struct GyroState
 {
-    Device::GyroDevice* dev;
+    Device::GyroDevice *dev;
     bool present;
     int32_t rate;
     int32_t clock = 1000;
@@ -431,18 +439,18 @@ struct GpsSatelite
         uint32_t value;
         struct
         {
-            uint8_t qualityInd : 3; // quality indicatopr: 0-no signal, 1-searching, 2-aquired, 3-unstable, 4-code
-                                    // locked, 5,6,7-code and carrier locked
+            uint8_t qualityInd : 3;  // 0 none, 1 search, 2 acquired, 3 unstable, 4 code
+                                     // locked, 5,6,7-code and carrier locked
             uint8_t svUsed : 1;      // used for navigation
             uint8_t health : 2;      // signal health 0-unknown, 1-healthy, 2-unhealty
             uint8_t difCorr : 1;     // differential correction available for this SV
             uint8_t smoothed : 1;    // carrier smotthed pseudorange used
             uint8_t orbitSource : 3; // orbit source: 0-no inform, 1-ephemeris, 2-almanac, 3-assistnow offline,
                                      // 4-assistnow autonomous, 5,6,7-other
-            uint8_t ephAvail : 1; // ephemeris available
-            uint8_t elmAvail : 1; // almanac available
-            uint8_t enoAvail : 1; // assistnow offline available
-            uint8_t eopAvail : 1; // assistnow autonomous available
+            uint8_t ephAvail : 1;    // ephemeris available
+            uint8_t elmAvail : 1;    // almanac available
+            uint8_t enoAvail : 1;    // assistnow offline available
+            uint8_t eopAvail : 1;    // assistnow autonomous available
             uint8_t reserved : 1;
             uint8_t sbasCorrUsed : 1;   // SBAS corrections used
             uint8_t rtcmCorrUsed : 1;   // RTCM corrections used

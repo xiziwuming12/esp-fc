@@ -24,18 +24,18 @@ public:
 
     InputCRSF();
 
-    int begin(Stream::ReadWritable* serial, TelemetryManager* telemetry);
+    int begin(Stream::ReadWritable *serial, TelemetryManager *telemetry);
     virtual InputStatus update() override;
     virtual uint16_t get(uint8_t i) const override;
-    virtual void get(uint16_t* data, size_t len) const override;
+    virtual void get(uint16_t *data, size_t len) const override;
     virtual size_t getChannelCount() const override;
     virtual bool needAverage() const override;
 
     void print(char c) const;
-    void parse(Rc::CrsfMessage& frame, int d);
+    void parse(Rc::CrsfMessage &frame, int d);
 
     // latest link statistics frame, zeroed until the receiver sends one
-    void getLinkStats(uint8_t& lq, int8_t& rssiDbm, int8_t& snr) const
+    void getLinkStats(uint8_t &lq, int8_t &rssiDbm, int8_t &snr) const
     {
         lq = _linkLq;
         rssiDbm = _rssiDbm;
@@ -44,16 +44,16 @@ public:
 
 private:
     void reset();
-    void apply(const Rc::CrsfMessage& msg);
-    void applyLinkStats(const Rc::CrsfMessage& msg);
-    void applyChannels(const Rc::CrsfMessage& msg);
-    void applyMspReq(const Rc::CrsfMessage& msg);
+    void apply(const Rc::CrsfMessage &msg);
+    void applyLinkStats(const Rc::CrsfMessage &msg);
+    void applyChannels(const Rc::CrsfMessage &msg);
+    void applyMspReq(const Rc::CrsfMessage &msg);
 
     static constexpr size_t CHANNELS = 16;
     static constexpr size_t TELEMETRY_INTERVAL = 20000;
 
-    Stream::ReadWritable* _serial;
-    TelemetryManager* _telemetry;
+    Stream::ReadWritable *_serial;
+    TelemetryManager *_telemetry;
     CrsfState _state;
     uint8_t _idx;
     bool _new_data;

@@ -8,13 +8,13 @@ namespace Espfc::Device::Gyro {
 class GyroICM42670P : public GyroDevice
 {
 public:
-    int begin(Hal::BusDevice* bus) override;
-    int begin(Hal::BusDevice* bus, uint8_t addr) override;
+    int begin(Hal::BusDevice *bus) override;
+    int begin(Hal::BusDevice *bus, uint8_t addr) override;
 
     GyroDeviceType getType() const override;
 
-    int readGyro(VectorInt16& v) override;
-    int readAccel(VectorInt16& v) override;
+    int readGyro(VectorInt16 &v) override;
+    int readAccel(VectorInt16 &v) override;
 
     void setDLPFMode(uint8_t mode) override;
 

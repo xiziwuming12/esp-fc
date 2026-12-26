@@ -71,7 +71,7 @@ void test_logger_log_char_array()
     Logger logger;
     logger.begin(64);
     char text[8] = "ssid";
-    const char* ptr = "ptr";
+    const char *ptr = "ptr";
     logger.log(text).logln(ptr);
     TEST_ASSERT_EQUAL_STRING(" ssid ptr\r\n", logger.c_str());
 }
@@ -115,7 +115,7 @@ void test_logger_begin_twice_resets()
     TEST_ASSERT_EQUAL_STRING(" second", logger.c_str());
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
 

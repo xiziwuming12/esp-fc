@@ -49,15 +49,15 @@ class SerialUart
 {
 public:
     SerialUart(int index): _index(index) {}
-    void begin(const SerialDeviceConfig& conf);
+    void begin(const SerialDeviceConfig &conf);
     void updateBaudRate(int baud);
     int available();
     int read();
-    size_t readMany(uint8_t* c, size_t l);
+    size_t readMany(uint8_t *c, size_t l);
     int peek();
     void flush();
     size_t write(uint8_t c);
-    size_t write(const uint8_t* c, size_t l);
+    size_t write(const uint8_t *c, size_t l);
     int availableForWrite();
     bool isTxFifoEmpty();
 
@@ -65,29 +65,29 @@ private:
     int _index;
 };
 
-SerialUart* getSerialUart(int index);
+SerialUart *getSerialUart(int index);
 
 #if defined(ESPFC_HAL_USB_CDC)
 
 class SerialUsb
 {
 public:
-    void begin(const SerialDeviceConfig& conf);
+    void begin(const SerialDeviceConfig &conf);
     void reenumerate();
     void updateBaudRate(int baud);
     int available();
     int read();
-    size_t readMany(uint8_t* c, size_t l);
+    size_t readMany(uint8_t *c, size_t l);
     int peek();
     void flush();
     size_t write(uint8_t c);
-    size_t write(const uint8_t* c, size_t l);
+    size_t write(const uint8_t *c, size_t l);
     int availableForWrite();
     bool isTxFifoEmpty();
     void completeTx();
 };
 
-SerialUsb* getSerialUsb();
+SerialUsb *getSerialUsb();
 
 #endif // defined(ESPFC_HAL_USB_CDC)
 

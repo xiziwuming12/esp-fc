@@ -26,7 +26,7 @@ float GpsRescue::throttleFromPercent(uint8_t percent) const
 
 void GpsRescue::overrideInputs(float thrust, float pitch, float yaw)
 {
-    auto& ch = _model.state.input.ch;
+    auto &ch = _model.state.input.ch;
 
     ch[AXIS_THRUST] = std::clamp(thrust, -1.0f, 1.0f);
     ch[AXIS_PITCH] = std::clamp(pitch, -1.0f, 1.0f);
@@ -36,7 +36,7 @@ void GpsRescue::overrideInputs(float thrust, float pitch, float yaw)
 
 int GpsRescue::update()
 {
-    const auto& gps = _model.state.gps;
+    const auto &gps = _model.state.gps;
 
     const bool armed = _model.isModeActive(MODE_ARMED);
     const bool failsafe = _model.state.failsafe.phase != FC_FAILSAFE_IDLE;
@@ -70,10 +70,12 @@ int GpsRescue::update()
                                                      : _model.state.attitude.euler.z;
 
     float err = gps.directionToHome - heading;
-    while (err > (float)M_PI)
+    while (err > (float)M_PI) {
         err -= 2.0f * (float)M_PI;
-    while (err < -(float)M_PI)
+    }
+    while (err < -(float)M_PI) {
         err += 2.0f * (float)M_PI;
+    }
 
     const float yaw = std::clamp(err * 1.5f, -0.7f, 0.7f);
 

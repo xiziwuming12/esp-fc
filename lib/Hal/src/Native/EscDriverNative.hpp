@@ -17,7 +17,7 @@ public:
         reset();
     }
 
-    bool begin(const EscConfig& conf)
+    bool begin(const EscConfig &conf)
     {
         reset();
         return true;
@@ -48,7 +48,7 @@ public:
 private:
     void reset()
     {
-        for (auto& p : _pins) {
+        for (auto &p : _pins) {
             p = -1;
         }
     }

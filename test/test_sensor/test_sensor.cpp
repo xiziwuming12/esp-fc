@@ -8,7 +8,7 @@ using namespace fakeit;
 using namespace Espfc;
 using namespace Espfc::Sensor;
 
-void setUpBattery(Model& model)
+void setUpBattery(Model &model)
 {
     model.state.battery.rawVoltage = 2000;
     model.state.battery.voltageUnfiltered = 12.4f;
@@ -24,11 +24,11 @@ void setUpBattery(Model& model)
 class FakeBaro : public Device::BaroDevice
 {
 public:
-    int begin(Hal::BusDevice*) override
+    int begin(Hal::BusDevice *) override
     {
         return 1;
     }
-    int begin(Hal::BusDevice*, uint8_t) override
+    int begin(Hal::BusDevice *, uint8_t) override
     {
         return 1;
     }
@@ -58,7 +58,7 @@ public:
     float pressure = 101325.0f;
 };
 
-static void setUpBaro(Model& model, FakeBaro& baro, Sensor::BaroSensor& sensor)
+static void setUpBaro(Model &model, FakeBaro &baro, Sensor::BaroSensor &sensor)
 {
     When(Method(ArduinoFake(), micros)).AlwaysReturn(0);
     When(Method(ArduinoFake(), millis)).AlwaysReturn(0);
@@ -69,7 +69,7 @@ static void setUpBaro(Model& model, FakeBaro& baro, Sensor::BaroSensor& sensor)
     TEST_ASSERT_EQUAL_INT(1, sensor.begin());
 }
 
-static void baroRun(Sensor::BaroSensor& sensor, int cycles)
+static void baroRun(Sensor::BaroSensor &sensor, int cycles)
 {
     for (int i = 0; i < cycles; i++) {
         sensor.read(); // temperature
@@ -95,7 +95,7 @@ void test_baro_sensor_nan_holds_last_valid_sample()
     baro.pressure = NAN;
     baroRun(sensor, 5);
 
-    const auto& after = model.state.baro;
+    const auto &after = model.state.baro;
     TEST_ASSERT_EQUAL_FLOAT(before.temperatureRaw, after.temperatureRaw);
     TEST_ASSERT_EQUAL_FLOAT(before.pressureRaw, after.pressureRaw);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, before.temperature, after.temperature);
@@ -233,7 +233,7 @@ void test_voltage_sensor_adc_change_mixed()
     TEST_ASSERT_EQUAL_FLOAT(0.0f, model.state.battery.current);
 }
 
-int main(int argc, char** argv)
+int main(int argc, char **argv)
 {
     UNITY_BEGIN();
     RUN_TEST(test_baro_sensor_nan_holds_last_valid_sample);

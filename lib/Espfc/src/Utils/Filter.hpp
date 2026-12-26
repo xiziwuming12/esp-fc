@@ -67,7 +67,7 @@ class FilterStatePt1
 {
 public:
     void reset();
-    void reconfigure(const FilterStatePt1& from);
+    void reconfigure(const FilterStatePt1 &from);
     void init(float rate, float freq);
     float update(float n);
 
@@ -80,7 +80,7 @@ class FilterStateFir2
 public:
     void reset();
     void init();
-    void reconfigure(const FilterStateFir2& from);
+    void reconfigure(const FilterStateFir2 &from);
     float update(float n);
 
     float v[2];
@@ -91,7 +91,7 @@ class FilterStateBiquad
 public:
     void reset();
     void init(BiquadFilterType filterType, float rate, float freq, float q);
-    void reconfigure(const FilterStateBiquad& from);
+    void reconfigure(const FilterStateBiquad &from);
     float update(float n);
     float updateDF1(float n);
 
@@ -104,7 +104,7 @@ class FilterStateFirstOrder
 public:
     void reset();
     void init(float rate, float freq);
-    void reconfigure(const FilterStateFirstOrder& from);
+    void reconfigure(const FilterStateFirstOrder &from);
     float update(float n);
     float updateDF1(float n);
 
@@ -117,7 +117,7 @@ class FilterStateMedian
 public:
     void reset();
     void init();
-    void reconfigure(const FilterStateMedian& from);
+    void reconfigure(const FilterStateMedian &from);
     float update(float n);
 
     float v[3];
@@ -128,7 +128,7 @@ class FilterStatePt2
 public:
     void reset();
     void init(float rate, float freq);
-    void reconfigure(const FilterStatePt2& from);
+    void reconfigure(const FilterStatePt2 &from);
     float update(float n);
 
     float k;
@@ -140,7 +140,7 @@ class FilterStatePt3
 public:
     void reset();
     void init(float rate, float freq);
-    void reconfigure(const FilterStatePt3& from);
+    void reconfigure(const FilterStatePt3 &from);
     float update(float n);
 
     float k;
@@ -152,15 +152,15 @@ class Filter
 public:
     Filter();
     void begin();
-    void begin(const FilterConfig& config, int rate);
+    void begin(const FilterConfig &config, int rate);
     float update(float v);
     void reset();
 
     void reconfigure(int16_t freq, int16_t cutoff = 0);
     void reconfigure(int16_t freq, int16_t cutoff, float q, float weight = 1.0f);
-    void reconfigure(const FilterConfig& config, int rate);
-    void reconfigure(const FilterConfig& config, int rate, float q, float weight);
-    void reconfigure(const Filter& filter);
+    void reconfigure(const FilterConfig &config, int rate);
+    void reconfigure(const FilterConfig &config, int rate, float q, float weight);
+    void reconfigure(const Filter &filter);
     void setWeight(float weight);
     float getNotchQApprox(float freq, float cutoff);
     float getNotchQ(float freq, float cutoff);
@@ -185,7 +185,7 @@ private:
     float _output_weight;
 };
 
-float estimateFilterDelay(const FilterConfig& config, int rate);
+float estimateFilterDelay(const FilterConfig &config, int rate);
 
 } // namespace Utils
 
