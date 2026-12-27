@@ -1,13 +1,14 @@
+// SPDX-License-Identifier: MIT
 #include <unity.h>
 
-#include "AbortGuard.hpp"
-#include <Hal/Adc.hpp>
-#include <Hal/Board.hpp>
-#include <Hal/Gpio.hpp>
-#include <Hal/HwTimer.hpp>
-#include <Hal/Queue.hpp>
-#include <Hal/Serial.hpp>
-#include <Hal/Task.hpp>
+#include "abort_guard.hpp"
+#include <hal/adc.hpp>
+#include <hal/board.hpp>
+#include <hal/gpio.hpp>
+#include <hal/hw_timer.hpp>
+#include <hal/queue.hpp>
+#include <hal/serial.hpp>
+#include <hal/task.hpp>
 #include <type_traits>
 
 void test_hal_board_id()

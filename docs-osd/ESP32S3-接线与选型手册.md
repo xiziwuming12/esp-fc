@@ -31,7 +31,7 @@ LiPo 2~6S ─┬─ 4in1 ESC (BLHeli_S/32) ── 4× 无刷电机
 
 ---
 
-## 2. 引脚总表（ESP32-S3 默认，来自 `TargetESP32s3.h`）
+## 2. 引脚总表（ESP32-S3 默认，来自 `target/boards/lolin_s3_mini/config.h`）
 
 | 功能 | CLI 名称 | GPIO | 外围接什么 |
 |---|---|---:|---|
@@ -244,7 +244,7 @@ GPS 只有「串口读数据 + 记录」，配置只能用 CLI。
 
 ## 附录 A：ESP32（经典款）默认引脚
 
-来源 `lib/Espfc/src/Target/TargetESP32.h`，与 S3 差异较大，换板务必核对。
+来源 `lib/Espfc/src/target/boards/lolin32/config.h`，与 S3 差异较大，换板务必核对。
 
 | 功能 | CLI 名称 | GPIO |
 |---|---|---:|
@@ -279,4 +279,4 @@ esptool.py --chip esp32  --port /dev/ttyUSB0 --baud 921600 write_flash 0x0 espfc
 
 ---
 
-*文档基于仓库 `docs/wiring.md`、`docs/setup.md`、`docs/cli.md` 与 `lib/Espfc/src/Target/TargetESP32s3.h`、`TargetESP32.h` 的实际默认值整理，引脚以固件默认值为准。*
+*文档基于仓库 `docs/wiring.md`、`docs/setup.md`、`docs/cli.md` 与 `lib/Espfc/src/target/boards/lolin_s3_mini/config.h`、`target/boards/lolin32/config.h` 的实际默认值整理，引脚以固件默认值为准。*

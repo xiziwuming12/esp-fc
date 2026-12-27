@@ -1,6 +1,7 @@
-#include "MockSerialStream.hpp"
-#include "SerialManager.hpp"
+// SPDX-License-Identifier: MIT
+#include "mock_serial_stream.hpp"
 #include "msp/msp_protocol.h"
+#include "serial_manager.hpp"
 #include <ArduinoFake.h>
 #include <unity.h>
 

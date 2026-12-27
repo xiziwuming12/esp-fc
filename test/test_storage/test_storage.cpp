@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: MIT
 // not used directly, but required so that the library dependency finder resolves include paths
 // for lib/betaflight, same reason as in test_msp
-#include <Gps.hpp>
+#include <gps.hpp>
 #include <platform.h>
 
-#include "Hal/ConfigStorage.hpp"
-#include "Utils/Storage.hpp"
+#include "hal/config_storage.hpp"
+#include "utils/storage.hpp"
 #include <unity.h>
 
 using namespace Espfc;

@@ -1,0 +1,463 @@
+// SPDX-License-Identifier: MIT
+
+#include "mixer.hpp"
+#include "hal/fast_code.hpp"
+#include "output/mixers.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <platform.h>
+
+namespace Espfc::Output {
+
+Mixer::Mixer(Model &model): _model(model), _motor(nullptr), _servo(nullptr), _lastOutputUs(0)
+{
+    for (size_t i = 0; i < OUTPUT_CHANNELS; ++i) {
+        _servoLast[i] = 1500;
+    }
+}
+
+int Mixer::begin()
+{
+    _fixedWing = Mixers::isFixedWing((MixerType)_model.config.mixer.type);
+    if (_fixedWing && !_model.config.output.servoRate) {
+        // a fixed wing with servoRate == 0 would get no servo driver at all, i.e. no
+        // control surface output; 100 Hz is the usual analog servo refresh
+        _model.config.output.servoRate = 100;
+        _model.logger.info().log("SERVO").log("default rate").logln(_model.config.output.servoRate);
+    }
+
+    Hal::EscConfig motorConf = {
+        .role = Hal::ESC_ROLE_MOTOR,
+        .protocol = (Hal::EscProtocol)_model.config.output.protocol,
+        .rate = _model.config.output.rate,
+        .async = !!_model.config.output.async,
+        .dshotTelemetry = !!_model.config.output.dshotTelemetry,
+    };
+    escMotor.begin(motorConf);
+    _model.state.mixer.escMotor = _motor = &escMotor;
+    _model.logger.info()
+        .log("MOTOR")
+        .log(Hal::EscDriver::getProtocolName((Hal::EscProtocol)_model.config.output.protocol))
+        .log(_model.config.output.async)
+        .log(_model.config.output.rate)
+        .logln(_model.config.output.dshotTelemetry);
+
+    if (_model.config.output.servoRate) {
+        Hal::EscConfig servoConf = {
+            .role = Hal::ESC_ROLE_SERVO,
+            .protocol = Hal::ESC_PROTOCOL_PWM,
+            .rate = _model.config.output.servoRate,
+            .async = true,
+            .dshotTelemetry = false,
+        };
+        escServo.begin(servoConf);
+        _model.state.mixer.escServo = _servo = &escServo;
+        _model.logger.info()
+            .log("SERVO")
+            .log(Hal::EscDriver::getProtocolName(Hal::ESC_PROTOCOL_PWM))
+            .log(true)
+            .logln(_model.config.output.servoRate);
+    }
+    _erpmToHz = Hal::EscDriver::getErpmToHzRatio(_model.config.output.motorPoles);
+    _statsCounterMax = _model.state.mixer.timer.rate / 2;
+    _statsCounter = 0;
+
+    // only attach what the mixer really drives: a board that runs a quad must not
+    // emit idle pulses on the spare fixed wing pins, and an unattached ledc channel
+    // must never be written to
+    _attachMask = 0;
+    MixerConfig mixerCfg = Mixers::getMixer((MixerType)_model.config.mixer.type, _model.state.customMixer);
+    mixerCfg.count = (uint8_t)std::min<size_t>(mixerCfg.count, OUTPUT_CHANNELS);
+    _surfaceMask = Mixers::surfaceMask((MixerType)_model.config.mixer.type, _model.state.customMixer);
+    for (size_t i = 0; i < OUTPUT_CHANNELS; ++i) {
+        if (i < mixerCfg.count || isServo(i)) {
+            _attachMask |= (1u << i);
+        }
+    }
+
+    for (size_t i = 0; i < OUTPUT_CHANNELS; ++i) {
+        if (!(_attachMask & (1u << i))) {
+            continue;
+        }
+        const OutputChannelConfig &occ = _model.config.output.channel[i];
+        if (isServo(i)) {
+            if (_servo) {
+                _servo->attach(i, _model.config.pin[PIN_OUTPUT_0 + i], 1500);
+                _model.logger.info().log("SERVO").log(i).logln(_model.config.pin[PIN_OUTPUT_0 + i]);
+            }
+        } else {
+            _motor->attach(i, _model.config.pin[PIN_OUTPUT_0 + i], 1000);
+            _model.logger.info().log("MOTOR").log(i).logln(_model.config.pin[PIN_OUTPUT_0 + i]);
+        }
+        _model.state.output.telemetry.errors[i] = 0;
+        _model.state.output.telemetry.errorsSum[i] = 0;
+        _model.state.output.telemetry.errorsCount[i] = 0;
+        _model.state.output.telemetry.temperature[i] = 0;
+        _model.state.output.telemetry.current[i] = 0;
+        _model.state.output.telemetry.voltage[i] = 0;
+        _model.state.output.telemetry.erpm[i] = 0;
+        _model.state.output.telemetry.rpm[i] = 0;
+        _model.state.output.telemetry.freq[i] = 0;
+    }
+    motorInitEscDevice(_motor);
+
+    _model.state.mixer.minThrottle = _model.config.output.minCommand + _model.config.output.motorIdle * 0.1f;
+    _model.state.mixer.maxThrottle = _model.config.output.maxThrottle;
+    _model.state.mixer.digitalOutput = _model.config.output.protocol >= Hal::ESC_PROTOCOL_DSHOT150;
+    if (_model.state.mixer.digitalOutput) {
+        // pwm to dshot mapping: (pwm - 1000) * 2 + 47
+        // so we want to skip command range
+        // 1000->0(disarmed), 1001->49, 2000->2047
+        _model.state.mixer.minThrottle = (_model.config.output.motorIdle * 0.1f) + 1001.f;
+        _model.state.mixer.maxThrottle = 2000.f;
+    }
+    _model.state.currentMixer = Mixers::getMixer((MixerType)_model.config.mixer.type, _model.state.customMixer);
+    _model.state.currentMixer.count = (uint8_t)std::min<size_t>(_model.state.currentMixer.count, OUTPUT_CHANNELS);
+    return 1;
+}
+
+int FAST_CODE_ATTR Mixer::update()
+{
+    uint32_t startTime = micros();
+
+    float outputs[OUTPUT_CHANNELS];
+    const MixerConfig &mixer = _model.state.currentMixer;
+
+    readTelemetry();
+    updateMixer(mixer, outputs);
+    writeOutput(mixer, outputs);
+
+    if (_model.config.debug.mode == DEBUG_PIDLOOP) {
+        _model.state.debug[3] = micros() - startTime;
+    }
+
+    _model.state.stats.loopTick();
+
+    if (_model.config.debug.mode == DEBUG_CYCLETIME) {
+        _model.state.debug[0] = _model.state.stats.loopTime();
+        _model.state.debug[1] = lrintf(_model.state.stats.getCpuLoad());
+    }
+
+    return 1;
+}
+
+void FAST_CODE_ATTR Mixer::updateMixer(const MixerConfig &mixer, float *outputs)
+{
+    Utils::Stats::Measure measure(_model.state.stats, COUNTER_MIXER);
+
+    float sources[MIXER_SOURCE_MAX];
+    sources[MIXER_SOURCE_NULL] = 0;
+
+    sources[MIXER_SOURCE_ROLL] = _model.state.output.ch[AXIS_ROLL];
+    sources[MIXER_SOURCE_PITCH] = _model.state.output.ch[AXIS_PITCH];
+    sources[MIXER_SOURCE_YAW] = _model.state.output.ch[AXIS_YAW] * (_model.config.mixer.yawReverse ? 1.f : -1.f);
+    sources[MIXER_SOURCE_THRUST] = _model.state.output.ch[AXIS_THRUST];
+
+    sources[MIXER_SOURCE_RC_ROLL] = _model.state.input.ch[AXIS_ROLL];
+    sources[MIXER_SOURCE_RC_PITCH] = _model.state.input.ch[AXIS_PITCH];
+    sources[MIXER_SOURCE_RC_YAW] = _model.state.input.ch[AXIS_YAW];
+    sources[MIXER_SOURCE_RC_THRUST] = _model.state.input.ch[AXIS_THRUST];
+
+    for (size_t i = 0; i < 3; i++) {
+        sources[MIXER_SOURCE_RC_AUX1 + i] = _model.state.input.ch[AXIS_AUX_1 + i];
+    }
+
+    for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+        outputs[i] = 0.f;
+    }
+
+    const size_t mixerCount = std::min<size_t>(mixer.count, OUTPUT_CHANNELS);
+
+    // mix stabilized sources first
+    const MixerEntry *entry = mixer.mixes;
+    const MixerEntry *end = mixer.mixes + MIXER_RULE_MAX;
+    while (entry != end) {
+        if (entry->src == MIXER_SOURCE_NULL) {
+            break; // break on terminator
+        }
+        if (entry->src <= MIXER_SOURCE_YAW && entry->dst < mixerCount && entry->rate != 0) {
+            outputs[entry->dst] += sources[entry->src] * (entry->rate * 0.01f);
+        }
+        entry++;
+    }
+
+    // airmode logic
+    float thrust = limitThrust(sources[MIXER_SOURCE_THRUST], (ThrottleLimitType)_model.config.output.throttleLimitType,
+                               _model.config.output.throttleLimitPercent);
+    // airmode rescales the whole motor range to keep authority at zero throttle;
+    // on a fixed wing the outputs are control surfaces, not motors, so it must not
+    // touch them (it would divide the deflections and zero the throttle)
+    if (!_fixedWing && _model.isAirModeActive()) {
+        float min = 0.f, max = 0.f;
+        for (size_t i = 0; i < mixerCount; i++) {
+            max = std::max(max, outputs[i]);
+            min = std::min(min, outputs[i]);
+        }
+        float range = (max - min) * 0.5f;
+        if (range > 1.f) {
+            for (size_t i = 0; i < mixerCount; i++) {
+                outputs[i] /= range;
+            }
+            thrust = 0.f; // limitThrust(0.f);
+        } else {
+            thrust = std::clamp(thrust, -1.f + range, 1.f - range);
+        }
+    }
+
+    // apply other channels
+    entry = mixer.mixes;
+    while (entry != end) {
+        if (entry->src == MIXER_SOURCE_NULL) {
+            break; // break on terminator
+        }
+        if (entry->dst < mixerCount) {
+            if (entry->src == MIXER_SOURCE_THRUST) {
+                outputs[entry->dst] += thrust * (entry->rate * 0.01f);
+            } else if (entry->src > MIXER_SOURCE_THRUST && entry->src < MIXER_SOURCE_MAX) {
+                outputs[entry->dst] += sources[entry->src] * (entry->rate * 0.01f);
+            }
+        }
+        entry++;
+    }
+
+    bool saturated = false;
+    for (size_t i = 0; i < mixerCount; i++) {
+        const OutputChannelConfig &occ = _model.config.output.channel[i];
+        const bool servo = isServo(i);
+        if (!servo && outputs[i] >= 0.98f) {
+            saturated = true;
+        }
+        outputs[i] = limitOutput(outputs[i], occ, _model.config.output.motorLimit, servo);
+    }
+    _model.setOutputSaturated(saturated);
+}
+
+float FAST_CODE_ATTR Mixer::limitThrust(float thrust, ThrottleLimitType type, int8_t limit)
+{
+    if (type == THROTTLE_LIMIT_TYPE_NONE || limit >= 100 || limit < 1) {
+        return thrust;
+    }
+
+    // thrust range is [-1, 1]
+    switch (type) {
+    case THROTTLE_LIMIT_TYPE_SCALE:
+        return (thrust + 1.0f) * limit * 0.01f - 1.0f;
+    case THROTTLE_LIMIT_TYPE_CLIP:
+        return std::clamp(thrust, -1.f, (limit * 0.02f) - 1.0f);
+    default:
+        break;
+    }
+
+    return thrust;
+}
+
+float FAST_CODE_ATTR Mixer::limitOutput(float output, const OutputChannelConfig &occ, int limit, bool servo)
+{
+    if (limit >= 100 || limit < 1) {
+        return output;
+    }
+
+    if (servo) {
+        const float factor = limit * 0.01f;
+        return std::clamp(output, -factor, factor);
+    } else {
+        const float factor = limit * 0.02f; // *2
+        return std::clamp(output + 1.f, 0.f, factor) - 1.0f;
+    }
+}
+
+void FAST_CODE_ATTR Mixer::writeOutput(const MixerConfig &mixer, float *out)
+{
+    Utils::Stats::Measure measure(_model.state.stats, COUNTER_MIXER_WRITE);
+
+    const bool armed = _model.isModeActive(MODE_ARMED);
+    bool stop = _stop();
+    // Motor test watchdog: MSP_SET_MOTOR latches disarmed[] until the host sends
+    // new values. If the host disappears mid-test (configurator closed, WiFi/TCP
+    // dropped) the last throttle would stay applied forever, so expire it.
+    static constexpr uint32_t MOTOR_TEST_TIMEOUT_MS = 15000;
+    if (stop && (uint32_t)(millis() - _model.state.output.testMs) > MOTOR_TEST_TIMEOUT_MS) {
+        for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+            if (_model.state.output.disarmed[i] > 1000) {
+                _model.state.output.disarmed[i] = 1000;
+            }
+        }
+    }
+    for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+        const OutputChannelConfig &och = _model.config.output.channel[i];
+        const bool servo = isServo(i);
+        if (!armed || i >= mixer.count) {
+            _model.state.output.us[i] =
+                servo && _model.state.output.disarmed[i] == 1000 ? och.neutral : _model.state.output.disarmed[i];
+        } else if (servo) {
+            // control surfaces stay alive while armed even when FEATURE_MOTOR_STOP
+            // cuts the motor at low throttle (gliders still need roll/pitch/yaw)
+            const int16_t tmp = lrintf(
+                Utils::map3(out[i], -1.f, 0.f, 1.f, och.reverse ? 2000 : 1000, och.neutral, och.reverse ? 1000 : 2000));
+            _model.state.output.us[i] = std::clamp(tmp, och.min, och.max);
+        } else if (stop) {
+            _model.state.output.us[i] = _model.state.output.disarmed[i];
+        } else {
+            float v = std::clamp(out[i], -1.f, 1.f);
+            _model.state.output.us[i] =
+                lrintf(Utils::map(v, -1.f, 1.f, _model.state.mixer.minThrottle, _model.state.mixer.maxThrottle));
+        }
+    }
+
+    // INAV-style servo slew limiting: cap the pwm change per elapsed time so a step
+    // input becomes a ramp. Disabled when output_servo_speed is 0.
+    const int16_t servoSpeed = _model.config.output.servoSpeed;
+    if (servoSpeed > 0) {
+        const uint32_t nowUs = micros();
+        const uint32_t dtMs = _lastOutputUs ? (uint32_t)((nowUs - _lastOutputUs) / 1000) : 0;
+        const int32_t maxStep = (int32_t)servoSpeed * (int32_t)dtMs / 1000;
+        if (dtMs > 0) {
+            for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+                if (!isServo(i)) {
+                    continue;
+                }
+                int32_t target = _model.state.output.us[i];
+                int32_t last = _servoLast[i];
+                const int32_t diff = target - last;
+                if (std::abs(diff) > maxStep) {
+                    target = last + (diff > 0 ? maxStep : -maxStep);
+                    _model.state.output.us[i] = (int16_t)target;
+                }
+                _servoLast[i] = (int16_t)target;
+            }
+        }
+        _lastOutputUs = nowUs;
+    }
+
+    for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+        if (!(_attachMask & (1u << i))) {
+            continue;
+        }
+        if (isServo(i)) {
+            if (_servo) {
+                _servo->write(i, _model.state.output.us[i]);
+            }
+        } else {
+            if (_motor) {
+                _motor->write(i, _model.state.output.us[i]);
+            }
+        }
+    }
+
+    if (_motor) {
+        _motor->apply();
+    }
+    if (_servo) {
+        _servo->apply();
+    }
+}
+
+void FAST_CODE_ATTR Mixer::readTelemetry()
+{
+    Utils::Stats::Measure measure(_model.state.stats, COUNTER_MIXER_READ);
+    if (!_model.config.output.dshotTelemetry || !_motor) {
+        return;
+    }
+
+    for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+        if (isServo(i)) {
+            continue;
+        }
+        uint32_t value = _motor->telemetry(i);
+        value = Hal::EscDriver::gcrToRawValue(value);
+
+        _model.state.output.telemetry.errorsCount[i]++;
+
+        if (value == Hal::EscDriver::INVALID_TELEMETRY_VALUE) {
+            _model.state.output.telemetry.errorsSum[i]++;
+            continue;
+        }
+
+        // Decode Extended DSHOT telemetry
+        switch (value & 0x0f00) {
+        case 0x0200:
+            // Temperature range (in degree Celsius, just like Blheli_32 and KISS)
+            _model.state.output.telemetry.temperature[i] = value & 0x00ff;
+            break;
+        case 0x0400:
+            // Voltage range (0-63,75V step 0,25V)
+            _model.state.output.telemetry.voltage[i] = value & 0x00ff;
+            break;
+        case 0x0600:
+            // Current range (0-255A step 1A)
+            _model.state.output.telemetry.current[i] = value & 0x00ff;
+            break;
+        case 0x0800:
+            // Debug 1 value
+            _model.state.output.telemetry.debug1[i] = value & 0x00ff;
+            break;
+        case 0x0A00:
+            // Debug 2 value
+            _model.state.output.telemetry.debug2[i] = value & 0x00ff;
+            break;
+        case 0x0C00:
+            // Debug 3 value
+            _model.state.output.telemetry.debug3[i] = value & 0x00ff;
+            break;
+        case 0x0E00:
+            // State / Events
+            _model.state.output.telemetry.events[i] = value & 0x00ff;
+            break;
+        default:
+            value = Hal::EscDriver::convertToValue(value);
+            _model.state.output.telemetry.erpm[i] = Hal::EscDriver::convertToErpm(value);
+            _model.state.output.telemetry.rpm[i] = erpmToRpm(_model.state.output.telemetry.erpm[i]);
+            _model.setDebug(DEBUG_DSHOT_RPM_TELEMETRY, i, _model.state.output.telemetry.erpm[i]);
+            break;
+        }
+    }
+
+    for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+        _model.state.output.telemetry.freq[i] =
+            _model.state.gyro.rpmFreqFilter[i].update(erpmToHz(_model.state.output.telemetry.erpm[i]));
+    }
+
+    _statsCounter++;
+    if (_statsCounter >= _statsCounterMax) {
+        for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
+            if (_model.state.output.telemetry.errorsCount[i]) {
+                _model.state.output.telemetry.errors[i] =
+                    _model.state.output.telemetry.errorsSum[i] * 10000 / _model.state.output.telemetry.errorsCount[i];
+                if (_model.config.debug.mode == DEBUG_DSHOT_RPM_ERRORS) {
+                    _model.state.debug[i] = _model.state.output.telemetry.errors[i];
+                }
+            }
+            _model.state.output.telemetry.errorsCount[i] = 0;
+            _model.state.output.telemetry.errorsSum[i] = 0;
+        }
+        _statsCounter = 0;
+    }
+}
+
+float inline Mixer::erpmToHz(float erpm)
+{
+    return _erpmToHz * erpm;
+}
+
+float inline Mixer::erpmToRpm(float erpm)
+{
+    return erpmToHz(erpm) * Hal::EscDriver::SECONDS_PER_MINUTE;
+}
+
+bool Mixer::isServo(size_t channel) const
+{
+    return _model.config.output.channel[channel].servo || ((_surfaceMask >> channel) & 1u);
+}
+
+bool FAST_CODE_ATTR Mixer::_stop(void)
+{
+    if (!_model.isModeActive(MODE_ARMED)) {
+        return true;
+    }
+    if (_model.isFeatureActive(FEATURE_MOTOR_STOP) && _model.isThrottleLow()) {
+        return true;
+    }
+    return false;
+}
+
+} // namespace Espfc::Output

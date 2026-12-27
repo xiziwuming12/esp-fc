@@ -1,5 +1,6 @@
-#include "Sensor/BaroSensor.hpp"
-#include "Sensor/VoltageSensor.hpp"
+// SPDX-License-Identifier: MIT
+#include "sensor/baro_sensor.hpp"
+#include "sensor/voltage_sensor.hpp"
 #include <ArduinoFake.h>
 #include <platform.h>
 #include <unity.h>

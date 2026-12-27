@@ -1,8 +1,8 @@
 #include "platform.h"
-#include <Hal/EscDriver.hpp>
-#include <Hal/Gpio.hpp>
-#include <Stream/ReadWritable.hpp>
-#include <Hal/FastCode.hpp>
+#include <hal/esc_driver.hpp>
+#include <hal/gpio.hpp>
+#include <stream/read_writable.hpp>
+#include <hal/fast_code.hpp>
 #include <cstring>
 
 int IORead(IO_t pin)

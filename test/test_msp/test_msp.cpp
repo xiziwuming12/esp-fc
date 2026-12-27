@@ -1,12 +1,13 @@
-#include "Connect/Msp.hpp"
-#include "Connect/MspParser.hpp"
-#include "Connect/MspProcessor.hpp"
-#include "MockSerialStream.hpp"
-#include "Utils/Crc.hpp"
+// SPDX-License-Identifier: MIT
+#include "connect/msp.hpp"
+#include "connect/msp_parser.hpp"
+#include "connect/msp_processor.hpp"
+#include "mock_serial_stream.hpp"
 #include "msp/msp_protocol.h"
 #include "msp/msp_protocol_v2_common.h"
-#include <Gps.hpp>
-#include <Hal/Gpio.hpp>
+#include "utils/crc.hpp"
+#include <gps.hpp>
+#include <hal/gpio.hpp>
 #include <helper_3dmath.hpp>
 #include <printf.h>
 #include <unity.h>

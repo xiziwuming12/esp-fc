@@ -120,11 +120,11 @@ Convention for future releases: the new release body and this table both carry a
 
 - `docs-osd/` — per-board wiring guides, protocol implementation notes, version notes (Chinese)
 - `KNOWN_LIMITATIONS.md` — known gaps and untested combinations
-- OSD core: `lib/Espfc/src/Connect/OsdLite.cpp` with `OsdDefs.hpp`, `OsdSymbols.hpp`
-- MSP glue: `lib/Espfc/src/Connect/MspProcessor.cpp` (`MSP_OSD_CONFIG`, build-option reporting)
-- Serial routing: `lib/Espfc/src/SerialManager.cpp`
-- CLI parameters: `lib/Espfc/src/Connect/Cli.cpp` (`osd_*`)
-- Per-target setup: `lib/Espfc/src/Target/TargetESP32*.h` (`ESPFC_OSD`, `ESPFC_OSD_PORT`)
+- OSD core: `lib/Espfc/src/connect/osd_lite.cpp` with `osd_defs.hpp`, `osd_symbols.hpp`
+- MSP glue: `lib/Espfc/src/connect/msp_processor.cpp` (`MSP_OSD_CONFIG`, build-option reporting)
+- Serial routing: `lib/Espfc/src/serial_manager.cpp`
+- CLI parameters: `lib/Espfc/src/connect/cli.cpp` (`osd_*`)
+- Per-target setup: `lib/Espfc/src/target/boards/<board>/config.h` (pins, `ESPFC_OSD`, `ESPFC_OSD_PORT`); MCU capabilities live in `lib/Espfc/src/target/<mcu>/target.h`
 
 Note that enlarging the element table again would grow the configuration block and reset saved
 layouts for existing users.
@@ -246,11 +246,11 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 
 - `docs-osd/` —— 各板接线说明、协议实现说明、版本说明
 - `KNOWN_LIMITATIONS.md` —— 已知缺口与未测试的组合
-- OSD 主体：`lib/Espfc/src/Connect/OsdLite.cpp`，配合 `OsdDefs.hpp`、`OsdSymbols.hpp`
-- MSP 接入：`lib/Espfc/src/Connect/MspProcessor.cpp`（`MSP_OSD_CONFIG`、构建选项上报）
-- 串口路由：`lib/Espfc/src/SerialManager.cpp`
-- CLI 参数：`lib/Espfc/src/Connect/Cli.cpp`（`osd_*`）
-- 各目标配置：`lib/Espfc/src/Target/TargetESP32*.h`（`ESPFC_OSD`、`ESPFC_OSD_PORT`）
+- OSD 主体：`lib/Espfc/src/connect/osd_lite.cpp`，配合 `osd_defs.hpp`、`osd_symbols.hpp`
+- MSP 接入：`lib/Espfc/src/connect/msp_processor.cpp`（`MSP_OSD_CONFIG`、构建选项上报）
+- 串口路由：`lib/Espfc/src/serial_manager.cpp`
+- CLI 参数：`lib/Espfc/src/connect/cli.cpp`（`osd_*`）
+- 各目标配置：`lib/Espfc/src/target/boards/<board>/config.h`（引脚、`ESPFC_OSD`、`ESPFC_OSD_PORT`）；MCU 能力在 `lib/Espfc/src/target/<mcu>/target.h`
 
 再次扩大元素表会继续增大配置块，并让既有用户保存的布局被重置。
 
@@ -286,7 +286,7 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 **其它**
 - 日志是 2 KB 一次性缓冲，**写满后新日志被丢弃、不覆盖旧内容**，所以 `logs` 永远只显示开机那一段。
 - CLI 的 `set` **不接受等号**：`set foo 1` 可以，`set foo = 1` 不行；`dump` 出来的内容也不能直接粘进 Betaflight。
-- 没有 `diff`、`feature`、`resource`、`timer` 这些上游/飞控常见的命令；功能开关是编译期宏，引脚是 target 头文件。
+- 没有 `diff`、`feature`、`resource`、`timer` 这些上游/飞控常见的命令；功能开关是编译期宏，MCU 能力在 `target/<mcu>/target.h`，引脚在 `target/boards/<board>/config.h`。
 
 ### 许可
 

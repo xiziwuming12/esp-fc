@@ -1,9 +1,10 @@
-#include "Control/Pid.hpp"
-#include "Hal/Bits.hpp"
-#include "Utils/Filter.hpp"
-#include "Utils/Math.hpp"
-#include "Utils/RingBuf.hpp"
-#include <Gps.hpp>
+// SPDX-License-Identifier: MIT
+#include "control/pid.hpp"
+#include "hal/bits.hpp"
+#include "utils/filter.hpp"
+#include "utils/math.hpp"
+#include "utils/ring_buf.hpp"
+#include <gps.hpp>
 #include <helper_3dmath.hpp>
 #include <platform.h>
 #include <unity.h>

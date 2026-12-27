@@ -5,7 +5,7 @@
 - Not yet validated on real HD VTX hardware. All verification so far used Betaflight Configurator
   with a bare board; the MSP DisplayPort handshake against DJI O3/O4, Walksnail and similar units
   is untested. See the Discussions tab for user reports.
-- `OsdLite.cpp` has no unit tests. Edge cases are uncovered: writes beyond a 63x31 canvas, the last
+- `osd_lite.cpp` has no unit tests. Edge cases are uncovered: writes beyond a 63x31 canvas, the last
   row of an HD canvas, and the interaction between blinking elements and diff-based flushing.
 - A single OSD profile is advertised. The implementation keeps one position table, so switching
   profiles in the configurator would write into the same table.
@@ -22,7 +22,7 @@
 
 - 尚未在真实高清图传硬件上验证。目前所有验证都是裸板加 Betaflight Configurator，DJI O3/O4、
   Walksnail 等设备的 MSP DisplayPort 握手未测试，实测结果见 Discussions。
-- `OsdLite.cpp` 没有单元测试，以下边界未覆盖：超过 63×31 画布的写入、HD 画布最后一行、
+- `osd_lite.cpp` 没有单元测试，以下边界未覆盖：超过 63×31 画布的写入、HD 画布最后一行、
   闪烁元素与差分刷新叠加时的行为。
 - 对外只声明一个 OSD 配置档。实现只维护一张位置表，在配置器中切换配置档会写入同一张表。
 - 元素表扩展到 89 项使持久化配置块变大，早期固件写入的配置可能因尺寸不匹配被判无效并恢复默认值。

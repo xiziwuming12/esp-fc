@@ -1,6 +1,7 @@
-#include <Connect/Cli.hpp>
-#include <Stream/Printer.hpp>
+// SPDX-License-Identifier: MIT
+#include <connect/cli.hpp>
 #include <cstring>
+#include <stream/printer.hpp>
 #include <string>
 #include <unity.h>
 

@@ -1,12 +1,13 @@
+// SPDX-License-Identifier: MIT
 #include <cmath>
 #include <unity.h>
 
-#include <Complementary.hpp>
-#include <Kalman.hpp>
-#include <Madgwick.hpp>
-#include <Mahony.hpp>
-#include <Rtqf.hpp>
+#include <complementary.hpp>
 #include <helper_3dmath.hpp>
+#include <kalman.hpp>
+#include <madgwick.hpp>
+#include <mahony.hpp>
+#include <rtqf.hpp>
 
 // Test suite for the AHRS sensor fusion module.
 //

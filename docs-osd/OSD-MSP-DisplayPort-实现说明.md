@@ -42,7 +42,7 @@ ESPFC 原本完全没有 OSD 层（`docs/setup.md` 自己写着 `OSD — Not imp
 
 ### 新增文件
 
-`lib/Espfc/src/Connect/OsdLite.hpp` / `OsdLite.cpp`
+`lib/Espfc/src/connect/osd_lite.hpp` / `osd_lite.cpp`
 
 - 内部维护 16×30 的字符画布 `_chars` 和上一帧 `_sent`
 - 每 1/8 秒渲染一次（`Utils::Timer::setRate(8)`），**只发变化的字符段**（行内首尾 diff 区间），总线上不会每帧狂刷 30×16 个字符
@@ -57,7 +57,7 @@ ESPFC 原本完全没有 OSD 层（`docs/setup.md` 自己写着 `OSD — Not imp
 
 ### 开关方式
 
-写进 `lib/Espfc/src/Target/TargetESP32s3.h`（这样不用改 `platformio.ini` 的全局 build flags，避免触发整个 framework 重编）：
+写进 `lib/Espfc/src/target/boards/lolin_s3_mini/config.h`（这样不用改 `platformio.ini` 的全局 build flags，避免触发整个 framework 重编）：
 
 ```c
 // MSP DisplayPort OSD on UART1 (serial index 2 -> TX 16 / RX 15)
@@ -90,4 +90,4 @@ ESPFC 原本完全没有 OSD 层（`docs/setup.md` 自己写着 `OSD — Not imp
 | 不做 MSP 请求解析 | 图传发来的菜单操作会被忽略 |
 | 刷新 8 Hz | 电压/电流数字会跳，肉眼可接受；想更快改 `_drawTimer.setRate()` |
 
-如果后面要 UPS 到全系列：把 `ESPFC_OSD` / `ESPFC_OSD_PORT` 加到对应 `TargetESP32*.h` 即可，代码是共用的。
+如果后面要 UPS 到全系列：把 `ESPFC_OSD` / `ESPFC_OSD_PORT` 加到对应 `target/boards/<board>/config.h` 即可，代码是共用的。

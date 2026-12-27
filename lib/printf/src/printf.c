@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MIT */
 /*
  * Copyright (c) 2004,2012 Kustaa Nyholm / SpareTimeLabs
  *

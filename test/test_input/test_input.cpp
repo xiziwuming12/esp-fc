@@ -1,12 +1,13 @@
-#include "Device/Input/InputCRSF.hpp"
-#include "Device/Input/InputIBUS.hpp"
-#include "Device/Input/InputSBUS.hpp"
-#include "Input.hpp"
-#include "MockSerialStream.hpp"
-#include "TelemetryManager.hpp"
+// SPDX-License-Identifier: MIT
+#include "device/input/input_crsf.hpp"
+#include "device/input/input_ibus.hpp"
+#include "device/input/input_sbus.hpp"
+#include "input.hpp"
+#include "mock_serial_stream.hpp"
 #include "msp/msp_protocol.h"
+#include "telemetry_manager.hpp"
 #include <ArduinoFake.h>
-#include <Gps.hpp>
+#include <gps.hpp>
 #include <platform.h>
 #include <unity.h>
 

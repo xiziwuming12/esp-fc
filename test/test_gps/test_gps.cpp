@@ -1,14 +1,15 @@
+// SPDX-License-Identifier: MIT
 // test/test_gps/test_gps.cpp
 // Tests for GPS math, UBX/NMEA parsers and GpsSensor message handlers
 
-#include "MockSerialStream.hpp"
-#include "Sensor/GpsSensor.hpp"
+#include "mock_serial_stream.hpp"
+#include "sensor/gps_sensor.hpp"
 #include <ArduinoFake.h>
-#include <Gps.hpp>
-#include <GpsParser.hpp>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <gps.hpp>
+#include <gps_parser.hpp>
 #include <unity.h>
 
 using namespace fakeit;

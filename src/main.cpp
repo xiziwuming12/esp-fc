@@ -1,7 +1,8 @@
-#include <Espfc.hpp>
-#include <Hal/FastCode.hpp>
-#include <Hal/Platform.hpp>
-#include <Hal/Task.hpp>
+// SPDX-License-Identifier: MIT
+#include <espfc.hpp>
+#include <hal/fast_code.hpp>
+#include <hal/platform.hpp>
+#include <hal/task.hpp>
 
 #if defined(ESPFC_HAL_C_LINKAGE_ENTRY)
 // esp8266 and pico expect C-style linkage

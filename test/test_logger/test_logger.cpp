@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include <ArduinoFake.h>
 #include <unity.h>
 
@@ -5,7 +6,7 @@
 // the Espfc include path, same reason as in test_msp
 #include <platform.h>
 
-#include <Utils/Logger.hpp>
+#include <utils/logger.hpp>
 
 using Logger = Espfc::Utils::Logger;
 using namespace fakeit;

@@ -1,13 +1,14 @@
-#include "Device/Baro/BaroBMP280.hpp"
-#include "Device/Gyro/GyroBMI160.hpp"
-#include "Device/Gyro/GyroICM20602.hpp"
-#include "Device/Gyro/GyroICM42670P.hpp"
-#include "Device/Gyro/GyroICM42688.hpp"
-#include "Device/Gyro/GyroLSM6DSO.hpp"
-#include "Device/Gyro/GyroMPU6500.hpp"
-#include "Device/Gyro/GyroMPU9250.hpp"
-#include "Device/GyroDevice.hpp"
-#include "Device/Mag/MagHMC5883L.hpp"
+// SPDX-License-Identifier: MIT
+#include "device/baro/baro_bmp280.hpp"
+#include "device/gyro/gyro_bmi160.hpp"
+#include "device/gyro/gyro_icm20602.hpp"
+#include "device/gyro/gyro_icm42670_p.hpp"
+#include "device/gyro/gyro_icm42688.hpp"
+#include "device/gyro/gyro_lsm6_dso.hpp"
+#include "device/gyro/gyro_mpu6500.hpp"
+#include "device/gyro/gyro_mpu9250.hpp"
+#include "device/gyro_device.hpp"
+#include "device/mag/mag_hmc5883_l.hpp"
 #include <ArduinoFake.h>
 #include <platform.h>
 #include <unity.h>

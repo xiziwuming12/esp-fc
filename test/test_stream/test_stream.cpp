@@ -1,13 +1,14 @@
+// SPDX-License-Identifier: MIT
 #include <unity.h>
 
 // not used directly, but required so that the library dependency finder gives lib/betaflight
 // the Espfc include path, same reason as in test_msp
 #include <platform.h>
 
-#include <Hal/Serial.hpp>
-#include <Stream/BufferWritable.hpp>
-#include <Stream/Printer.hpp>
-#include <Stream/ReadWritable.hpp>
+#include <hal/serial.hpp>
+#include <stream/buffer_writable.hpp>
+#include <stream/printer.hpp>
+#include <stream/read_writable.hpp>
 
 #include <cmath>
 #include <cstring>
