@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 #include "complementary.hpp"
 
 void Complementary::begin(float sampleRate, float tau, float state)

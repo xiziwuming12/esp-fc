@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 /* Copyright (C) 2012 Kristian Lauszus, TKJ Electronics. All rights reserved.
 
  This software may be distributed and modified under the terms of the GNU
