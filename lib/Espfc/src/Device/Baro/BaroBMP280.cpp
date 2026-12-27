@@ -53,7 +53,6 @@ int BaroBMP280::begin(Hal::BusDevice *bus, uint8_t addr)
     delay(2);
 
     writeReg(BMP280_CONFIG_REG, BMP280_FILTER_X4 << 2); // set minimal standby and IIR filter X2
-    // writeReg(BMP280_CONFIG_REG, 0); // set minimal standby and IIR filter off
 
     writeReg(BMP280_CONTROL_REG,
              BMP280_SAMPLING_X2 << 5 | BMP280_SAMPLING_X8 << 2 | BMP280_MODE_NORMAL); // set sampling mode
@@ -86,7 +85,6 @@ float BaroBMP280::readPressure()
                      ((int32_t)_cal.dig_T3)) >>
                     14;
     _t_fine = vart1 + vart2;
-    //_t_fine += ((var1 + var2) - _t_fine + 4) >> 3; // smooth t_fine
 
     int32_t adc_P = _raw_pressure;
     adc_P >>= 4;
@@ -122,11 +120,7 @@ int BaroBMP280::getDelay(BaroDeviceMode mode) const
     case BARO_MODE_TEMP:
         return 0;
     default:
-        // return 5500; // if sapling X1
-        // return 7500; // if sampling X2
-        // return 11500;  // if sampling X4
         return 19500; // if sampling X8
-                      // return 37500;  // if sampling X16
     }
 }
 

@@ -199,11 +199,6 @@ void FAST_CODE_ATTR FilterStateMedian::reconfigure(const FilterStateMedian &from
 // Quick median filter implementation
 // (c) N. Devillard - 1998
 // http://ndevilla.free.fr/median/median.pdf
-// #define QMF_SORT(a,b) { if ((a)>(b)) QMF_SWAP((a),(b)); }
-// #define QMF_SWAP(a,b) { int32_t temp=(a);(a)=(b);(b)=temp; }
-// #define QMF_COPY(p,v,n) { for (size_t i=0; i<n; i++) p[i]=v[i]; }
-// #define QMF_SORTF(a,b) { if ((a)>(b)) QMF_SWAPF((a),(b)); }
-// #define QMF_SWAPF(a,b) { float temp=(a);(a)=(b);(b)=temp; }
 
 template<typename T>
 static inline void QMF_SORT(T &a, T &b)

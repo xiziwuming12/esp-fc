@@ -121,8 +121,6 @@ int GyroMPU6050::begin(Hal::BusDevice *bus, uint8_t addr)
     delay(15);
 
     // temporary force 1k gyro rate for mag initiation, will be overwritten in GyroSensor
-    // setDLPFMode(GYRO_DLPF_188);
-    // setRate(100);
 
     setDLPFMode(GYRO_DLPF_256);
     setRate(8000);
@@ -143,7 +141,6 @@ int GyroMPU6050::begin(Hal::BusDevice *bus, uint8_t addr)
 
     if (true) {
         // reset I2C master
-        //_bus->writeByte(_addr, MPU6050_USER_CTRL, MPU6050_I2C_MST_RESET);
 
         // enable I2C master mode, and disable I2C
         res = _bus->writeByte(_addr, MPU6050_USER_CTRL, userCtrl);

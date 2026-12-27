@@ -287,7 +287,6 @@ void MspProcessor::processCommand(MspMessage &m, MspResponse &r, Stream::ReadWri
 
     case MSP_STATUS_EX:
     case MSP_STATUS:
-        // r.writeU16(_model.state.loopTimer.delta);
         r.writeU16(_model.state.stats.loopTime());
         r.writeU16(_model.state.i2cErrorCount); // i2c error count
         //         acc,     baro,    mag,     gps,     sonar,   gyro
@@ -2061,12 +2060,7 @@ void MspProcessor::processCommand(MspMessage &m, MspResponse &r, Stream::ReadWri
         if (!hasPayload(m, r, 2)) {
             break;
         }
-        uint16_t freq = m.readU16();
-        if (freq <= VTXCOMMON_MSP_BANDCHAN_CHKVAL) {
-            // Value is band and channel
-            // const uint8_t newBand = (freq / 8) + 1;
-            // const uint8_t newChannel = (freq % 8) + 1;
-        }
+        m.readU16();
 
         if (m.remain() >= 2) {
             _model.config.vtx.power = m.readU8();
@@ -2284,7 +2278,6 @@ void MspProcessor::serializeFlashData(MspResponse &r, uint32_t address, const ui
         *readLenPtr = bytesRead;
     } else {
         // pad the buffer with zeros
-        // for (int i = bytesRead; i < allowedToRead; i++) r.writeU8(0);
     }
 #endif
 }
@@ -2322,8 +2315,6 @@ void MspProcessor::postCommand()
 
 bool MspProcessor::debugSkip(uint8_t cmd)
 {
-    // return true;
-    // return false;
     if (cmd == MSP_STATUS) {
         return true;
     }

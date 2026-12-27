@@ -47,7 +47,6 @@ int MagAK8963::begin(Hal::BusDevice *bus, uint8_t addr)
     _scale.x = ((((float)_buffer[1]) - 128.0f) / 256.0f + 1.0f) * 4912.0f / 32760.0f; // micro Tesla
     _scale.z = ((((float)_buffer[2]) - 128.0f) / 256.0f + 1.0f) * 4912.0f / 32760.0f; // micro Tesla
 
-    // scale *= 10.f; // convert to milli Gauss
     _scale *= 0.01f; // convert to Gauss
 
     // set AK8963 to Power Down

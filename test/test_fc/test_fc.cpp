@@ -19,7 +19,6 @@ using Espfc::Utils::Timer;
   ArduinoFakeReset();
 }*/
 
-// void tearDown(void) {
 // // clean stuff up here
 // }
 
@@ -516,7 +515,6 @@ void test_rates_kiss_expo()
 void test_actuator_arming_gyro_motor_calbration()
 {
     Model model;
-    // model.begin();
 
     Actuator actuator(model);
     actuator.begin();
@@ -539,8 +537,6 @@ void test_actuator_arming_failsafe()
     model.state.input.rxFailSafe = true;
     model.state.input.rxLoss = true;
 
-    // model.begin();
-
     Actuator actuator(model);
     actuator.begin();
 
@@ -559,8 +555,6 @@ void test_actuator_arming_throttle()
     model.config.input.minCheck = 1050;
     model.state.input.us[AXIS_THRUST] = 1100;
     model.state.gyro.present = true;
-
-    // model.begin();
 
     Actuator actuator(model);
     actuator.begin();

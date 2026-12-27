@@ -157,11 +157,9 @@ int GyroBMI160::begin(Hal::BusDevice *bus, uint8_t addr)
     delay(1);
 
     // Enable accel offset
-    //_bus->writeBitsLsb(_addr, BMI160_RA_OFFSET_6, BMI160_ACC_OFFSET_EN, BMI160_ACC_OFFSET_LEN, BMI160_RESULT_OK);
     delay(1);
 
     // Enable gyro offset
-    //_bus->writeBitsLsb(_addr, BMI160_RA_OFFSET_6, BMI160_GYR_OFFSET_EN, BMI160_GYR_OFFSET_LEN, BMI160_RESULT_OK);
     delay(1);
 
     // Enable data ready interrupt

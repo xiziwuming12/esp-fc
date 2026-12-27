@@ -54,9 +54,6 @@ void Madgwick::update(float gx, float gy, float gz, float ax, float ay, float az
     }
 
     // Convert gyroscope degrees/sec to radians/sec
-    // gx *= 0.0174533f;
-    // gy *= 0.0174533f;
-    // gz *= 0.0174533f;
 
     // Rate of change of quaternion from gyroscope
     qDot1 = 0.5f * (-q1 * gx - q2 * gy - q3 * gz);
@@ -169,9 +166,6 @@ void Madgwick::update(float gx, float gy, float gz, float ax, float ay, float az
     float _2q0, _2q1, _2q2, _2q3, _4q0, _4q1, _4q2, _8q1, _8q2, q0q0, q1q1, q2q2, q3q3;
 
     // Convert gyroscope degrees/sec to radians/sec
-    // gx *= 0.0174533f;
-    // gy *= 0.0174533f;
-    // gz *= 0.0174533f;
 
     bool hasGyro = !((gx == 0.0f) && (gy == 0.0f) && (gz == 0.0f));
     bool hasAccel = !((ax == 0.0f) && (ay == 0.0f) && (az == 0.0f));

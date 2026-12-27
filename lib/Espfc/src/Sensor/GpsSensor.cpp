@@ -640,36 +640,8 @@ void GpsSensor::configureGnss()
     const bool enableQZSS = sel.qzss;
     const bool enableSBAS = sel.sbas;
 
-    const auto &support = _model.state.gps.support;
-
     size_t written = 0;
     if (isLegacyProto()) {
-        // const Gps::UbxCfgGnss7 gnss{
-        //   .msgVer = 0,
-        //   .numTrkChHw = 0,
-        //   .numTrkChUse = 0xFF,
-        //   .numConfigBlocks = 7,
-        //   .blocks = {
-        //     // GPS: L1C/A or L1+L5
-        //     { 0x00, 0x08, 0x10, 0x00, (uint8_t)(enableGPS  ? 0x01 : 0x00), 0x00, (uint8_t)(useDualBand ? 0x20 :
-        //     0x01), 0x01 },
-        //     // SBAS: L1C/A
-        //     { 0x01, 0x01, 0x03, 0x00, (uint8_t)(enableSBAS ? 0x01 : 0x00), 0x00, 0x01, 0x01 },
-        //     // Galileo: E1 or E1+E5a
-        //     { 0x02, 0x04, 0x08, 0x00, (uint8_t)(enableGAL  ? 0x01 : 0x00), 0x00, 0x01, 0x01 },
-        //     // BeiDou: B1I or B1I+B2a
-        //     { 0x03, 0x08, 0x10, 0x00, (uint8_t)(enableBDS  ? 0x01 : 0x00), 0x00, (uint8_t)(false && useDualBand ?
-        //     0x80 : 0x01), 0x01 },
-        //     // IMES: disabled
-        //     { 0x04, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01, 0x01 },
-        //     // QZSS: L1C/A or L1+L5
-        //     { 0x05, 0x00, 0x03, 0x00, (uint8_t)(enableQZSS ? 0x01 : 0x00), 0x00, 0x01, 0x01 },
-        //     // GLONASS: L1
-        //     { 0x06, 0x08, 0x0E, 0x00, (uint8_t)(enableGLO  ? 0x01 : 0x00), 0x00, 0x01, 0x01 },
-        //   },
-        // };
-        // written = sizeof(gnss);
-        // send(gnss, CONFIGURE_NAV_RATE);
         Gps::UbxRequest req{Gps::UBX_CFG_GNSS};
         uint8_t numBlocks = _model.state.gps.support.gps + _model.state.gps.support.sbas +
                             _model.state.gps.support.galileo + _model.state.gps.support.beidou +
@@ -756,11 +728,6 @@ void GpsSensor::configureGnss()
         if (useDualBand && _model.state.gps.support.gps) {
             written += req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_GPS_L5, bool>(useDualBand));
         }
-        // there is no guarantion that gps and baidou are supported together.
-        // if (useDualBand && _model.state.gps.support.beidou)
-        // {
-        //   written += req.write(Gps::UbxCfgValsetItem<Gps::CFG_SIGNAL_BDS_B2A, bool>(useDualBand));
-        // }
         send(req, CONFIGURE_NAV_RATE);
     }
 

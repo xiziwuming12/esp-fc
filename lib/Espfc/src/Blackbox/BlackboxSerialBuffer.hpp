@@ -22,15 +22,9 @@ public:
         _data.reset(new uint8_t[SIZE]);
     }
 
-    void begin(const Hal::SerialDeviceConfig &conf) override
-    {
-        //_dev->begin(conf);
-    }
+    void begin(const Hal::SerialDeviceConfig &conf) override {}
 
-    void updateBaudRate(int baud) override
-    {
-        //_dev->updateBaudRate(baud);
-    }
+    void updateBaudRate(int baud) override {}
 
     size_t write(uint8_t c) override
     {
@@ -51,13 +45,11 @@ public:
 
     int availableForWrite() override
     {
-        // return _dev->availableForWrite();
         return SIZE - _idx;
     }
 
     bool isTxFifoEmpty() override
     {
-        // return _dev->isTxFifoEmpty();
         return _idx == 0;
     }
 

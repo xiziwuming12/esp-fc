@@ -21,7 +21,6 @@ void FAST_CODE_ATTR Gpio::digitalWrite(uint8_t pin, Gpio::PinStatus val)
 
 Gpio::PinStatus FAST_CODE_ATTR Gpio::digitalRead(uint8_t pin)
 {
-    // return ::gpio_get_level((gpio_num_t)pin);
     return ::gpio_ll_get_level(&GPIO, (gpio_num_t)pin) ? Gpio::PinStatus::High : Gpio::PinStatus::Low;
 }
 

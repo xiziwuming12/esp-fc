@@ -20,7 +20,6 @@ using namespace Espfc::Connect;
   ArduinoFakeReset();
 }*/
 
-// void tearDown(void) {
 // // clean stuff up here
 // }
 

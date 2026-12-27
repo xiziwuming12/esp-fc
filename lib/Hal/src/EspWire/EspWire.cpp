@@ -125,7 +125,6 @@ size_t IRAM_ATTR EspTwoWire::write(uint8_t data)
         ++txBufferIndex;
         txBufferLength = txBufferIndex;
     } else {
-        // i2c_slave_transmit(&data, 1);
     }
     return 1;
 }
@@ -139,7 +138,6 @@ size_t IRAM_ATTR EspTwoWire::write(const uint8_t *data, size_t quantity)
             }
         }
     } else {
-        // i2c_slave_transmit(data, quantity);
     }
     return quantity;
 }

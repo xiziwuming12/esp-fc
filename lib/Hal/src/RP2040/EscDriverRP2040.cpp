@@ -9,9 +9,6 @@
 #include <hardware/pwm.h>
 
 // spec
-// #define DSHOT150_T0H 2500u
-// #define DSHOT150_T1H 5000u
-// #define DSHOT150_T   6666u
 
 // real
 #define DSHOT150_T0H 2333u
@@ -30,9 +27,6 @@ bool EscDriverImpl::attach(size_t channel, int pin, int pulse)
     _slots[channel].pulse = usToTicks(pulse);
     _slots[channel].slice = pwm_gpio_to_slice_num(pin);
     _slots[channel].channel = pwm_gpio_to_channel(pin);
-
-    // pinMode(pin, OUTPUT);
-    // digitalWrite(pin, LOW);
 
     pwm_config config = pwm_get_default_config();
     switch (_protocol) {
@@ -75,7 +69,6 @@ bool EscDriverImpl::attach(size_t channel, int pin, int pulse)
         channel_config_set_write_increment(&_slots[channel].dma_config, false);
 
         // Transfer when PWM slice that is connected to the output asks for a new value
-        // channel_config_set_dreq(&_slots[channel].dma_config, DREQ_PWM_WRAP0 + _slots[channel].slice);
         channel_config_set_dreq(&_slots[channel].dma_config, pwm_get_dreq(_slots[channel].slice));
         break;
     default:

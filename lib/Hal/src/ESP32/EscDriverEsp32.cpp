@@ -27,7 +27,6 @@ static constexpr size_t DURATION_CLOCK = 25;      // [ns] doubled value to incre
 IRAM_ATTR static esp_err_t _rmt_fill_tx_items(rmt_channel_t channel, const rmt_item32_t *item, uint16_t item_num,
                                               uint16_t mem_offset)
 {
-    // rmt_ll_enable_mem_access(&RMT, true);
     rmt_ll_write_memory(&RMTMEM, channel, item, item_num, mem_offset);
     rmt_ll_tx_reset_pointer(&RMT, channel);
     rmt_ll_rx_set_mem_owner(&RMT, channel, RMT_MEM_OWNER_TX);
@@ -207,10 +206,6 @@ void EscDriverImpl::initChannel(int i, gpio_num_t pin, int pulse)
     _channel[i].pulse_space = nsToTicks(_interval * 1000);
 
     // specification 0:37%, 1:75% of 1670ns for dshot600
-    //_channel[i].dshot_t0h = getDshotPulse(625);
-    //_channel[i].dshot_t0l = getDshotPulse(1045);
-    //_channel[i].dshot_t1h = getDshotPulse(1250);
-    //_channel[i].dshot_t1l = getDshotPulse(420);
 
     // betaflight 0:35%, 1:70% of 1670ns for dshot600
     _channel[i].dshot_t0h = getDshotPulse(584);
@@ -250,17 +245,6 @@ void EscDriverImpl::initChannel(int i, gpio_num_t pin, int pulse)
     rmt_config(&txconf);
     rmt_driver_install((rmt_channel_t)i, splitted ? 0 : ESPFC_RMT_RX_BUFFER_SIZE, ESP_INTR_FLAG_IRAM);
 
-#if 0 && SOC_RMT_SUPPORT_TX_SYNCHRO
-  // sync all channels
-  if(!_async)
-  {
-    rmt_ll_tx_enable_sync(&RMT, true);
-    _channel_mask |= (1 << i);
-    rmt_ll_tx_add_to_sync_group(&RMT, i);
-    rmt_ll_tx_reset_channels_clock_div(&RMT, _channel_mask);
-  }
-#endif
-
     // install tx_end callback if async pwm or bidir dshot
     if (_async || (_digital && _dshot_tlm)) {
         // install only once
@@ -292,7 +276,6 @@ void IRAM_ATTR EscDriverImpl::enableTx(rmt_channel_t channel)
     const Slot &slot = _channel[(size_t)channel];
     gpio_num_t gpio_num = (gpio_num_t)slot.pin;
 
-    // gpio_set_direction(gpio_num, GPIO_MODE_OUTPUT);
     PIN_INPUT_DISABLE(slot.iomux_reg);
     gpio_ll_output_enable(&GPIO, gpio_num);
     esp_rom_gpio_connect_out_signal(gpio_num, slot.tx_sig, false, false);
@@ -310,12 +293,10 @@ void IRAM_ATTR EscDriverImpl::enableRx(rmt_channel_t channel)
     const Slot &slot = _channel[(size_t)channel];
     gpio_num_t gpio_num = (gpio_num_t)slot.pin;
 
-    // gpio_set_direction(gpio_num, GPIO_MODE_INPUT);
     PIN_INPUT_ENABLE(slot.iomux_reg);
     gpio_ll_output_disable(&GPIO, gpio_num);
     esp_rom_gpio_connect_in_signal(gpio_num, slot.rx_sig, false);
 
-    // rmt_rx_start((rmt_channel_t)i, true);
     rmt_ll_rx_set_mem_owner(&RMT, channel, RMT_MEM_OWNER_RX);
     rmt_ll_rx_reset_pointer(&RMT, channel);
     rmt_ll_clear_rx_end_interrupt(&RMT, channel);
@@ -328,7 +309,6 @@ void IRAM_ATTR EscDriverImpl::disableRx(rmt_channel_t channel)
 {
     // rmt_channel_t rx_ch = (rmt_channel_t)RMT_ENCODE_RX_CHANNEL(channel);
 
-    // rmt_rx_stop((rmt_channel_t)channel);
     rmt_ll_enable_rx_end_interrupt(&RMT, channel, false);
     rmt_ll_rx_enable(&RMT, channel, false);
 }

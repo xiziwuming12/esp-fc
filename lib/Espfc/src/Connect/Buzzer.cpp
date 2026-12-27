@@ -24,9 +24,6 @@ int Buzzer::begin()
 
 int FAST_CODE_ATTR Buzzer::update()
 {
-    //_model.state.debug[0] = _e;
-    //_model.state.debug[1] = _status;
-    //_model.state.debug[2] = (int16_t)(millis() - _wait);
 
     if (_model.config.pin[PIN_BUZZER] == -1) {
         return 0;

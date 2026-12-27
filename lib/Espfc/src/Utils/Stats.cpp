@@ -35,7 +35,6 @@ void FAST_CODE_ATTR Stats::loopTick()
 {
     uint32_t now = micros();
     uint32_t diff = now - _loop_last;
-    //_loop_time = diff;
     _loop_time += (((int32_t)diff - _loop_time + 4) >> 3);
     _loop_last = now;
 }

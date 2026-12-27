@@ -138,7 +138,6 @@ public:
     void finishCalibration()
     {
         if (state.gyro.calibrationState == CALIBRATION_SAVE) {
-            // save();
             state.buzzer.push(BUZZER_GYRO_CALIBRATED);
             logger.info()
                 .log("GYRO BIAS")
@@ -216,7 +215,6 @@ public:
             if (state.output.disarmed[i] != config.output.minCommand) {
                 return true;
             }
-            // if(state.output.us[i] != config.output.minCommand) return true;
         }
         return false;
     }
@@ -468,7 +466,6 @@ public:
         }
 
         int loopSyncMax = 1;
-        // if(config.mag.dev != MAG_NONE || config.baro.dev != BARO_NONE) loopSyncMax /= 2;
 
         config.loopSync = std::max((int)config.loopSync, loopSyncMax);
         config.mixerSync = std::max(config.mixerSync, (int8_t)1);
@@ -599,8 +596,7 @@ public:
 
         // ensure disarmed pulses
         for (size_t i = 0; i < OUTPUT_CHANNELS; i++) {
-            state.output.disarmed[i] =
-                isServoChannel(i) ? config.output.channel[i].neutral : config.output.minCommand; // ROBOT
+            state.output.disarmed[i] = isServoChannel(i) ? config.output.channel[i].neutral : config.output.minCommand;
         }
 
         state.buzzer.beeperMask = config.buzzer.beeperMask;
@@ -608,7 +604,6 @@ public:
         state.customMixer = MixerConfig(config.customMixerCount, config.customMixes);
 
         // override temporary
-        // state.telemetryTimer.setRate(100);
     }
 
     void postLoad()

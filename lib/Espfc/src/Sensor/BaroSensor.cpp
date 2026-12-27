@@ -71,9 +71,7 @@ int BaroSensor::read()
 
     Utils::Stats::Measure measure(_model.state.stats, COUNTER_BARO);
 
-    // if(_model.config.debug.mode == DEBUG_BARO)
     // {
-    //   _model.state.debug[0] = _state;
     // }
 
     switch (_state) {
@@ -171,9 +169,8 @@ void BaroSensor::updateAltitude()
     baro.altitudePrev = altitude;
 
     if (_model.config.debug.mode == DEBUG_BARO) {
-        _model.state.debug[0] = lrintf(baro.vario * 100.0f);     // cm/s
-        _model.state.debug[1] = lrintf(baro.pressureRaw * 0.1f); // hPa x 10
-        //_model.state.debug[1] = lrintf(baro.pressureRaw - 100000.0f); // Pa - 100000
+        _model.state.debug[0] = lrintf(baro.vario * 100.0f);         // cm/s
+        _model.state.debug[1] = lrintf(baro.pressureRaw * 0.1f);     // hPa x 10
         _model.state.debug[2] = lrintf(baro.temperatureRaw * 100.f); // deg C x 100
         _model.state.debug[3] = lrintf(baro.altitudeGround * 100.f); // cm
     }

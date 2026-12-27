@@ -128,8 +128,6 @@ bool FAST_CODE_ATTR flashfsFlushAsync(bool force)
     auto buffer = reinterpret_cast<BufferType *>(flashfs.buffer);
     const size_t size = buffer->size();
     if (flashfs.partition && size > 0) {
-        // uint32_t newAddress = force ? (flashfs.address + size) : Espfc::Utils::alignAddressToWrite(flashfs.address,
-        // size, FLASHFS_FLUSH_BUFFER_SIZE); size_t toWrite = newAddress - flashfs.address;
         uint8_t tmp[FLASHFS_FLUSH_BUFFER_SIZE];
         size_t chunks = (size / FLASHFS_FLUSH_BUFFER_SIZE) + 1;
         while (chunks--) {

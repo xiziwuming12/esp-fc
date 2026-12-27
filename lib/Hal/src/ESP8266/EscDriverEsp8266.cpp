@@ -74,12 +74,8 @@ bool IRAM_ATTR EscDriverImpl::_isr_wait(EscDriverTimer timer, const uint32_t tic
 {
     switch (timer) {
     case ESC_DRIVER_TIMER2:
-        // if(ticks > 128) { // yield
         if (ticks > TIMER1_WAIT_EDGE) { // yield
             T2A = ((uint32_t)T2V + ticks - TIMER1_WAIT_COMP);
-            // T2A = ((uint32_t)T2V + ticks) - 120UL;
-            // T2L = 0;
-            // T2A = (ticks - 100UL);
             T2I = 0;
             return true;
         }
@@ -116,9 +112,7 @@ void IRAM_ATTR EscDriverImpl::_isr_start(EscDriverTimer timer)
 {
     switch (timer) {
     case ESC_DRIVER_TIMER2:
-        // T2L = 0;
         T2A = (uint32_t)T2V + 120UL;
-        // T2I = 0;
         break;
     case ESC_DRIVER_TIMER1:
         T1L = 120UL;
@@ -142,8 +136,6 @@ void EscDriverImpl::_isr_end(EscDriverTimer timer, void *p)
     case ESC_DRIVER_TIMER2:
         ETS_INTR_LOCK();
         ETS_INTR_DISABLE(ETS_FRC_TIMER2_INUM);
-        // ets_isr_attach(ETS_FRC_TIMER2_INUM, _isr_reboot, p);
-        // ETS_INTR_ENABLE(ETS_FRC_TIMER2_INUM);
         ETS_INTR_UNLOCK();
         break;
     case ESC_DRIVER_TIMER1:
@@ -203,8 +195,6 @@ void IRAM_ATTR EscDriverImpl::handle(void *p, void *x)
     // Time critical section
     auto *instance = static_cast<EscDriverImpl *>(p);
     _isr_begin(instance->_timer);
-
-    // instance->_it = nullptr;
 
     if (!instance->_it) {
         instance->_busy = true;

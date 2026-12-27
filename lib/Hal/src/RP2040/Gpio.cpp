@@ -11,13 +11,11 @@ namespace Hal {
 void FAST_CODE_ATTR Gpio::digitalWrite(uint8_t pin, Gpio::PinStatus val)
 {
     gpio_put(pin, val == Gpio::High ? 1 : 0);
-    // digitalWriteFast(pin, val == Gpio::High ? HIGH : LOW);
 }
 
 Gpio::PinStatus FAST_CODE_ATTR Gpio::digitalRead(uint8_t pin)
 {
     return gpio_get(pin) ? Gpio::High : Gpio::Low;
-    // return digitalReadFast(pin) ? Gpio::High : Gpio::Low;
 }
 
 void Gpio::pinMode(uint8_t pin, Gpio::PinMode mode)

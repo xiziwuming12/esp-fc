@@ -74,8 +74,6 @@ void SerialUart::begin(const SerialDeviceConfig &conf)
     p.setFIFOSize(SERIAL_TX_BUF_LEN);
     p.setPinout(conf.tx_pin, conf.rx_pin);
     if (conf.inverted) {
-        // gpio_set_inover(conf.rx_pin, GPIO_OVERRIDE_INVERT);
-        // gpio_set_outover(conf.tx_pin, GPIO_OVERRIDE_INVERT);
         p.setInvertRX();
         p.setInvertTX();
     }

@@ -76,7 +76,6 @@ uint32_t Board::getFreeHeap()
 }
 
 /*
-//#include "user_interface.h"
 const rst_info * resetInfo = system_get_rst_info();
 s.print("reset reason: ");
 s.println(resetInfo->reason);
@@ -84,7 +83,6 @@ s.println(resetInfo->reason);
 s.print("os s.print: ");
 s.println(system_get_os_print());
 
-//system_print_meminfo();
 
 s.print("chip id: 0x");
 s.println(system_get_chip_id(), HEX);

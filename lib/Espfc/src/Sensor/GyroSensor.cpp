@@ -328,7 +328,6 @@ void FAST_CODE_ATTR GyroSensor::calibrate()
         _model.state.gyro.adc -= _model.state.gyro.bias;
         break;
     case CALIBRATION_START:
-        //_model.state.gyro.bias = VectorFloat();
         _model.state.gyro.biasSamples = 2 * _model.state.gyro.calibrationRate;
         _model.state.gyro.calibrationState = CALIBRATION_UPDATE;
         break;

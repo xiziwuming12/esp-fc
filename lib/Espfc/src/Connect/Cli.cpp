@@ -707,7 +707,6 @@ const Cli::Param *Cli::initialize(ModelConfig &c)
       Param("pid_tuning_i_gain", &c.simplifiedTuning.iGain),
       Param("pid_tuning_d_gain", &c.simplifiedTuning.dGain),
       Param("pid_tuning_pi_gain", &c.simplifiedTuning.piGain),
-      // Param("pid_tuning_d_max_gain", &c.simplifiedTuning.dMaxGain),
       Param("pid_tuning_ff_gain", &c.simplifiedTuning.ffGain),
       Param("pid_tuning_pitch_pi_gain", &c.simplifiedTuning.pitchPiGain),
 
@@ -875,7 +874,6 @@ const Cli::Param *Cli::initialize(ModelConfig &c)
 #endif
       Param("rescue_config_delay", &c.rescueConfigDelay),
 
-      // Param("telemetry", &c.telemetry),
       Param("telemetry_interval", &c.telemetryInterval),
 
       Param("blackbox_dev", &c.blackbox.dev, blackboxDevChoices),

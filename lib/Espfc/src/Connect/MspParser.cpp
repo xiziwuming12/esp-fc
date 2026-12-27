@@ -118,7 +118,6 @@ void MspParser::parse(uint8_t c, MspMessage &msg)
         break;
 
     default:
-        // msg.state = MSP_STATE_IDLE;
         break;
     }
 }

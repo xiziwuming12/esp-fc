@@ -7,7 +7,6 @@
 // See: http://en.wikipedia.org/wiki/Fast_inverse_square_root
 inline float invSqrt(float x)
 {
-    // return 1.f / sqrt(x);
     static_assert(sizeof(float) == sizeof(int32_t));
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wstrict-aliasing"
@@ -392,10 +391,8 @@ public:
         Quaternion p(0, x, y, z);
 
         // quaternion multiplication: q * p, stored back in p
-        // p = q.getProduct(p);
 
         // quaternion multiplication: p * conj(q), stored back in p
-        // p = p.getProduct(q.getConjugate());
 
         p = q * p * q.getConjugate();
 
@@ -535,9 +532,6 @@ public:
      */
     VectorBase<T> eulerFromQuaternion(const Quaternion &q)
     {
-        // x = atan2f(2.0f * (q.y * q.z + q.w * q.x), 1.f - 2.0f * (q.x * q.x + q.y * q.y));
-        // y =  asinf(2.0f * (q.w * q.y - q.x * q.z));
-        // z = atan2f(2.0f * (q.x * q.y + q.w * q.z), 1.f - 2.0f * (q.y * q.y + q.z * q.z));
         x = atan2f(q.w * q.x + q.y * q.z, 0.5f - q.x * q.x - q.y * q.y);
         y = asinf(-2.0f * (q.x * q.z - q.w * q.y));
         z = atan2f(q.x * q.y + q.w * q.z, 0.5f - q.y * q.y - q.z * q.z);

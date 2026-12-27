@@ -104,9 +104,6 @@ void Controller::outerLoopRobot()
 
 void Controller::innerLoopRobot()
 {
-    // VectorFloat v(0.f, 0.f, 1.f);
-    // v.rotate(_model.state.attitude.quaternion);
-    // const float angle = acos(v.z);
 
     const auto &attitude = _model.state.attitude;
     const auto &setpoint = _model.state.setpoint;
@@ -231,8 +228,6 @@ float Controller::calcualteAltHoldSetpoint() const
 {
     float thrust = _model.state.input.ch[AXIS_THRUST];
 
-    // if(_model.isThrottleLow()) thrust = 0.0f; // stick below min check, no command
-
     thrust = Utils::deadband(thrust, 0.1f); // +/- 12.5% deadband
 
     return Utils::map3(thrust, -1.f, 0.f, 1.f, -2.0f, 0.f, 4.f); // climb rate 5ms, descend rate 2 m/s
@@ -260,7 +255,6 @@ void Controller::resetIterm()
         }
     }
     if (!_model.isModeActive(MODE_ARMED)) {
-        //_model.state.innerPid[AXIS_THRUST].resetIterm();
     }
 }
 
@@ -275,8 +269,8 @@ void Controller::reloadPid()
 
     float pidScale[] = {1.f, 1.f, 1.f};
     if (_model.config.mixer.type == FC_MIXER_GIMBAL) {
-        pidScale[AXIS_YAW] = 0.2f;   // ROBOT
-        pidScale[AXIS_PITCH] = 20.f; // ROBOT
+        pidScale[AXIS_YAW] = 0.2f;
+        pidScale[AXIS_PITCH] = 20.f;
     }
 
     // inner loop
@@ -317,8 +311,6 @@ void Controller::reloadPid()
         pid.oLimitHigh = Utils::toRad(_model.config.level.rateLimit);
         pid.oLimitLow = -pid.oLimitHigh;
         pid.rate = pidFilterRate;
-        // pid.iLimit = 0.3f; // ROBOT
-        // pid.oLimit = 1.f;  // ROBOT
         pid.begin();
     }
 

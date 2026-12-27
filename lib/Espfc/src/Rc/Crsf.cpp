@@ -232,9 +232,6 @@ uint16_t Crsf::convert(int v)
      * offset = 988 - 172 * 0.62477120195241 = 880.53935326418548   => 988 - 107.46 = 880.54
      */
     return ((v * 1024) / 1639) + 881;
-    // return lrintf((0.62477120195241 * (float)v) + 880.54);
-    // return Utils::map(v, 172, 1811, 988, 2012);
-    // return Utils::mapi(v, 172, 1811, 988, 2012);
 }
 
 uint8_t Crsf::crc(const CrsfMessage &msg)

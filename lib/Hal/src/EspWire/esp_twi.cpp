@@ -52,7 +52,6 @@ static uint32_t esp_twi_clockStretchLimit;
   #define SCL_HIGH()  REG_WRITE(GPIO_ENABLE_W1TC_REG, ((uint32_t) 1 << esp_twi_scl))
   #define SCL_READ()  ((REG_READ(GPIO_IN_REG) & ((uint32_t) 1 << esp_twi_scl)) != 0)
 #elif defined(ESP32C3)
-  //#define SDA_LOW()   (GPIO.enable_w1ts.enable_w1ts = ((uint32_t) 1 << esp_twi_sda)) //Enable SDA (becomes output and since GPO is 0 for the pin, it will pull the line low)
   static inline void SDA_LOW() { GPIO.enable_w1ts.enable_w1ts = (uint32_t) 1 << esp_twi_sda; GPIO.out_w1tc.out_w1tc = (uint32_t) 1 << esp_twi_sda; }
   #define SDA_HIGH()  (GPIO.enable_w1tc.enable_w1tc = ((uint32_t) 1 << esp_twi_sda)) //Disable SDA (becomes input and since it has pullup it will go high)
   #define SDA_READ()  ((GPIO.in.val & ((uint32_t) 1 << esp_twi_sda)) != 0)
@@ -60,7 +59,6 @@ static uint32_t esp_twi_clockStretchLimit;
   #define SCL_HIGH()  (GPIO.enable_w1tc.enable_w1tc = ((uint32_t) 1 << esp_twi_scl))
   #define SCL_READ()  ((GPIO.in.val & ((uint32_t) 1 << esp_twi_scl)) != 0)
 #elif defined(ESP32)
-  //#define SDA_LOW()   (GPIO.enable_w1ts = (1 << esp_twi_sda)) //Enable SDA (becomes output and since GPO is 0 for the pin, it will pull the line low)
   static inline void SDA_LOW() { GPIO.enable_w1ts = 1 << esp_twi_sda; GPIO.out_w1tc = 1 << esp_twi_sda; }
   #define SDA_HIGH()  (GPIO.enable_w1tc = (1 << esp_twi_sda)) //Disable SDA (becomes input and since it has pullup it will go high)
   #define SDA_READ()  ((GPIO.in & (1 << esp_twi_sda)) != 0)

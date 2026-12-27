@@ -127,14 +127,12 @@ void MagHMC5883L::setSampleAveraging(uint8_t averaging)
 {
     uint8_t res =
         _bus->writeBits(_addr, HMC5883L_RA_CONFIG_A, HMC5883L_CRA_AVERAGE_BIT, HMC5883L_CRA_AVERAGE_LENGTH, averaging);
-    // D("hmc5883l:avg", averaging, res);
     (void)res;
 }
 
 void MagHMC5883L::setSampleRate(uint8_t rate)
 {
     uint8_t res = _bus->writeBits(_addr, HMC5883L_RA_CONFIG_A, HMC5883L_CRA_RATE_BIT, HMC5883L_CRA_RATE_LENGTH, rate);
-    // D("hmc5883l:rate", rate, res);
     (void)res;
 }
 
@@ -143,7 +141,6 @@ void MagHMC5883L::setMode(uint8_t mode)
     _mode = mode; // track to tell if we have to clear bit 7 after a read
     uint8_t res =
         _bus->writeByte(_addr, HMC5883L_RA_MODE, mode << (HMC5883L_MODEREG_BIT - HMC5883L_MODEREG_LENGTH + 1));
-    // D("hmc5883l:mode", mode, res);
     (void)res;
 }
 
@@ -151,7 +148,6 @@ void MagHMC5883L::setGain(uint8_t gain)
 {
     uint8_t res =
         _bus->writeByte(_addr, HMC5883L_RA_CONFIG_B, gain << (HMC5883L_CRB_GAIN_BIT - HMC5883L_CRB_GAIN_LENGTH + 1));
-    // D("hmc5883l:gain", gain, res);
     (void)res;
 }
 

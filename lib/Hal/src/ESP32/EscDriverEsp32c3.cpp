@@ -159,7 +159,6 @@ bool IRAM_ATTR EscDriverImpl::_isr_wait(EscDriverTimer timer, const uint32_t tic
 void IRAM_ATTR EscDriverImpl::_isr_start(EscDriverTimer timer)
 {
     _isr_wait(timer, TIMER_WAIT_EDGE + 10);
-    // timer_start((timer_group_t)timer, ESC_TIMER_IDX);
 }
 
 void EscDriverImpl::_isr_end(EscDriverTimer timer, void *p)
@@ -216,8 +215,6 @@ bool IRAM_ATTR EscDriverImpl::handle(void *p)
 {
     // Time critical section
     auto *instance = static_cast<EscDriverImpl *>(p);
-
-    // instance->_it = nullptr;
 
     if (!instance->_it) {
         instance->_busy = true;

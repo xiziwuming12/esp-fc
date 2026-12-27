@@ -1200,10 +1200,6 @@ public:
         input.channel[3].map = 2; // replace input 3 with rx channel 2, throttle
 
         // PID controller config (BF default)
-        // pid[FC_PID_ROLL]  = { .P = 42, .I = 85, .D = 30, .F = 90 };
-        // pid[FC_PID_PITCH] = { .P = 46, .I = 90, .D = 32, .F = 95 };
-        // pid[FC_PID_YAW]   = { .P = 45, .I = 90, .D =  0, .F = 90 };
-        // pid[FC_PID_LEVEL] = { .P = 55, .I =  0, .D =  0, .F = 0 };
 
         wireless.ssid[0] = 0;
         wireless.pass[0] = 0;
@@ -1283,31 +1279,27 @@ public:
     {
         mixer.type = FC_MIXER_GIMBAL;
 
-        pin[PIN_OUTPUT_0] = 14; // D5 // ROBOT
-        pin[PIN_OUTPUT_1] = 12; // D6 // ROBOT
-        pin[PIN_OUTPUT_2] = 15; // D8 // ROBOT
-        pin[PIN_OUTPUT_3] = 0;  // D3 // ROBOT
+        pin[PIN_OUTPUT_0] = 14; // D5
+        pin[PIN_OUTPUT_1] = 12; // D6
+        pin[PIN_OUTPUT_2] = 15; // D8
+        pin[PIN_OUTPUT_3] = 0;  // D3
 
-        // fusionMode = FUSION_SIMPLE;    // ROBOT
-        // fusionMode = FUSION_COMPLEMENTARY; // ROBOT
-        // accelFilter.freq = 30;        // ROBOT
+        iterm.lowThrottleZeroIterm = false;
+        iterm.limit = 10;
+        level.angleLimit = 10; // deg
 
-        iterm.lowThrottleZeroIterm = false; // ROBOT
-        iterm.limit = 10;                   // ROBOT
-        level.angleLimit = 10;              // deg // ROBOT
+        output.protocol = Hal::ESC_PROTOCOL_PWM;
+        output.rate = 100;
+        output.async = true;
 
-        output.protocol = Hal::ESC_PROTOCOL_PWM; // ROBOT
-        output.rate = 100;                       // ROBOT
-        output.async = true;                     // ROBOT
+        output.channel[0].servo = true;
+        output.channel[1].servo = true;
+        output.channel[0].reverse = true;
 
-        output.channel[0].servo = true;   // ROBOT
-        output.channel[1].servo = true;   // ROBOT
-        output.channel[0].reverse = true; // ROBOT
-
-        scaler[0].dimension = (ACT_INNER_P | ACT_AXIS_PITCH); // ROBOT
-        // scaler[1].dimension = (ACT_INNER_P | ACT_AXIS_YAW); // ROBOT
-        scaler[1].dimension = (ACT_INNER_I | ACT_AXIS_PITCH); // ROBOT
-        scaler[2].dimension = (ACT_INNER_D | ACT_AXIS_PITCH); // ROBOT
+        scaler[0].dimension = (ACT_INNER_P | ACT_AXIS_PITCH);
+        // scaler[1].dimension = (ACT_INNER_P | ACT_AXIS_YAW);
+        scaler[1].dimension = (ACT_INNER_I | ACT_AXIS_PITCH);
+        scaler[2].dimension = (ACT_INNER_D | ACT_AXIS_PITCH);
     }
 };
 

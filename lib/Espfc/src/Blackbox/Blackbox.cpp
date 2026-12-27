@@ -39,7 +39,6 @@ int Blackbox::begin()
 
         _buffer.wrap(_serial);
         serialDeviceInit(&_buffer, 0);
-        // serialDeviceInit(_serial, 0);
     }
 
     gyro.sampleLooptime = _model.state.gyro.timer.interval;
@@ -276,17 +275,13 @@ int FAST_CODE_ATTR Blackbox::update()
     uint32_t startTime = micros();
     updateArmed();
     updateMode();
-    // PIN_DEBUG(1);
     if (blackboxShouldLogIFrame() || blackboxShouldLogPFrame()) {
         updateData();
     }
-    // PIN_DEBUG(0);
     blackboxUpdate(_model.state.loopTimer.last);
-    // PIN_DEBUG(1);
     if (_model.config.blackbox.dev == BLACKBOX_DEV_SERIAL) {
         _buffer.flush();
     }
-    // PIN_DEBUG(0);
 
     if (_model.config.debug.mode == DEBUG_PIDLOOP) {
         _model.state.debug[5] = micros() - startTime;

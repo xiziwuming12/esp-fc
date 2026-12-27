@@ -1125,7 +1125,6 @@ int main(int argc, char **argv)
     RUN_TEST(test_crsf_encode_rc);
     RUN_TEST(test_crsf_decode_rc_struct);
     RUN_TEST(test_crsf_decode_rc_shift8);
-    // RUN_TEST(test_crsf_decode_rc_shift32);
     RUN_TEST(test_crsf_encode_tlm);
     RUN_TEST(test_crsf_encode_msp_v1);
     RUN_TEST(test_crsf_encode_msp_v1_fragmented);

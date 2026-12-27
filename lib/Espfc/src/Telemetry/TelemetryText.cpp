@@ -4,8 +4,6 @@ namespace Espfc::Telemetry {
 
 int TelemetryText::process(Stream::Printer &s) const
 {
-    // print(s, _model.state.gyro.adc.x, 3);
-    // println(s);
 
     return 1;
 }

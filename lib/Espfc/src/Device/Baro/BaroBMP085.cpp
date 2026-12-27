@@ -62,7 +62,6 @@ float BaroBMP085::readTemperature()
     }
     int32_t x2 = ((int32_t)_cal.mc << 11) / (x1 + _cal.md);
     _t_fine = x1 + x2;
-    //_t_fine = (_t_fine + x1 + x2 + 1) >> 1; // avg of last two samples
     return (float)((_t_fine + 8) >> 4) * 0.1f;
 }
 
@@ -122,9 +121,6 @@ int BaroBMP085::getDelay(BaroDeviceMode mode) const
     case BARO_MODE_TEMP:
         return 4550; // temp
     default:
-        // return 4550;  // press_0
-        // return 7550;  // press_1
-        // return 13550; // press_2
         return 25550; // press_3
     }
 }
