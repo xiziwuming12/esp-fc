@@ -886,11 +886,27 @@ struct MixerConfiguration
     bool yawReverse = 0;
 };
 
+struct DMaxConfig
+{
+    uint8_t dMax[3] = {40, 46, 0};
+    uint8_t gain = 0;
+    uint8_t advance = 35;
+};
+
+struct AntiGravityConfig
+{
+    uint8_t gain = 80;
+    uint8_t cutoffHz = 5;
+    uint8_t pGain = 100;
+};
+
 struct ControllerConfig
 {
     int8_t tpaMode = 0;
     int8_t tpaScale = 10;
     int16_t tpaBreakpoint = 1650;
+    DMaxConfig dMax;
+    AntiGravityConfig antiGravity;
 };
 
 struct VtxConfig

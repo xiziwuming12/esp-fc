@@ -767,6 +767,16 @@ const Cli::Param *Cli::initialize(ModelConfig &c)
       Param("pid_tpa_scale", &c.controller.tpaScale),
       Param("pid_tpa_breakpoint", &c.controller.tpaBreakpoint),
 
+      Param("d_max_roll", &c.controller.dMax.dMax[0]),
+      Param("d_max_pitch", &c.controller.dMax.dMax[1]),
+      Param("d_max_yaw", &c.controller.dMax.dMax[2]),
+      Param("d_max_gain", &c.controller.dMax.gain),
+      Param("d_max_advance", &c.controller.dMax.advance),
+
+      Param("anti_gravity_gain", &c.controller.antiGravity.gain),
+      Param("anti_gravity_cutoff_hz", &c.controller.antiGravity.cutoffHz),
+      Param("anti_gravity_p_gain", &c.controller.antiGravity.pGain),
+
       Param("mixer_sync", &c.mixerSync),
       Param("mixer_type", &c.mixer.type, mixerTypeChoices),
       Param("mixer_yaw_reverse", &c.mixer.yawReverse),

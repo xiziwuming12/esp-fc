@@ -8,7 +8,11 @@
 
 namespace Espfc::Control {
 
-Controller::Controller(Model &model): _model(model), _rates{} {}
+Controller::Controller(Model &model)
+    : _model(model), _rates{}, _agRate(1000.0f), _agPrevThrottle(0.0f), _agThrottleD(0.0f), _agGain(0.0f),
+      _agPGain(0.0f)
+{
+}
 
 int Controller::begin()
 {
@@ -185,13 +189,23 @@ void FAST_CODE_ATTR Controller::innerLoop()
     auto &innerPid = _model.state.innerPid;
     auto &output = _model.state.output;
 
+    const float agThrottleD = _agThrottleD * _agGain;
+    const float agItermAccelerator = agThrottleD * ANTIGRAVITY_KI;
+
     for (size_t i = 0; i < AXIS_COUNT_RPY; ++i) {
         auto &pid = innerPid[i];
         const float fScale = pid.fScale; // disable f-term in angle mode
         if (_model.isModeActive(MODE_ANGLE) && i < AXIS_COUNT_RP) {
             pid.fScale = 0.f;
         }
-        output.ch[i] = pid.update(setpoint.rate[i], _model.state.gyro.adc[i]) * tpaFactor;
+        float pBoost = 1.0f;
+        if (i < AXIS_COUNT_RP && agThrottleD > 0.0f) {
+            // attenuate anti-gravity P boost when the craft is already turning
+            const float attenuator = std::max(std::abs(Utils::toDeg(setpoint.rate[i])) / 50.0f, 1.0f);
+            pBoost = 1.0f + (agThrottleD / attenuator) * _agPGain;
+        }
+        const float itermAccelerator = i < AXIS_COUNT_RP ? agItermAccelerator : 0.0f;
+        output.ch[i] = pid.update(setpoint.rate[i], _model.state.gyro.adc[i], itermAccelerator, pBoost) * tpaFactor;
         pid.fScale = fScale;
     }
 
@@ -204,6 +218,9 @@ void FAST_CODE_ATTR Controller::innerLoop()
         innerPid[AXIS_THRUST].iTerm = _model.state.input.ch[AXIS_THRUST];
         output.ch[AXIS_THRUST] = setpoint.rate[AXIS_THRUST];
     }
+
+    // throttle channels are normalized to -1..1; Betaflight anti-gravity works in 0..1
+    updateAntiGravity(std::clamp((output.ch[AXIS_THRUST] + 1.0f) * 0.5f, 0.0f, 1.0f));
 
     if (_model.config.debug.mode == DEBUG_STACK) {
         _model.state.debug[0] = std::clamp(lrintf(setpoint.rate[AXIS_THRUST] * 1000.0f), -3000l, 3000l);    // hi mem
@@ -287,6 +304,15 @@ void Controller::reloadPid()
         pid.oLimitLow = -0.66f;
         pid.oLimitHigh = 0.66f;
         pid.rate = pidFilterRate;
+
+        // Betaflight D-Max: D may rise toward dMax[axis] based on gyro/setpoint activity
+        const uint8_t dMax = std::min<uint8_t>(_model.config.controller.dMax.dMax[axis], 250);
+        const uint8_t dMaxGain = std::min<uint8_t>(_model.config.controller.dMax.gain, 100);
+        const uint8_t dMaxAdvance = std::min<uint8_t>(_model.config.controller.dMax.advance, 200);
+        pid.dMaxPercent = (pc.D > 0 && dMax > pc.D) ? (float)dMax / pc.D : 1.0f;
+        pid.dMaxGyroGain = D_MAX_GYRO_GAIN_FACTOR * dMaxGain / D_MAX_LOWPASS_HZ;
+        pid.dMaxSetpointGain = D_MAX_SETPOINT_GAIN_FACTOR * dMaxAdvance / D_MAX_LOWPASS_HZ;
+
         if (axis == AXIS_YAW) {
             pid.itermRelax =
                 (_model.config.iterm.relax == ITERM_RELAX_RPY || _model.config.iterm.relax == ITERM_RELAX_RPY_INC)
@@ -297,6 +323,10 @@ void Controller::reloadPid()
         }
         pid.begin();
     }
+
+    _agGain = (float)std::min<uint8_t>(_model.config.controller.antiGravity.gain, 250);
+    _agPGain =
+        ((float)std::min<uint8_t>(_model.config.controller.antiGravity.pGain, 250) / 100.0f) * ANTIGRAVITY_KP;
 
     // outer loop
     for (size_t axis = 0; axis < AXIS_COUNT_RP; axis++) {
@@ -339,10 +369,17 @@ void Controller::reloadFilter()
     const int pidFilterRate = _model.state.loopTimer.rate;
 
     // inner loop
+    _agRate = pidFilterRate;
+    const int16_t agCutoff =
+        std::clamp<int16_t>(_model.config.controller.antiGravity.cutoffHz, 2, 50);
+    _agThrottleFilter.begin(FilterConfig(FILTER_PT2, agCutoff), pidFilterRate);
+
     const auto &dtermConf = _model.config.dterm;
     for (size_t axis = 0; axis < AXIS_COUNT_RPY; axis++) {
         auto &pid = _model.state.innerPid[axis];
         pid.rate = pidFilterRate;
+        pid.dMaxRangeFilter.begin(FilterConfig(FILTER_PT2, (int16_t)D_MAX_RANGE_HZ), pidFilterRate);
+        pid.dMaxLowpassFilter.begin(FilterConfig(FILTER_PT2, (int16_t)D_MAX_LOWPASS_HZ), pidFilterRate);
         pid.dtermNotchFilter.begin(dtermConf.notchFilter, pidFilterRate);
         if (dtermConf.dynLpfFilter.cutoff > 0) {
             pid.dtermFilter.begin(FilterConfig((FilterType)dtermConf.filter.type, dtermConf.dynLpfFilter.cutoff),
@@ -373,6 +410,19 @@ void Controller::reloadFilter()
     pid.dtermFilter.begin(FilterConfig(FILTER_PT1, 10), _model.state.loopTimer.rate);
     pid.ftermDerivative = false;
     pid.begin();
+}
+
+void FAST_CODE_ATTR Controller::updateAntiGravity(float throttle)
+{
+    const float throttleInv = 1.0f - throttle;
+    float throttleDerivative = std::abs(throttle - _agPrevThrottle) * _agRate;
+    throttleDerivative *= throttleInv * throttleInv;
+    if (throttle > _agPrevThrottle) {
+        // focus more on low throttle when throttle is increasing
+        throttleDerivative *= throttleInv * 0.5f;
+    }
+    _agPrevThrottle = throttle;
+    _agThrottleD = _agThrottleFilter.update(throttleDerivative);
 }
 
 } // namespace Espfc::Control

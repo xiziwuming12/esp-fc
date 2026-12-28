@@ -28,6 +28,14 @@ constexpr float VEL_ITERM_SCALE = 0.0025f;
 constexpr float VEL_DTERM_SCALE = 0.00005f;
 constexpr float VEL_FTERM_SCALE = 0.001f;
 
+// Betaflight D-Max and anti-gravity constants
+constexpr float D_MAX_RANGE_HZ = 85.0f;
+constexpr float D_MAX_LOWPASS_HZ = 35.0f;
+constexpr float D_MAX_GYRO_GAIN_FACTOR = 0.00008f;
+constexpr float D_MAX_SETPOINT_GAIN_FACTOR = 0.00008f;
+constexpr float ANTIGRAVITY_KI = 0.34f;
+constexpr float ANTIGRAVITY_KP = 0.0034f;
+
 enum ItermRelaxType
 {
     ITERM_RELAX_OFF,
@@ -45,7 +53,7 @@ class Pid
 public:
     Pid();
     void begin();
-    float update(float setpoint, float measure);
+    float update(float setpoint, float measure, float itermAccelerator = 0.0f, float pBoost = 1.0f);
     void resetIterm();
 
     float rate;
@@ -81,6 +89,13 @@ public:
     Utils::Filter ptermFilter;
     Utils::Filter ftermFilter;
     Utils::Filter itermRelaxFilter;
+    Utils::Filter dMaxRangeFilter;
+    Utils::Filter dMaxLowpassFilter;
+
+    float dMaxPercent;
+    float dMaxGyroGain;
+    float dMaxSetpointGain;
+    float dMaxMultiplier;
 
     float prevMeasurement;
     float prevError;

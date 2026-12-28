@@ -1604,7 +1604,7 @@ void MspProcessor::processCommand(MspMessage &m, MspResponse &r, Stream::ReadWri
         r.writeU8(_model.config.level.angleLimit); // levelAngleLimit;
         r.writeU8(0);                              // was pidProfile.levelSensitivity
         r.writeU16(0);                             // itermThrottleThreshold;
-        r.writeU16(0);                             // itermAcceleratorGain; anti_gravity_gain, 0 in 1.45+
+        r.writeU16(_model.config.controller.antiGravity.gain); // anti_gravity_gain
         r.writeU16(0);
         r.writeU8(0);                                  // iterm rotation
         r.writeU8(0);                                  // smart feed forward
@@ -1618,11 +1618,11 @@ void MspProcessor::processCommand(MspMessage &m, MspResponse &r, Stream::ReadWri
         r.writeU16(_model.config.pid[FC_PID_YAW].F);   // pid yaw f
         r.writeU8(0);                                  // antigravity mode
         // 1.41+
-        r.writeU8(0); // d max roll
-        r.writeU8(0); // d max pitch
-        r.writeU8(0); // d max yaw
-        r.writeU8(0); // d max gain
-        r.writeU8(0); // d max advance
+        r.writeU8(_model.config.controller.dMax.dMax[0]); // d max roll
+        r.writeU8(_model.config.controller.dMax.dMax[1]); // d max pitch
+        r.writeU8(_model.config.controller.dMax.dMax[2]); // d max yaw
+        r.writeU8(_model.config.controller.dMax.gain);      // d max gain
+        r.writeU8(_model.config.controller.dMax.advance);   // d max advance
         r.writeU8(0); // use_integrated_yaw
         r.writeU8(0); // integrated_yaw_relax
         // 1.42+
@@ -1666,7 +1666,8 @@ void MspProcessor::processCommand(MspMessage &m, MspResponse &r, Stream::ReadWri
         }
         if (m.remain() >= 4) {
             m.readU16(); // itermThrottleThreshold;
-            m.readU16(); // itermAcceleratorGain; anti_gravity_gain
+            _model.config.controller.antiGravity.gain =
+                std::min<uint16_t>(m.readU16(), 250); // anti_gravity_gain
         }
         if (m.remain() >= 2) {
             m.readU16();
@@ -1686,11 +1687,11 @@ void MspProcessor::processCommand(MspMessage &m, MspResponse &r, Stream::ReadWri
         }
         // 1.41+
         if (m.remain() >= 7) {
-            m.readU8(); // d max roll
-            m.readU8(); // d max pitch
-            m.readU8(); // d max yaw
-            m.readU8(); // d max gain
-            m.readU8(); // d max advance
+            _model.config.controller.dMax.dMax[0] = std::min<uint8_t>(m.readU8(), 250); // d max roll
+            _model.config.controller.dMax.dMax[1] = std::min<uint8_t>(m.readU8(), 250); // d max pitch
+            _model.config.controller.dMax.dMax[2] = std::min<uint8_t>(m.readU8(), 250); // d max yaw
+            _model.config.controller.dMax.gain = std::min<uint8_t>(m.readU8(), 100);    // d max gain
+            _model.config.controller.dMax.advance = std::min<uint8_t>(m.readU8(), 200); // d max advance
             m.readU8(); // use_integrated_yaw
             m.readU8(); // integrated_yaw_relax
         }

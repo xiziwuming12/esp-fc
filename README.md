@@ -2,11 +2,13 @@
 
 > The firmware identifies itself as **espfc-allinone** from `v6.0-allinone-beta5` on: `version`, the OSD craft-name banner (`ESPFC AIO`), the WiFi AP (`ESPFC-AIO` / `ESPFC-AIO-OTA`) and the web page titles. The repository name stays `esp-fc` for now and will be renamed at release time.
 
-> ### 📦 [**Latest release: v6.0-osd-beta3 → click to download**](https://github.com/xiziwuming12/esp-fc/releases/latest)
+> ### 📦 [**Latest published pre-release: v6.0-allinone-beta5 → releases page**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5)
 >
-> **Current build: `v6.0-allinone-beta5`** — the next version; the ESP32-S3 binary is built (untested, 1.35 MB full image) and ESP32 / C3 are still pending; **not released yet**, so the download above is still `v6.0-osd-beta3`. This is the first build that identifies itself as `espfc-allinone` everywhere (see the note at the top).
+> **Current branch: `v6.0-allinone-beta5` (`osd-rx-cli`)** — the ESP all-in-one line after the Betaflight-style codebase cleanup. It adds **D-Max** and **Anti-Gravity** attitude-control algorithms, keeps the `espfc-allinone` identity, and has build coverage for **six ESP targets**: ESP32-S3, ESP32, ESP32-C3, ESP32-C6, ESP32-C5 and ESP32-S31.
 >
-> **ESP32-S3 is the recommended target.** New features are developed and released on S3 first, and the author's own hardware validation is done on S3 first. ESP32 and ESP32-C3 are kept building on every version and will be brought forward to full parity once a version settles.
+> Build status: **ESP32-S3 is compile-verified with the latest algorithm changes** (RAM 32.6%, Flash 81.7%); ESP32, ESP32-C3, ESP32-C6, ESP32-C5 and ESP32-S31 are compile-verified on the all-in-one branch and are queued for rebuild with the final algorithm changes. **No target has been flight-tested; this is beta quality.**
+>
+> **ESP32-S3 is the recommended target.** New features are developed and verified on S3 first, and the author's own hardware validation is done on S3 first. ESP32 and ESP32-C3 are the next priorities, with ESP32 before ESP32-C3.
 
 > Every release, including this README, links to the newest one. If the link above is older than the [releases page](https://github.com/xiziwuming12/esp-fc/releases), trust the releases page.
 
@@ -18,6 +20,8 @@ An unofficial fork of [rtlopez/esp-fc](https://github.com/rtlopez/esp-fc) that a
 ### Scope
 
 Upstream esp-fc provides no OSD implementation and no MSP DisplayPort support. This fork adds one, together with the metadata Betaflight Configurator 11.x requires before it exposes the OSD tab.
+
+The first-party codebase has also been reorganised in **Betaflight style** (naming, formatting, section layout, target/board separation and removal of dead code) while preserving all functionality; third-party libraries and their license headers are left untouched. Attitude control has been brought closer to current Betaflight behaviour with D-Max and Anti-Gravity.
 
 The fork is based on upstream commit `26a467b` (2026-11-16). Upstream `#277` (ICM-42670-P gyro support), `#285` (serial index bounds checking) and `#293` (the hardening batch from the upstream inspection report: MSP payload-length guards, barometer divide-by-zero and NaN handling, GPS message length bounds, timer and model lower bounds) are also included. Upstream `#278` (SmartAudio and Tramp VTX protocols) is deliberately omitted, since it is not required for a digital MSP DisplayPort video link.
 
@@ -34,16 +38,24 @@ The fork is based on upstream commit `26a467b` (2026-11-16). Upstream `#277` (IC
 | Gyro identification | Bidirectional mapping between Espfc and Betaflight gyro hardware identifiers, correcting model names shown by the configurator |
 | Serial routing | MSP DisplayPort output is restricted to hardware UARTs; USB CDC and soft serial are rejected |
 | Robustness | Invalid video system and canvas dimensions fall back to legal values at boot |
+| Codebase | First-party code reorganised in Betaflight style; dead code removed; MCU target and board configuration split; vendored libraries untouched |
+| Attitude control | D-Max: per-axis D boost (`d_max[3]`, gain, advance), 85 Hz PT2 range filter and 35 Hz PT2 low-pass driven by gyro/setpoint activity; Anti-Gravity: throttle-change detector with PT2 filter boosts roll/pitch I term and P gain, yaw excluded |
+| Configuration | CLI parameters `d_max_roll`, `d_max_pitch`, `d_max_yaw`, `d_max_gain`, `d_max_advance`, `anti_gravity_gain`, `anti_gravity_cutoff_hz`, `anti_gravity_p_gain`; MSP_PID_ADVANCED exposes Anti-Gravity gain and D-Max fields; `EEPROM_VERSION` bumped to `0x03` |
+| ESP targets | ESP32-S3, ESP32, ESP32-C3, ESP32-C6, ESP32-C5 and ESP32-S31 build environments; C5/S31 are compile-trial targets, C6/C5/S31 are shipped without Bluetooth due to flash/feature constraints |
+| Tests | Native unit tests cover D-Max and Anti-Gravity (`test_pid_dmax`, `test_pid_anti_gravity`); 358/358 native tests pass |
 
 ### Supported targets
 
-| Target | PlatformIO environment | OSD port |
-| --- | --- | --- |
-| ESP32-S3 | `esp32s3` | UART1, TX GPIO16 / RX GPIO15 |
-| ESP32 | `esp32` | UART1, TX GPIO33 / RX GPIO32 |
-| ESP32-C3 | `esp32c3` | UART1, TX GPIO7 / RX GPIO10 |
+| Target | PlatformIO environment | Bluetooth | OSD port | Status |
+| --- | --- | --- | --- | --- |
+| ESP32-S3 | `esp32s3` | Yes (`ESPFC_BT`) | UART1, TX GPIO16 / RX GPIO15 | Primary target; compile-verified with latest algorithms |
+| ESP32 | `esp32` | No (Wi-Fi/USB/UART tuning) | UART1, TX GPIO33 / RX GPIO32 | Compile-verified; rebuild with latest algorithms pending |
+| ESP32-C3 | `esp32c3` | Yes (`ESPFC_BT`) | UART1, TX GPIO7 / RX GPIO10 | Compile-verified; rebuild with latest algorithms pending |
+| ESP32-C6 | `esp32c6` | No (4 MB dual-OTA) | UART1, TX GPIO6 / RX GPIO7 | Compile-trial verified |
+| ESP32-C5 | `esp32c5` | No | UART1, TX GPIO6 / RX GPIO7 | Compile-trial verified |
+| ESP32-S31 | `esp32s31` | No (16 MB target) | UART1, TX GPIO30 / RX GPIO31 | Compile-trial verified |
 
-The OSD port, the receiver port and the GPS port occupy separate UARTs.
+The OSD port, the receiver port and the GPS port occupy separate UARTs. ESP32-S2 and ESP8266 are not part of the all-in-one build: they fail to link because of DRAM/`.bss` overflow. RP2040/RP2350 are upstream targets but are not maintained as ESP all-in-one targets here.
 
 ### Why ESP32-S3 first
 
@@ -55,7 +67,8 @@ The OSD port, the receiver port and the GPS port occupy separate UARTs.
 ### Building
 
 ```bash
-pio run -e esp32s3    # or esp32, esp32c3
+pio run -e esp32s3    # primary target
+pio run -e esp32      # then esp32c3, esp32c6, esp32c5, esp32s31
 ```
 
 `firmware_0x00.bin` is a complete image: bootloader at 0x0, partition table at 0x8000, boot_app0 at 0xe000, application at 0x10000. `firmware.bin` is the application only.
@@ -66,8 +79,8 @@ Prebuilt images are attached to the release:
 
 | File | Address |
 | --- | --- |
-| `espfc_<target>_v6.0-osd-beta3.bin` from the latest release (S3, S3-tmp, ESP32, C3) | **0x0** |
-| `espfc_<target>_v6.0-allinone-beta5.bin` — current build, **local only, no release yet** | **0x0** |
+| `v6.0-allinone-beta5` release assets (S3, C3, ESP32, C6) | **0x0** |
+| All-in-one six-target local package (`ESPFC-v6.0-allinone-beta5-ESP-allinone-20261227.zip`) | **0x0** |
 | Application-only image (`..._app.bin`, or `firmware.bin` built locally) | **0x10000** |
 
 The byte sequence `aa 50 01 02` at offset 0x8000 identifies a complete image. Offset 0x8000 holds the partition table and is never an application start address.
@@ -111,10 +124,10 @@ Each version links to the next one, so a visitor who lands on an old page still 
 | v5.13 | superseded | [Release v5.13](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **upgrade to [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
 | v5.14 | superseded | [Release v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) → **upgrade to [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
 | v6.0-gps-beta3 | superseded | [v6.0-gps-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-gps-beta3) → **upgrade to [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
-| **v6.0-osd-beta3** | **last published release (pre-release)** | [**Download v6.0-osd-beta3**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) |
-| **v6.0-allinone-beta5** | **current build, not released yet** | local build only — no download link yet |
+| v6.0-osd-beta3 | superseded pre-release | [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) → **upgrade to [v6.0-allinone-beta5](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5)** |
+| **v6.0-allinone-beta5** | **latest published pre-release (four targets); current branch adds BF-style cleanup + D-Max/Anti-Gravity** | [**v6.0-allinone-beta5 release**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5) |
 
-Convention for future releases: the new release body and this table both carry a bold clickable link to the newest build, and the previous entry gets an explicit "upgrade to …" link. Until `v6.0-allinone-beta5` is published, the table points at the newest *published* release and lists the newer local build separately, so no entry ever claims to be downloadable before it exists.
+The branch currently checked out on GitHub (`osd-rx-cli`) contains the all-in-one six-target build support, the Betaflight-style cleanup and the D-Max/Anti-Gravity work. The `v6.0-allinone-beta5` release assets were published before those algorithm changes; only ESP32-S3 has been compile-verified with them so far. Do not treat the branch HEAD binaries as flight-validated.
 
 ### Documentation and code map
 
@@ -137,16 +150,20 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 
 ## 中文
 
-> ### 📦 [**最新版本：v6.0-osd-beta3 → 点此下载**](https://github.com/xiziwuming12/esp-fc/releases/latest)
+> ### 📦 [**最新已发布预发布版：v6.0-allinone-beta5 → 前往发布页**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5)
 >
-> **当前构建：`v6.0-allinone-beta5`** —— S3 已编出（未上板验证），ESP32 / C3 待编，**尚未发布**；上面这个下载链接对应的仍是 `v6.0-osd-beta3`。这一版起固件对外统一自称 `espfc-allinone`（见顶部说明）。
+> **当前分支：`v6.0-allinone-beta5`（`osd-rx-cli`）** —— 完成 Betaflight 风格代码整理后的 ESP 全能版分支。新增 **D-Max** 与 **Anti-Gravity** 姿态控制算法，保留 `espfc-allinone` 对外名称，覆盖 **六个 ESP 主控**：ESP32-S3、ESP32、ESP32-C3、ESP32-C6、ESP32-C5、ESP32-S31。
 >
-> **优先推荐 ESP32-S3。** 新功能先在 S3 上开发和发布，作者本人的验证也优先在 S3 上做。ESP32 与 ESP32-C3 每个版本都保持可编译，等版本稳定下来后紧跟推进到同等支持。
+> 编译状态：**ESP32-S3 已带最新算法改动编译通过**（RAM 32.6%，Flash 81.7%）；ESP32、ESP32-C3、ESP32-C6、ESP32-C5、ESP32-S31 已在全能版分支编译通过，尚待并入最终算法改动后重编。**所有目标均未上板实测，属于贝塔性质。**
+>
+> **优先推荐 ESP32-S3。** 新功能先在 S3 上开发和验证，作者本人的实测也优先在 S3 上做。第二优先级是 ESP32 与 ESP32-C3，其中 ESP32 高于 ESP32-C3。
 
 
 ### 定位
 
 上游 esp-fc 未提供 OSD 与 MSP DisplayPort 支持。本分支补上了这部分实现，并补齐 Betaflight Configurator 11.x 显示 OSD 页签所依赖的构建选项信息。
+
+第一方代码已按 **Betaflight 风格** 重新整理：命名、排版、分段结构、MCU target 与 board 配置拆分、死代码清理，并保持功能不缺失；第三方库及其许可证头保持不变。姿态控制也按当前 Betaflight 语义补齐 D-Max 与 Anti-Gravity。
 
 本分支基于上游提交 `26a467b`（2026-11-16），同时合入上游 `#277`（ICM-42670-P 陀螺仪支持）、`#285`（串口索引越界校验）与 `#293`（上游巡检报告里的一批加固：MSP 载荷长度守卫、气压计除零与 NaN 处理、GPS 报文长度界、定时器与模型参数下限）。上游 `#278`（SmartAudio 与 Tramp 图传协议）未纳入，数字 MSP DisplayPort 图传链路不需要该功能。
 
@@ -163,16 +180,24 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 | 陀螺仪识别 | Espfc 与 Betaflight 陀螺仪硬件编号的双向映射，修正配置器显示的型号名称 |
 | 串口路由 | MSP DisplayPort 仅允许从硬件 UART 输出，USB CDC 与软串口被排除 |
 | 健壮性 | 视频制式与画布尺寸非法时在启动阶段回落到合法值 |
+| 代码风格 | 第一方代码按 Betaflight 风格整流；清理死代码；拆分 MCU target 与 board 配置；不动第三方库 |
+| 姿态控制 | D-Max：逐轴 D 项提升（`d_max[3]`、gain、advance），85 Hz PT2 作用范围滤波 + 35 Hz PT2 低通，按陀螺仪/目标值活动度驱动；Anti-Gravity：油门变化率经 PT2 滤波后提升 roll/pitch 的 I 项和 P 增益，yaw 不参与 |
+| 配置接口 | CLI 增加 `d_max_roll`、`d_max_pitch`、`d_max_yaw`、`d_max_gain`、`d_max_advance`、`anti_gravity_gain`、`anti_gravity_cutoff_hz`、`anti_gravity_p_gain`；`MSP_PID_ADVANCED` 读写 Anti-Gravity gain 与 D-Max 字段；`EEPROM_VERSION` 升到 `0x03` |
+| ESP 目标 | 增加 ESP32-S3、ESP32、ESP32-C3、ESP32-C6、ESP32-C5、ESP32-S31 构建环境；C5/S31 为编译试验目标，C6/C5/S31 因 Flash 或功能取舍不带蓝牙 |
+| 测试 | 原生单测覆盖 D-Max 与 Anti-Gravity（`test_pid_dmax`、`test_pid_anti_gravity`），358/358 通过 |
 
 ### 支持的目标
 
-| 芯片 | PlatformIO 环境 | OSD 串口 |
-| --- | --- | --- |
-| ESP32-S3 | `esp32s3` | UART1，TX GPIO16 / RX GPIO15 |
-| ESP32 | `esp32` | UART1，TX GPIO33 / RX GPIO32 |
-| ESP32-C3 | `esp32c3` | UART1，TX GPIO7 / RX GPIO10 |
+| 芯片 | PlatformIO 环境 | 蓝牙 | OSD 串口 | 状态 |
+| --- | --- | --- | --- | --- |
+| ESP32-S3 | `esp32s3` | 有（`ESPFC_BT`） | UART1，TX GPIO16 / RX GPIO15 | 首要目标；已带最新算法编译通过 |
+| ESP32 | `esp32` | 无（Wi-Fi / USB / UART 调参） | UART1，TX GPIO33 / RX GPIO32 | 已编译通过，待并最终算法重编 |
+| ESP32-C3 | `esp32c3` | 有（`ESPFC_BT`） | UART1，TX GPIO7 / RX GPIO10 | 已编译通过，待并最终算法重编 |
+| ESP32-C6 | `esp32c6` | 无（4 MB 双 OTA） | UART1，TX GPIO6 / RX GPIO7 | 编译试验通过 |
+| ESP32-C5 | `esp32c5` | 无 | UART1，TX GPIO6 / RX GPIO7 | 编译试验通过 |
+| ESP32-S31 | `esp32s31` | 无（16 MB 目标） | UART1，TX GPIO30 / RX GPIO31 | 编译试验通过 |
 
-OSD 串口、接收机串口与 GPS 串口各自独立。
+OSD 串口、接收机串口与 GPS 串口各自独立。ESP32-S2 与 ESP8266 不纳入全能版：链接阶段会因 DRAM/`.bss` 溢出失败。RP2040/RP2350 属于上游目标，但不作为这里的 ESP 全能版维护目标。
 
 ### 为什么优先 ESP32-S3
 
@@ -184,7 +209,8 @@ OSD 串口、接收机串口与 GPS 串口各自独立。
 ### 编译
 
 ```bash
-pio run -e esp32s3    # 或 esp32、esp32c3
+pio run -e esp32s3    # 首要目标
+pio run -e esp32      # 之后再编 esp32c3、esp32c6、esp32c5、esp32s31
 ```
 
 `firmware_0x00.bin` 为完整镜像：bootloader 位于 0x0，分区表位于 0x8000，boot_app0 位于 0xe000，应用程序位于 0x10000。`firmware.bin` 仅为应用程序。
@@ -195,8 +221,8 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 
 | 文件 | 烧录地址 |
 | --- | --- |
-| `espfc_<target>_v6.0-osd-beta3.bin`（最新 Release，S3 / S3-tmp / ESP32 / C3） | **0x0** |
-| `espfc_<target>_v6.0-allinone-beta5.bin`（当前构建，**仅本地，尚未发布**） | **0x0** |
+| `v6.0-allinone-beta5` Release 附件（S3、C3、ESP32、C6） | **0x0** |
+| 全能版六目标本地包（`ESPFC-v6.0-allinone-beta5-ESP-allinone-20261227.zip`） | **0x0** |
 | 纯应用镜像（`..._app.bin` 或本地编译的 `firmware.bin`） | **0x10000** |
 
 偏移 0x8000 处为字节序列 `aa 50 01 02` 时表示完整镜像。0x8000 是分区表位置，不是应用程序起始地址。
@@ -237,10 +263,10 @@ pio run -e esp32s3    # 或 esp32、esp32c3
 | v5.13 | 已被替代 | [v5.13 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.13) → **升级到 [v5.14](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14)** |
 | v5.14 | 已被替代 | [v5.14 发布页](https://github.com/xiziwuming12/esp-fc/releases/tag/v5.14) → **升级到 [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
 | v6.0-gps-beta3 | 已被替代 | [v6.0-gps-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-gps-beta3) → **升级到 [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3)** |
-| **v6.0-osd-beta3** | **最后发布的版本（预发布）** | [**下载 v6.0-osd-beta3**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) |
-| **v6.0-allinone-beta5** | **当前构建，尚未发布** | 仅本地构建，暂无下载链接 |
+| v6.0-osd-beta3 | 已被替代的预发布 | [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) → **升级到 [v6.0-allinone-beta5](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5)** |
+| **v6.0-allinone-beta5** | **最新已发布预发布版（四目标）；当前分支增加 BF 风格整理 + D-Max/Anti-Gravity** | [**v6.0-allinone-beta5 发布页**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5) |
 
-后续发版约定：新版本的发布说明与本表都要放加粗、可点击的最新版本链接，上一版条目则补一条明确的「升级到 …」链接。`v6.0-allinone-beta5` 发布之前，本表只指向「最新已发布」的版本，并把更新的本地构建单独列一行，避免出现指向尚不存在的下载。
+GitHub 上当前的 `osd-rx-cli` 分支包含全能版六目标构建支持、Betaflight 风格代码整理以及 D-Max/Anti-Gravity 算法。`v6.0-allinone-beta5` 的 Release 附件早于这些算法改动；目前只有 ESP32-S3 用新算法编译验证过。不要把分支 HEAD 的编译产物当作已完成实飞验证的固件。
 
 ### 文档与代码入口
 

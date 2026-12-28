@@ -27,10 +27,18 @@ public:
 private:
     void reloadFilter();
     void reloadPid();
+    void updateAntiGravity(float throttle);
 
     Model &_model;
     Rates _rates;
     Utils::Filter _speedFilter;
+    Utils::Filter _agThrottleFilter;
+
+    float _agRate;
+    float _agPrevThrottle;
+    float _agThrottleD;
+    float _agGain;
+    float _agPGain;
 };
 
 } // namespace Espfc::Control

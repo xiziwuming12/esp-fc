@@ -1233,6 +1233,45 @@ void test_rotation_matrix_90_yaw()
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.f, r.z);
 }
 
+void test_pid_dmax()
+{
+    Pid pid;
+    ensure(pid);
+    gain(pid, 0, 0, 1, 0);
+    pid.begin();
+    pid.dMaxRangeFilter.begin(FilterConfig(FILTER_PT2, 85), 100);
+    pid.dMaxLowpassFilter.begin(FilterConfig(FILTER_PT2, 35), 100);
+    pid.dMaxPercent = 1.5f;
+    pid.dMaxGyroGain = 0.1f;
+    pid.dMaxSetpointGain = 0.1f;
+
+    pid.update(0.0f, -0.1f);
+    for (int i = 0; i < 10; i++) {
+        pid.update(0.0f, -0.1f);
+    }
+    TEST_ASSERT_GREATER_THAN_FLOAT(1.0f, pid.dMaxMultiplier);
+    TEST_ASSERT_LESS_OR_EQUAL_FLOAT(1.5f, pid.dMaxMultiplier);
+
+    Pid disabled;
+    ensure(disabled);
+    gain(disabled, 0, 0, 1, 0);
+    disabled.begin();
+    disabled.update(0.0f, -0.1f);
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 1.0f, disabled.dMaxMultiplier);
+}
+
+void test_pid_anti_gravity()
+{
+    Pid pid;
+    ensure(pid);
+    gain(pid, 1, 1, 0, 0);
+    pid.begin();
+
+    pid.update(0.1f, 0.0f, 1.0f, 2.0f);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2f, pid.pTerm);
+    TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.002f, pid.iTerm);
+}
+
 int main(int argc, char **argv)
 {
     UNITY_BEGIN();
@@ -1299,6 +1338,8 @@ int main(int argc, char **argv)
     RUN_TEST(test_pid_update_f);
     RUN_TEST(test_pid_update_sum);
     RUN_TEST(test_pid_update_sum_limit);
+    RUN_TEST(test_pid_dmax);
+    RUN_TEST(test_pid_anti_gravity);
 
     RUN_TEST(test_ring_buf);
     RUN_TEST(test_ring_buf2);
