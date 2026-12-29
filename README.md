@@ -6,7 +6,7 @@
 >
 > **Current branch: `v6.0-allinone-beta5` (`osd-rx-cli`)** — the ESP all-in-one line after the Betaflight-style codebase cleanup. It adds **D-Max** and **Anti-Gravity** attitude-control algorithms, keeps the `espfc-allinone` identity, and has build coverage for **six ESP targets**: ESP32-S3, ESP32, ESP32-C3, ESP32-C6, ESP32-C5 and ESP32-S31.
 >
-> Build status: **ESP32-S3 is compile-verified with the latest algorithm changes** (RAM 32.6%, Flash 81.7%); ESP32, ESP32-C3, ESP32-C6, ESP32-C5 and ESP32-S31 are compile-verified on the all-in-one branch and are queued for rebuild with the final algorithm changes. **No target has been flight-tested; this is beta quality.**
+> Build status: **all six targets (ESP32-S3, ESP32, ESP32-C3, ESP32-C6, ESP32-C5, ESP32-S31) are compile-verified with the latest D-Max + Anti-Gravity code.** ESP32-S3: RAM 32.6%, Flash 81.7%. **No target has been flight-tested; this is beta quality.**
 >
 > **ESP32-S3 is the recommended target.** New features are developed and verified on S3 first, and the author's own hardware validation is done on S3 first. ESP32 and ESP32-C3 are the next priorities, with ESP32 before ESP32-C3.
 
@@ -49,11 +49,11 @@ The fork is based on upstream commit `26a467b` (2026-11-16). Upstream `#277` (IC
 | Target | PlatformIO environment | Bluetooth | OSD port | Status |
 | --- | --- | --- | --- | --- |
 | ESP32-S3 | `esp32s3` | Yes (`ESPFC_BT`) | UART1, TX GPIO16 / RX GPIO15 | Primary target; compile-verified with latest algorithms |
-| ESP32 | `esp32` | No (Wi-Fi/USB/UART tuning) | UART1, TX GPIO33 / RX GPIO32 | Compile-verified; rebuild with latest algorithms pending |
-| ESP32-C3 | `esp32c3` | Yes (`ESPFC_BT`) | UART1, TX GPIO7 / RX GPIO10 | Compile-verified; rebuild with latest algorithms pending |
-| ESP32-C6 | `esp32c6` | No (4 MB dual-OTA) | UART1, TX GPIO6 / RX GPIO7 | Compile-trial verified |
-| ESP32-C5 | `esp32c5` | No | UART1, TX GPIO6 / RX GPIO7 | Compile-trial verified |
-| ESP32-S31 | `esp32s31` | No (16 MB target) | UART1, TX GPIO30 / RX GPIO31 | Compile-trial verified |
+| ESP32 | `esp32` | No (Wi-Fi/USB/UART tuning) | UART1, TX GPIO33 / RX GPIO32 | Compile-verified with latest algorithms |
+| ESP32-C3 | `esp32c3` | Yes (`ESPFC_BT`) | UART1, TX GPIO7 / RX GPIO10 | Compile-verified with latest algorithms |
+| ESP32-C6 | `esp32c6` | No (4 MB dual-OTA) | UART1, TX GPIO6 / RX GPIO7 | Compile-verified with latest algorithms |
+| ESP32-C5 | `esp32c5` | No | UART1, TX GPIO6 / RX GPIO7 | Compile-verified with latest algorithms |
+| ESP32-S31 | `esp32s31` | No (16 MB target) | UART1, TX GPIO30 / RX GPIO31 | Compile-verified with latest algorithms |
 
 The OSD port, the receiver port and the GPS port occupy separate UARTs. ESP32-S2 and ESP8266 are not part of the all-in-one build: they fail to link because of DRAM/`.bss` overflow. RP2040/RP2350 are upstream targets but are not maintained as ESP all-in-one targets here.
 
@@ -127,7 +127,7 @@ Each version links to the next one, so a visitor who lands on an old page still 
 | v6.0-osd-beta3 | superseded pre-release | [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) → **upgrade to [v6.0-allinone-beta5](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5)** |
 | **v6.0-allinone-beta5** | **latest published pre-release (four targets); current branch adds BF-style cleanup + D-Max/Anti-Gravity** | [**v6.0-allinone-beta5 release**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5) |
 
-The branch currently checked out on GitHub (`osd-rx-cli`) contains the all-in-one six-target build support, the Betaflight-style cleanup and the D-Max/Anti-Gravity work. The `v6.0-allinone-beta5` release assets were published before those algorithm changes; only ESP32-S3 has been compile-verified with them so far. Do not treat the branch HEAD binaries as flight-validated.
+The branch currently checked out on GitHub (`osd-rx-cli`) contains the all-in-one six-target build support, the Betaflight-style cleanup and the D-Max/Anti-Gravity work. A refreshed six-target package built from this code is attached to the `v6.0-allinone-beta5` release (`ESPFC-v6.0-allinone-beta5-ESP-allinone-20261227.zip`); all six targets are compile-verified with the latest algorithms. Do not treat these binaries as flight-validated.
 
 ### Documentation and code map
 
@@ -154,7 +154,7 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 >
 > **当前分支：`v6.0-allinone-beta5`（`osd-rx-cli`）** —— 完成 Betaflight 风格代码整理后的 ESP 全能版分支。新增 **D-Max** 与 **Anti-Gravity** 姿态控制算法，保留 `espfc-allinone` 对外名称，覆盖 **六个 ESP 主控**：ESP32-S3、ESP32、ESP32-C3、ESP32-C6、ESP32-C5、ESP32-S31。
 >
-> 编译状态：**ESP32-S3 已带最新算法改动编译通过**（RAM 32.6%，Flash 81.7%）；ESP32、ESP32-C3、ESP32-C6、ESP32-C5、ESP32-S31 已在全能版分支编译通过，尚待并入最终算法改动后重编。**所有目标均未上板实测，属于贝塔性质。**
+> 编译状态：**六个目标（ESP32-S3、ESP32、ESP32-C3、ESP32-C6、ESP32-C5、ESP32-S31）均已带最新 D-Max + Anti-Gravity 代码编译通过。** ESP32-S3：RAM 32.6%，Flash 81.7%。**所有目标均未上板实测，属于贝塔性质。**
 >
 > **优先推荐 ESP32-S3。** 新功能先在 S3 上开发和验证，作者本人的实测也优先在 S3 上做。第二优先级是 ESP32 与 ESP32-C3，其中 ESP32 高于 ESP32-C3。
 
@@ -191,11 +191,11 @@ Distributed under the MIT license inherited from upstream; the original copyrigh
 | 芯片 | PlatformIO 环境 | 蓝牙 | OSD 串口 | 状态 |
 | --- | --- | --- | --- | --- |
 | ESP32-S3 | `esp32s3` | 有（`ESPFC_BT`） | UART1，TX GPIO16 / RX GPIO15 | 首要目标；已带最新算法编译通过 |
-| ESP32 | `esp32` | 无（Wi-Fi / USB / UART 调参） | UART1，TX GPIO33 / RX GPIO32 | 已编译通过，待并最终算法重编 |
-| ESP32-C3 | `esp32c3` | 有（`ESPFC_BT`） | UART1，TX GPIO7 / RX GPIO10 | 已编译通过，待并最终算法重编 |
-| ESP32-C6 | `esp32c6` | 无（4 MB 双 OTA） | UART1，TX GPIO6 / RX GPIO7 | 编译试验通过 |
-| ESP32-C5 | `esp32c5` | 无 | UART1，TX GPIO6 / RX GPIO7 | 编译试验通过 |
-| ESP32-S31 | `esp32s31` | 无（16 MB 目标） | UART1，TX GPIO30 / RX GPIO31 | 编译试验通过 |
+| ESP32 | `esp32` | 无（Wi-Fi / USB / UART 调参） | UART1，TX GPIO33 / RX GPIO32 | 已带最新算法编译通过 |
+| ESP32-C3 | `esp32c3` | 有（`ESPFC_BT`） | UART1，TX GPIO7 / RX GPIO10 | 已带最新算法编译通过 |
+| ESP32-C6 | `esp32c6` | 无（4 MB 双 OTA） | UART1，TX GPIO6 / RX GPIO7 | 已带最新算法编译通过 |
+| ESP32-C5 | `esp32c5` | 无 | UART1，TX GPIO6 / RX GPIO7 | 已带最新算法编译通过 |
+| ESP32-S31 | `esp32s31` | 无（16 MB 目标） | UART1，TX GPIO30 / RX GPIO31 | 已带最新算法编译通过 |
 
 OSD 串口、接收机串口与 GPS 串口各自独立。ESP32-S2 与 ESP8266 不纳入全能版：链接阶段会因 DRAM/`.bss` 溢出失败。RP2040/RP2350 属于上游目标，但不作为这里的 ESP 全能版维护目标。
 
@@ -266,7 +266,7 @@ pio run -e esp32      # 之后再编 esp32c3、esp32c6、esp32c5、esp32s31
 | v6.0-osd-beta3 | 已被替代的预发布 | [v6.0-osd-beta3](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-osd-beta3) → **升级到 [v6.0-allinone-beta5](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5)** |
 | **v6.0-allinone-beta5** | **最新已发布预发布版（四目标）；当前分支增加 BF 风格整理 + D-Max/Anti-Gravity** | [**v6.0-allinone-beta5 发布页**](https://github.com/xiziwuming12/esp-fc/releases/tag/v6.0-allinone-beta5) |
 
-GitHub 上当前的 `osd-rx-cli` 分支包含全能版六目标构建支持、Betaflight 风格代码整理以及 D-Max/Anti-Gravity 算法。`v6.0-allinone-beta5` 的 Release 附件早于这些算法改动；目前只有 ESP32-S3 用新算法编译验证过。不要把分支 HEAD 的编译产物当作已完成实飞验证的固件。
+GitHub 上当前的 `osd-rx-cli` 分支包含全能版六目标构建支持、Betaflight 风格代码整理以及 D-Max/Anti-Gravity 算法。`v6.0-allinone-beta5` 的 Release 已附加基于该代码重编的六目标固件包 `ESPFC-v6.0-allinone-beta5-ESP-allinone-20261227.zip`；六个目标均已带最新算法编译通过。不要把固件包当作已完成实飞验证的固件。
 
 ### 文档与代码入口
 
